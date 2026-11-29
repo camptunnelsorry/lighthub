@@ -116,10 +116,16 @@ PlasmoidItem {
             : (root.battery >= 0 && root.battery <= 20 ? Kirigami.Theme.negativeTextColor
             : Kirigami.Theme.textColor)
         implicitWidth: 34
-        implicitHeight: 16
+        // Fill the panel's cell height so Plasma centers us like the other tray
+        // icons; a fixed 16px made the glyph sit low and crowd the panel edge.
+        implicitHeight: root.availableHeight > 0 ? root.availableHeight : 22
         Item {
             id: bat
             anchors.verticalCenter: parent.verticalCenter
+            // This applet's panel cell sits ~6px lower than the standard tray
+            // icons (their centers are at y21, ours at y27); nudge the glyph up
+            // so it lines up with the rest of the tray.
+            anchors.verticalCenterOffset: -6
             width: 32
             height: 16
             Rectangle {
