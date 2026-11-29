@@ -33,10 +33,6 @@ PlasmoidItem {
           + "\n最終更新: " + root.updatedAt
         : (root.lastError + "\n`lighthub monitor` サービスの起動と udev ルールを確認してください")
 
-    function epoch() {
-        return Math.floor(Date.now() / 1000);
-    }
-
     function fmtTime(t) {
         if (!t) return "—";
         const d = new Date(t * 1000);
@@ -64,13 +60,20 @@ PlasmoidItem {
     function readStatus() {
         if (statusPath === "") return;
         const xhr = new XMLHttpRequest();
-        xhr.open("GET", "file://" + statusPath + "?t=" + epoch());
+        xhr.open("GET", "file://" + statusPath);
         xhr.onreadystatechange = function () {
             if (xhr.readyState === XMLHttpRequest.DONE) {
+                if (xhr.status !== 200 || !xhr.responseText) {
+                    console.log("[lighthub] status read failed: http=" + xhr.status);
+                }
                 applyJson(xhr.responseText);
             }
         };
-        xhr.send();
+        try {
+            xhr.send();
+        } catch (e) {
+            console.log("[lighthub] xhr send failed: " + e);
+        }
     }
 
     function loadConfig() {
@@ -85,6 +88,7 @@ PlasmoidItem {
                     statusPath = "";
                     lastError = "config.json が読めません（install-tray.sh を実行してください）";
                 }
+                console.log("[lighthub] config statusPath=" + statusPath);
                 readStatus();
             }
         };
@@ -173,7 +177,7 @@ PlasmoidItem {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.haveData ? String(root.battery) : "?"
+                text: root.haveData ? (root.battery + "%") : "?"
                 color: Kirigami.Theme.textColor
                 font.pixelSize: 11
                 font.weight: Font.Medium

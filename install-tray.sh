@@ -17,9 +17,21 @@ cp "$HERE/lighthub-monitor.service" "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user enable --now lighthub-monitor.service
 
+# Plasma 6 (Qt6) では file:// の XMLHttpRequest が既定で無効。
+# applet が status.json を読めるよう plasmashell に環境変数を渡す drop-in を置く。
+PSHELL_OVERRIDE_DIR="$HOME/.config/systemd/user/plasma-plasmashell.service.d"
+mkdir -p "$PSHELL_OVERRIDE_DIR"
+cat > "$PSHELL_OVERRIDE_DIR/lighthub.conf" <<'EOF'
+[Service]
+Environment=QML_XHR_ALLOW_FILE_READ=1
+EOF
+
 echo "applet: $DEST"
 echo "status file: $STATUS_PATH"
 echo "service: $(systemctl --user is-active lighthub-monitor.service) (ログイン時に自動起動)"
+echo "plasmashell drop-in: $PSHELL_OVERRIDE_DIR/lighthub.conf (QML_XHR_ALLOW_FILE_READ=1)"
+echo
+echo "有効化: systemctl --user restart plasma-plasmashell.service"
 echo
 echo "パネルへの追加: パネル右クリック -> 編集モードに入る -> ウィジェットを追加 -> 「lighthub battery」"
-echo "(一覧に出ない場合は logoff 後、または: systemctl --user restart plasma-plasmashell.service)"
+echo "注意: パネルの一番端に置くと % 表示が画面外に切り抜かれることがあります。少し内側に置いてください。"

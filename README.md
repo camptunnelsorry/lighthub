@@ -56,6 +56,17 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 構成は「軽量な常駐 `lighthub monitor` がJSONを書く」＋「Plasmaウィジェットが
 そのJSONを読むだけ」で、常駐側は `watch` と同じ約2.7MBです。
 
+Plasma 6（Qt6）では `file://` の XMLHttpRequest が既定で無効なため、
+applet が status.json を読めるように `install-tray.sh` が
+`~/.config/systemd/user/plasma-plasmashell.service.d/lighthub.conf`
+（`Environment=QML_XHR_ALLOW_FILE_READ=1`）を配置し、plasmashell の
+再起動で有効化します。この環境変数がないと、アイコンの枠だけ出て % 数値が
+表示されません（`journalctl --user -u plasma-plasmashell.service` に
+`Set QML_XHR_ALLOW_FILE_READ to 1 to enable this feature.` と出ます）。
+
+なお、パネルの左右端にウィジェットを置くと % 表示が画面外に切り抜かれる
+ことがあるため、少し内側に配置してください。
+
 ```sh
 cargo build --release          # target/release/lighthub を用意
 bash install-tray.sh           # applet + systemd user service を導入
