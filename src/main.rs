@@ -1,4 +1,4 @@
-//! lighthub — lightweight G HUB-style tool for the Logitech PRO X Superlight.
+//! liGhtHUB — lightweight G HUB-style tool for the Logitech PRO X Superlight.
 //! Subcommand entry point; protocol handling lives in hidpp.rs.
 
 mod hidpp;
@@ -171,7 +171,7 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "set" => {
             let Some(v) = args.get(1).and_then(|s| s.parse::<u16>().ok()) else {
-                println!("使い方: lighthub dpi set <値>");
+                println!("使い方: liGhtHUB dpi set <値>");
                 return Ok(());
             };
             let list = d.dpi_list()?;
@@ -183,7 +183,7 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             println!("DPI: {v} を設定（現在値: {cur}）");
             println!("注: この設定は揮発性です。電源断/スリープ復帰後はオンボードプロファイルの値に戻ります。");
         }
-        _ => println!("使い方: lighthub dpi [get|list|set <値>]"),
+        _ => println!("使い方: liGhtHUB dpi [get|list|set <値>]"),
     }
     Ok(())
 }
@@ -202,7 +202,7 @@ fn cmd_rate(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "set" => {
             let Some(hz) = args.get(1).and_then(|s| s.parse::<u32>().ok()) else {
-                println!("使い方: lighthub rate set <125|250|500|1000>");
+                println!("使い方: liGhtHUB rate set <125|250|500|1000>");
                 return Ok(());
             };
             if d.rate_list()?.contains(&(hz as u16)) {
@@ -214,7 +214,7 @@ fn cmd_rate(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 println!("その値はサポートされていません");
             }
         }
-        _ => println!("使い方: lighthub rate [get|list|set <Hz>]"),
+        _ => println!("使い方: liGhtHUB rate [get|list|set <Hz>]"),
     }
     Ok(())
 }
@@ -361,7 +361,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "select" => {
             let Some(n) = args.get(1).and_then(|s| s.parse::<u8>().ok()) else {
-                println!("使い方: lighthub profile select <1..{}>", entries.len());
+                println!("使い方: liGhtHUB profile select <1..{}>", entries.len());
                 return Ok(());
             };
             d.set_active_profile(n - 1)?;
@@ -379,11 +379,11 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "set-dpi" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: lighthub profile set-dpi <番号|active> <v1,v2,...>");
+                println!("使い方: liGhtHUB profile set-dpi <番号|active> <v1,v2,...>");
                 return Ok(());
             };
             let Some(vals) = args.get(2) else {
-                println!("使い方: lighthub profile set-dpi <番号|active> <v1,v2,...>");
+                println!("使い方: liGhtHUB profile set-dpi <番号|active> <v1,v2,...>");
                 return Ok(());
             };
             let sector = resolve_sector(&mut d, target, &entries)?;
@@ -421,11 +421,11 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "set-default" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: lighthub profile set-default <番号|active> <0..4>");
+                println!("使い方: liGhtHUB profile set-default <番号|active> <0..4>");
                 return Ok(());
             };
             let Some(idx) = args.get(2).and_then(|s| s.parse::<u8>().ok()) else {
-                println!("使い方: lighthub profile set-default <番号|active> <0..4>");
+                println!("使い方: liGhtHUB profile set-default <番号|active> <0..4>");
                 return Ok(());
             };
             let sector = resolve_sector(&mut d, target, &entries)?;
@@ -437,7 +437,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "set-button" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: lighthub profile set-button <番号|active> <0..{}> <left|right|middle|back|forward|none|key:XX|macro:XX|raw:XXXXXXXX>", button_count - 1);
+                println!("使い方: liGhtHUB profile set-button <番号|active> <0..{}> <left|right|middle|back|forward|none|key:XX|macro:XX|raw:XXXXXXXX>", button_count - 1);
                 return Ok(());
             };
             let Some(b) = args.get(2).and_then(|s| s.parse::<usize>().ok()) else {
@@ -462,7 +462,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "enable" | "disable" => {
             let Some(n) = args.get(1).and_then(|s| s.parse::<usize>().ok()) else {
-                println!("使い方: lighthub profile enable|disable <1..{}>", entries.len());
+                println!("使い方: liGhtHUB profile enable|disable <1..{}>", entries.len());
                 return Ok(());
             };
             if n == 0 || n > entries.len() {
@@ -476,7 +476,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "backup" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: lighthub profile backup <番号|active> <ファイル>");
+                println!("使い方: liGhtHUB profile backup <番号|active> <ファイル>");
                 return Ok(());
             };
             let Some(path) = args.get(2) else {
@@ -490,7 +490,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "restore" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: lighthub profile restore <番号|active> <ファイル>");
+                println!("使い方: liGhtHUB profile restore <番号|active> <ファイル>");
                 return Ok(());
             };
             let Some(path) = args.get(2) else {
@@ -510,7 +510,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             println!("sector {sector} を {path} から復元しました（検証済み）");
         }
         _ => println!(
-            "使い方: lighthub profile [list|show|show-all|select <n>|dpi-index [i]|set-dpi <番号|active> <値,...>|set-default <番号|active> <i>|set-button <番号|active> <b> <指定>|enable|disable <n>|backup|restore <番号|active> <ファイル>]"
+            "使い方: liGhtHUB profile [list|show|show-all|select <n>|dpi-index [i]|set-dpi <番号|active> <値,...>|set-default <番号|active> <i>|set-button <番号|active> <b> <指定>|enable|disable <n>|backup|restore <番号|active> <ファイル>]"
         ),
     }
     Ok(())
@@ -572,8 +572,8 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
 }
 
 /// Daemon mode for desktop widgets: writes a small status JSON periodically.
-/// Path: $LIGHTHUB_STATUS_FILE, else $XDG_RUNTIME_DIR/lighthub/status.json,
-/// else $XDG_DATA_HOME|~/.local/share/lighthub/status.json. Written via a
+/// Path: $LIGHTHUB_STATUS_FILE, else $XDG_RUNTIME_DIR/liGhtHUB/status.json,
+/// else $XDG_DATA_HOME|~/.local/share/liGhtHUB/status.json. Written via a
 /// temp file + rename so readers never see partial content.
 fn status_json_path() -> std::path::PathBuf {
     if let Ok(p) = std::env::var("LIGHTHUB_STATUS_FILE") {
@@ -582,7 +582,7 @@ fn status_json_path() -> std::path::PathBuf {
         }
     }
     let dir = match std::env::var("XDG_RUNTIME_DIR").ok().filter(|s| !s.is_empty()) {
-        Some(r) => format!("{r}/lighthub"),
+        Some(r) => format!("{r}/liGhtHUB"),
         None => {
             let data = std::env::var("XDG_DATA_HOME")
                 .ok()
@@ -591,7 +591,7 @@ fn status_json_path() -> std::path::PathBuf {
                     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
                     format!("{home}/.local/share")
                 });
-            format!("{data}/lighthub")
+            format!("{data}/liGhtHUB")
         }
     };
     std::path::PathBuf::from(dir).join("status.json")
@@ -655,20 +655,20 @@ fn print_peak_rss() {
 
 fn usage() {
     println!(
-        "lighthub — Logitech G (HID++ 2.0) コンフィギュレーター\n\
+        "liGhtHUB — Logitech G (HID++ 2.0) コンフィギュレーター\n\
          \n\
          使い方:\n\
-         \x20 lighthub status                    接続状況・バッテリー・DPI・ポーリング\n\
-         \x20 lighthub watch [秒]                状態を連続監視（デーモン用途）\n\
-         \x20 lighthub monitor [秒]             状態をJSONファイルへ書き出し（デスクトップWidget用）\n\
-         \x20 lighthub dpi [get|list|set <値>]\n\
-         \x20 lighthub rate [get|list|set <Hz>]\n\
-         \x20 lighthub profile list|show|show-all\n\
-         \x20 lighthub profile select <n>        オンボードプロファイル切替\n\
-         \x20 lighthub profile set-dpi <番号|active> <v1,v2,...>   DPIステージ保存\n\
-         \x20 lighthub profile set-button <番号|active> <b> <指定> ボタン割当\n\
-         \x20 lighthub profile backup|restore <番号|active> <ファイル>\n\
-         \x20 lighthub probe                     HID++機能テーブル\n\
+         \x20 liGhtHUB status                    接続状況・バッテリー・DPI・ポーリング\n\
+         \x20 liGhtHUB watch [秒]                状態を連続監視（デーモン用途）\n\
+         \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（デスクトップWidget用）\n\
+         \x20 liGhtHUB dpi [get|list|set <値>]\n\
+         \x20 liGhtHUB rate [get|list|set <Hz>]\n\
+         \x20 liGhtHUB profile list|show|show-all\n\
+         \x20 liGhtHUB profile select <n>        オンボードプロファイル切替\n\
+         \x20 liGhtHUB profile set-dpi <番号|active> <v1,v2,...>   DPIステージ保存\n\
+         \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
+         \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
+         \x20 liGhtHUB probe                     HID++機能テーブル\n\
          \n\
          オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
          /dev/hidraw へのアクセスには udev ルールまたは root 権限が必要です。"

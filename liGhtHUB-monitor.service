@@ -1,0 +1,12 @@
+[Unit]
+Description=liGhtHUB battery monitor (writes status JSON for the Plasma applet)
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/projects/liGhtHUB/target/release/liGhtHUB monitor 5
+Restart=always
+RestartSec=15
+Nice=10
+
+[Install]
+WantedBy=default.target

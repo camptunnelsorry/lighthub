@@ -1,10 +1,10 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Name": "lighthub battery",
-        "Description": "Logitech G マウスのバッテリー残量 (lighthub monitor 連携)",
+        "Name": "liGhtHUB battery",
+        "Description": "Logitech G マウスのバッテリー残量 (liGhtHUB monitor 連携)",
         "Icon": "battery",
-        "Id": "com.lighthub.battery",
+        "Id": "com.liGhtHUB.battery",
         "Version": "1.0",
         "License": "MIT",
         "Website": ""

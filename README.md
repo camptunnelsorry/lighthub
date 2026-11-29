@@ -1,4 +1,4 @@
-# lighthub
+# liGhtHUB
 
 Linux で Logitech G マウス（検証機: G PRO X Superlight / PRO X Wireless）の設定を
 行う軽量 CLI。DPI・ポーリングレート・バッテリー・オンボードプロファイルを
@@ -14,27 +14,27 @@ G HUB の代わりに扱えることを目的としています。
 
 | 機能 | コマンド | 備考 |
 | --- | --- | --- |
-| 状態表示（デバイス/FW/バッテリー/DPI/ポーリング） | `lighthub status` | |
-| DPI の一時変更 | `lighthub dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る |
-| 設定可能なDPI一覧 | `lighthub dpi list` | |
-| ポーリングレート表示・一時変更 | `lighthub rate get/set 1000` | 揮発性 |
-| オンボードプロファイル一覧・中身の表示 | `lighthub profile show / show-all` | G HUBで設定した内容がそのまま読める |
-| DPIステージの永続保存 | `lighthub profile set-dpi active 400,800,1600` | 書き込み後に読み戻し検証+CRC |
-| 既定DPIステージ | `lighthub profile set-default active 1` | |
-| ボタン割当 | `lighthub profile set-button active 3 none` | 例: バックボタン無効化 |
-| プロファイル切替/有効化 | `lighthub profile select 2` / `enable` / `disable` | |
-| 現在のDPIステージ表示 | `lighthub profile dpi-index` | |
-| プロファイルのバックアップ/復元 | `lighthub profile backup 2 backup.hex` / `restore` | |
-| 連続監視 | `lighthub watch 5` | 軽量な常駐監視 |
-| ステータスファイル出力 | `lighthub monitor 5` | 5秒ごとにJSONを `status.json` へ。パネルウィジェット用 |
-| HID++ 機能テーブル | `lighthub probe` | |
+| 状態表示（デバイス/FW/バッテリー/DPI/ポーリング） | `liGhtHUB status` | |
+| DPI の一時変更 | `liGhtHUB dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る |
+| 設定可能なDPI一覧 | `liGhtHUB dpi list` | |
+| ポーリングレート表示・一時変更 | `liGhtHUB rate get/set 1000` | 揮発性 |
+| オンボードプロファイル一覧・中身の表示 | `liGhtHUB profile show / show-all` | G HUBで設定した内容がそのまま読める |
+| DPIステージの永続保存 | `liGhtHUB profile set-dpi active 400,800,1600` | 書き込み後に読み戻し検証+CRC |
+| 既定DPIステージ | `liGhtHUB profile set-default active 1` | |
+| ボタン割当 | `liGhtHUB profile set-button active 3 none` | 例: バックボタン無効化 |
+| プロファイル切替/有効化 | `liGhtHUB profile select 2` / `enable` / `disable` | |
+| 現在のDPIステージ表示 | `liGhtHUB profile dpi-index` | |
+| プロファイルのバックアップ/復元 | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
+| 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
+| ステータスファイル出力 | `liGhtHUB monitor 5` | 5秒ごとにJSONを `status.json` へ。パネルウィジェット用 |
+| HID++ 機能テーブル | `liGhtHUB probe` | |
 
 `--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
 
 ## ビルド
 
 ```sh
-cargo build --release   # 成果物: target/release/lighthub
+cargo build --release   # 成果物: target/release/liGhtHUB
 ```
 
 Rust stable のみでビルドできます（外部クレートなし）。
@@ -44,7 +44,7 @@ Rust stable のみでビルドできます（外部クレートなし）。
 一般ユーザーで開くために udev ルールを1つ入れます。
 
 ```sh
-sudo cp 99-lighthub.rules /etc/udev/rules.d/
+sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ```
 
@@ -53,12 +53,12 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ## パネル表示（バッテリーウィジェット）
 
 起動時にKDEパネルへバッテリー残量アイコン＋数値を表示します。
-構成は「軽量な常駐 `lighthub monitor` がJSONを書く」＋「Plasmaウィジェットが
+構成は「軽量な常駐 `liGhtHUB monitor` がJSONを書く」＋「Plasmaウィジェットが
 そのJSONを読むだけ」で、常駐側は `watch` と同じ約2.7MBです。
 
 Plasma 6（Qt6）では `file://` の XMLHttpRequest が既定で無効なため、
 applet が status.json を読めるように `install-tray.sh` が
-`~/.config/systemd/user/plasma-plasmashell.service.d/lighthub.conf`
+`~/.config/systemd/user/plasma-plasmashell.service.d/liGhtHUB.conf`
 （`Environment=QML_XHR_ALLOW_FILE_READ=1`）を配置し、plasmashell の
 再起動で有効化します。この環境変数がないと、アイコンの枠だけ出て % 数値が
 表示されません（`journalctl --user -u plasma-plasmashell.service` に
@@ -68,22 +68,22 @@ applet が status.json を読めるように `install-tray.sh` が
 ことがあるため、少し内側に配置してください。
 
 ```sh
-cargo build --release          # target/release/lighthub を用意
+cargo build --release          # target/release/liGhtHUB を用意
 bash install-tray.sh           # applet + systemd user service を導入
 ```
 
 `install-tray.sh` がやること:
 
-- applet を `~/.local/share/plasma/plasmoids/com.lighthub.battery/` へコピー
+- applet を `~/.local/share/plasma/plasmoids/com.liGhtHUB.battery/` へコピー
 - ステータスファイルの場所を applet 設定（`config.json`）に書き込み
-  （既定: `$XDG_RUNTIME_DIR/lighthub/status.json`。`LIGHTHUB_STATUS_FILE` で変更可）
-- `lighthub-monitor.service`（`lighthub monitor 5`）を user service として
+  （既定: `$XDG_RUNTIME_DIR/liGhtHUB/status.json`。`LIGHTHUB_STATUS_FILE` で変更可）
+- `liGhtHUB-monitor.service`（`liGhtHUB monitor 5`）を user service として
   有効化・起動（ログイン時に自動起動。`Nice=10` で低優先）
 
 パネルへの表示（1回だけ手動で追加）:
 
 1. パネルを右クリック →「編集モードに入る」
-2. 「ウィジェットを追加」→「lighthub battery」を検索して追加
+2. 「ウィジェットを追加」→「liGhtHUB battery」を検索して追加
 3. パネル右上などに電池アイコンが表示されます
 
 アイコンにはバッテリー残量そのものが反映されます:
@@ -93,9 +93,9 @@ bash install-tray.sh           # applet + systemd user service を導入
 - 20%以下 / 充電中は色が変化
 - ホバーでデバイス名・充電状態・最終更新時刻
 
-`status.json` は `lighthub monitor` が既定で5秒ごとに更新、ウィジェットは5秒ごとに
-読み直します（ケーブルの抜き差しへの反映は10秒以内）。`lighthub monitor N` の
-N（5〜3600秒）と `lighthub-monitor.service` の ExecStart、applet の `main.qml` 内
+`status.json` は `liGhtHUB monitor` が既定で5秒ごとに更新、ウィジェットは5秒ごとに
+読み直します（ケーブルの抜き差しへの反映は10秒以内）。`liGhtHUB monitor N` の
+N（5〜3600秒）と `liGhtHUB-monitor.service` の ExecStart、applet の `main.qml` 内
 `Timer.interval` で調整できます。ログオフしてもパネル設定に残るので、次回以降は
 自動で表示されます。
 
@@ -125,7 +125,7 @@ N（5〜3600秒）と `lighthub-monitor.service` の ExecStart、applet の `mai
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |
-| lighthub watch | 2.7 MB | 0.00 秒/45秒 |
+| liGhtHUB watch | 2.7 MB | 0.00 秒/45秒 |
 | ratbagd (libratbag) | 6.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 26.9 MB | 0.11 秒/45秒 |
 | Solaar GUI | 122 MB | 起動0.36秒、以後ほぼ0 |
@@ -133,7 +133,7 @@ N（5〜3600秒）と `lighthub-monitor.service` の ExecStart、applet の `mai
 
 | ワンショット | 経過時間 | ピークRSS |
 | --- | --- | --- |
-| `lighthub status` | 約171 ms（大半はスリープ中のDevicePing待ち。プロセス起動だけなら0.6 ms） | 2.7 MB |
+| `liGhtHUB status` | 約171 ms（大半はスリープ中のDevicePing待ち。プロセス起動だけなら0.6 ms） | 2.7 MB |
 | `solaar show` | 約1.9 秒 | 約100 MB |
 
 - G HUB の実測値は Windows ユーザーの報告（HardForum: 6プロセス計約700MB、

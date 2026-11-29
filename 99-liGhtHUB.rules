@@ -1,0 +1,2 @@
+# liGhtHUB: allow the active desktop user to configure Logitech G devices via /dev/hidraw
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"

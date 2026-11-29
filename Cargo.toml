@@ -5,6 +5,11 @@ edition = "2021"
 description = "Lightweight G HUB-style config tool for the Logitech PRO X Superlight on Linux (HID++ 2.0 over hidraw, zero dependencies)"
 license = "MIT"
 
+# Brand binary name; package id stays lowercase per cargo naming rules.
+[[bin]]
+name = "liGhtHUB"
+path = "src/main.rs"
+
 [dependencies]
 
 [profile.release]
