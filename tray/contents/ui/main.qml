@@ -23,6 +23,7 @@ PlasmoidItem {
     property string stateText: ""
     property string updatedAt: ""
     property string lastError: ""
+    property int dpiValue: 0
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: root.haveData
@@ -30,6 +31,7 @@ PlasmoidItem {
         : "liGhtHUB: 計測待ち"
     toolTipSubText: root.haveData
         ? (root.charging ? "充電中" : (root.stateText || "—"))
+          + (root.dpiValue > 0 ? ("\nDPI: " + root.dpiValue) : "")
           + "\n最終更新: " + root.updatedAt
         : (root.lastError + "\n`liGhtHUB monitor` サービスの起動と udev ルールを確認してください")
 
@@ -54,6 +56,7 @@ PlasmoidItem {
         charging = !!d.charging;
         deviceName = d.device || "";
         stateText = d.state || "";
+        dpiValue = (typeof d.dpi === "number" && d.dpi > 0) ? d.dpi : 0;
         updatedAt = fmtTime(d.t);
     }
 
@@ -111,84 +114,98 @@ PlasmoidItem {
 
     compactRepresentation: Item {
         id: compact
-        property int fill: root.battery >= 0 ? Math.round(19 * root.battery / 100) : 0
+        property int fill: root.battery >= 0 ? Math.round(18 * root.battery / 100) : 0
         property color bodyColor: root.charging ? Kirigami.Theme.highlightColor
             : (root.battery >= 0 && root.battery <= 20 ? Kirigami.Theme.negativeTextColor
             : Kirigami.Theme.textColor)
         // Slim footprint (~24px) and centered in the cell: never touches the
-        // system-tray icon on the left nor the net-monitor icon on the right,
-        // and sits on the same vertical center as its neighbours.
+        // system-tray icon on the left nor the net-monitor icon on the right.
+        // Battery glyph (shrunk to 24x12) on top, current DPI below it.
         implicitWidth: 24
-        // Fill the panel's cell height so Plasma centers us like the other tray
-        // icons; a fixed 16px made the glyph sit low and crowd the panel edge.
         implicitHeight: root.availableHeight > 0 ? root.availableHeight : 22
-        Item {
-            id: bat
+        Column {
             anchors.centerIn: parent
-            width: 24
-            height: 16
-            Rectangle {
-                anchors.fill: parent
-                anchors.rightMargin: 2
-                radius: 2
-                color: "transparent"
-                border.width: 1
-                border.color: compact.bodyColor
-                opacity: root.haveData ? 1.0 : 0.35
-            }
-            Rectangle {
-                x: 22
-                y: 5
-                width: 2
-                height: 6
-                radius: 1
-                color: compact.bodyColor
-                opacity: root.haveData ? 1.0 : 0.35
-            }
-            Rectangle {
-                visible: root.charging
-                x: 2
-                y: 2
-                width: compact.fill
+            spacing: 1
+            Item {
+                id: bat
+                width: 24
                 height: 12
-                radius: 1
-                color: compact.bodyColor
-                opacity: root.haveData ? 1.0 : 0.35
-                Behavior on width { NumberAnimation { duration: 400 } }
-            }
-            Canvas {
-                id: bolt
-                visible: root.charging
-                x: 7
-                y: 2
-                width: 8
-                height: 12
-                property bool active: root.charging
-                onActiveChanged: requestPaint()
-                onPaint: {
-                    const c = getContext("2d");
-                    c.reset();
-                    c.fillStyle = String(Kirigami.Theme.windowBackgroundColor);
-                    c.beginPath();
-                    c.moveTo(5, 1);
-                    c.lineTo(1, 7);
-                    c.lineTo(4, 7);
-                    c.lineTo(3, 11);
-                    c.lineTo(7, 5);
-                    c.lineTo(4, 5);
-                    c.closePath();
-                    c.fill();
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.rightMargin: 2
+                    radius: 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: compact.bodyColor
+                    opacity: root.haveData ? 1.0 : 0.35
+                }
+                Rectangle {
+                    x: 22
+                    y: 3
+                    width: 2
+                    height: 6
+                    radius: 1
+                    color: compact.bodyColor
+                    opacity: root.haveData ? 1.0 : 0.35
+                }
+                Rectangle {
+                    visible: root.charging
+                    x: 2
+                    y: 2
+                    width: compact.fill
+                    height: 8
+                    radius: 1
+                    color: compact.bodyColor
+                    opacity: root.haveData ? 1.0 : 0.35
+                    Behavior on width { NumberAnimation { duration: 400 } }
+                }
+                Canvas {
+                    id: bolt
+                    visible: root.charging
+                    x: 8
+                    y: 0
+                    width: 8
+                    height: 12
+                    property bool active: root.charging
+                    onActiveChanged: requestPaint()
+                    onPaint: {
+                        const c = getContext("2d");
+                        c.reset();
+                        c.fillStyle = String(Kirigami.Theme.windowBackgroundColor);
+                        c.beginPath();
+                        c.moveTo(5, 1);
+                        c.lineTo(1, 6);
+                        c.lineTo(4, 6);
+                        c.lineTo(3, 10);
+                        c.lineTo(7, 4);
+                        c.lineTo(4, 4);
+                        c.closePath();
+                        c.fill();
+                    }
+                }
+                Text {
+                    visible: !root.charging
+                    x: 1
+                    width: 21
+                    anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.haveData ? (root.battery + "%") : "?"
+                    color: compact.bodyColor
+                    font.pixelSize: 7
+                    font.weight: Font.Medium
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 6
                 }
             }
             Text {
-                visible: !root.charging
-                x: 1
-                width: 21
-                anchors.verticalCenter: parent.verticalCenter
+                id: dpiText
+                visible: root.haveData && root.dpiValue > 0
+                width: 24
                 horizontalAlignment: Text.AlignHCenter
-                text: root.haveData ? (root.battery + "%") : "?"
-                color: compact.bodyColor
-                font.pixelSize: 9
+                text: String(root.dpiValue)
+                color: Kirigami.Theme.textColor
+                opacity: 0.9
+                font.pixelSize: 8
                 font.weight: Font.Medium
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 6

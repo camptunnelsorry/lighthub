@@ -621,11 +621,14 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
             let name = d.device_name().unwrap_or_else(|_| "?".into());
             let (pct, _, st) = d.battery()?;
             let charging = st.contains("recharg") || st == "charge-in-final";
+            // DPI 読み取り失敗で電池表示を止めない（0 = 不明として QML 側で非表示）
+            let dpi = d.dpi_get().map(|(cur, _)| cur).unwrap_or(0);
             Ok(format!(
-                "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"t\":{}}}",
+                "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{}}}",
                 name.replace('\\', "\\\\").replace('"', "\\\""),
                 pct,
                 charging,
+                dpi,
                 epoch_secs()
             ))
         }) {
