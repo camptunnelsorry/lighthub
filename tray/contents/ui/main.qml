@@ -60,7 +60,10 @@ PlasmoidItem {
     function readStatus() {
         if (statusPath === "") return;
         const xhr = new XMLHttpRequest();
-        xhr.open("GET", "file://" + statusPath);
+        // file:// XHR is cached per-URL in Qt6; a changing query string forces a
+        // fresh read so charging/battery updates actually reach the applet.
+        const url = "file://" + statusPath + "?_=" + Date.now();
+        xhr.open("GET", url);
         xhr.onreadystatechange = function () {
             if (xhr.readyState === XMLHttpRequest.DONE) {
                 if (xhr.status !== 200 || !xhr.responseText) {
@@ -100,7 +103,7 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: 15000
+        interval: 5000
         running: true
         triggeredOnStart: false
         onTriggered: root.readStatus()
@@ -108,78 +111,79 @@ PlasmoidItem {
 
     compactRepresentation: Item {
         id: compact
-        property int fill: root.battery >= 0 ? Math.round(16 * root.battery / 100) : 0
+        property int fill: root.battery >= 0 ? Math.round(27 * root.battery / 100) : 0
         property color bodyColor: root.charging ? Kirigami.Theme.highlightColor
             : (root.battery >= 0 && root.battery <= 20 ? Kirigami.Theme.negativeTextColor
             : Kirigami.Theme.textColor)
-        implicitWidth: row.width
-        implicitHeight: Math.max(row.height, 20)
-        Row {
-            id: row
-            spacing: 4
+        implicitWidth: 34
+        implicitHeight: 16
+        Item {
+            id: bat
             anchors.verticalCenter: parent.verticalCenter
-            Item {
-                width: 22
+            width: 32
+            height: 16
+            Rectangle {
+                anchors.fill: parent
+                anchors.rightMargin: 2
+                radius: 3
+                color: "transparent"
+                border.width: 1
+                border.color: compact.bodyColor
+                opacity: root.haveData ? 1.0 : 0.35
+            }
+            Rectangle {
+                x: 30
+                y: 5
+                width: 2
+                height: 6
+                radius: 1
+                color: compact.bodyColor
+                opacity: root.haveData ? 1.0 : 0.35
+            }
+            Rectangle {
+                visible: root.charging
+                x: 2
+                y: 2
+                width: compact.fill
                 height: 12
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.rightMargin: 2
-                    radius: 2
-                    color: "transparent"
-                    border.width: 1
-                    border.color: compact.bodyColor
-                    opacity: root.haveData ? 1.0 : 0.35
-                }
-                Rectangle {
-                    x: 2
-                    y: 2
-                    width: compact.fill
-                    height: 8
-                    radius: 1
-                    color: compact.bodyColor
-                    opacity: root.haveData ? 1.0 : 0.35
-                    Behavior on width { NumberAnimation { duration: 400 } }
-                }
-                Rectangle {
-                    x: 20
-                    y: 4
-                    width: 2
-                    height: 4
-                    radius: 1
-                    color: compact.bodyColor
-                    opacity: root.haveData ? 1.0 : 0.35
-                }
-                Canvas {
-                    id: bolt
-                    visible: root.charging
-                    x: 7
-                    y: 0
-                    width: 8
-                    height: 12
-                    property bool active: root.charging
-                    onActiveChanged: requestPaint()
-                    onPaint: {
-                        const c = getContext("2d");
-                        c.reset();
-                        c.fillStyle = String(Kirigami.Theme.windowBackgroundColor);
-                        c.beginPath();
-                        c.moveTo(5, 1);
-                        c.lineTo(1, 7);
-                        c.lineTo(4, 7);
-                        c.lineTo(3, 11);
-                        c.lineTo(7, 5);
-                        c.lineTo(4, 5);
-                        c.closePath();
-                        c.fill();
-                    }
+                radius: 1
+                color: compact.bodyColor
+                opacity: root.haveData ? 1.0 : 0.35
+                Behavior on width { NumberAnimation { duration: 400 } }
+            }
+            Canvas {
+                id: bolt
+                visible: root.charging
+                x: 12
+                y: 2
+                width: 8
+                height: 12
+                property bool active: root.charging
+                onActiveChanged: requestPaint()
+                onPaint: {
+                    const c = getContext("2d");
+                    c.reset();
+                    c.fillStyle = String(Kirigami.Theme.windowBackgroundColor);
+                    c.beginPath();
+                    c.moveTo(5, 1);
+                    c.lineTo(1, 7);
+                    c.lineTo(4, 7);
+                    c.lineTo(3, 11);
+                    c.lineTo(7, 5);
+                    c.lineTo(4, 5);
+                    c.closePath();
+                    c.fill();
                 }
             }
             Text {
+                visible: !root.charging
+                x: 2
+                width: 28
                 anchors.verticalCenter: parent.verticalCenter
+                horizontalAlignment: Text.AlignHCenter
                 text: root.haveData ? (root.battery + "%") : "?"
-                color: Kirigami.Theme.textColor
-                font.pixelSize: 11
+                color: compact.bodyColor
+                font.pixelSize: 9
                 font.weight: Font.Medium
             }
         }

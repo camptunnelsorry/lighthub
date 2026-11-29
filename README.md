@@ -26,7 +26,7 @@ G HUB の代わりに扱えることを目的としています。
 | 現在のDPIステージ表示 | `lighthub profile dpi-index` | |
 | プロファイルのバックアップ/復元 | `lighthub profile backup 2 backup.hex` / `restore` | |
 | 連続監視 | `lighthub watch 5` | 軽量な常駐監視 |
-| ステータスファイル出力 | `lighthub monitor 30` | 30秒ごとにJSONを `status.json` へ。パネルウィジェット用 |
+| ステータスファイル出力 | `lighthub monitor 5` | 5秒ごとにJSONを `status.json` へ。パネルウィジェット用 |
 | HID++ 機能テーブル | `lighthub probe` | |
 
 `--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
@@ -77,24 +77,27 @@ bash install-tray.sh           # applet + systemd user service を導入
 - applet を `~/.local/share/plasma/plasmoids/com.lighthub.battery/` へコピー
 - ステータスファイルの場所を applet 設定（`config.json`）に書き込み
   （既定: `$XDG_RUNTIME_DIR/lighthub/status.json`。`LIGHTHUB_STATUS_FILE` で変更可）
-- `lighthub-monitor.service`（`lighthub monitor 30`）を user service として
+- `lighthub-monitor.service`（`lighthub monitor 5`）を user service として
   有効化・起動（ログイン時に自動起動。`Nice=10` で低優先）
 
 パネルへの表示（1回だけ手動で追加）:
 
 1. パネルを右クリック →「編集モードに入る」
 2. 「ウィジェットを追加」→「lighthub battery」を検索して追加
-3. パネル右上などに電池アイコンと `100` のような数値が表示されます
+3. パネル右上などに電池アイコンが表示されます
 
 アイコンにはバッテリー残量そのものが反映されます:
 
-- 電池の枠＋中の塗り＝残量、横に数値（%）
-- 充電中は電池の中に稲妻マーク
+- 非充電時: 電池の枠の中に `56%` のように数値を表示
+- 充電中: 電池の中に稲妻マーク（中の塗りは充電状態の表示）
 - 20%以下 / 充電中は色が変化
 - ホバーでデバイス名・充電状態・最終更新時刻
 
-`status.json` は `lighthub monitor` が30秒ごとに更新、ウィジェットは15秒ごとに
-読み直します。ログオフしてもパネル設定に残るので、次回以降は自動で表示されます。
+`status.json` は `lighthub monitor` が既定で5秒ごとに更新、ウィジェットは5秒ごとに
+読み直します（ケーブルの抜き差しへの反映は10秒以内）。`lighthub monitor N` の
+N（5〜3600秒）と `lighthub-monitor.service` の ExecStart、applet の `main.qml` 内
+`Timer.interval` で調整できます。ログオフしてもパネル設定に残るので、次回以降は
+自動で表示されます。
 
 ## 検証環境
 
