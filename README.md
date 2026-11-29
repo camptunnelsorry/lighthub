@@ -77,7 +77,7 @@ bash install-tray.sh           # applet + systemd user service を導入
 - applet を `~/.local/share/plasma/plasmoids/com.liGhtHUB.battery/` へコピー
 - ステータスファイルの場所を applet 設定（`config.json`）に書き込み
   （既定: `$XDG_RUNTIME_DIR/liGhtHUB/status.json`。`LIGHTHUB_STATUS_FILE` で変更可）
-- `liGhtHUB-monitor.service`（`liGhtHUB monitor 5`）を user service として
+- `liGhtHUB-monitor.service`（`liGhtHUB monitor 60`）を user service として
   有効化・起動（ログイン時に自動起動。`Nice=10` で低優先）
 
 パネルへの表示（1回だけ手動で追加）:
@@ -93,8 +93,9 @@ bash install-tray.sh           # applet + systemd user service を導入
 - 20%以下 / 充電中は色が変化
 - ホバーでデバイス名・充電状態・最終更新時刻
 
-`status.json` は `liGhtHUB monitor` が既定で5秒ごとに更新、ウィジェットは5秒ごとに
-読み直します（ケーブルの抜き差しへの反映は10秒以内）。`liGhtHUB monitor N` の
+`status.json` はサービス（`liGhtHUB monitor 60`）が60秒ごとに更新、ウィジェットも60秒ごとに
+読み直します（ケーブルの抜き差しへの反映は約2分以内）。手動実行時の `liGhtHUB monitor` の
+既定は5秒。`liGhtHUB monitor N` の
 N（5〜3600秒）と `liGhtHUB-monitor.service` の ExecStart、applet の `main.qml` 内
 `Timer.interval` で調整できます。ログオフしてもパネル設定に残るので、次回以降は
 自動で表示されます。

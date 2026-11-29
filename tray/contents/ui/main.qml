@@ -106,7 +106,7 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: 5000
+        interval: 60000
         running: true
         triggeredOnStart: false
         onTriggered: root.readStatus()
