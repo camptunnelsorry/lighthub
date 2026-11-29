@@ -1,0 +1,70 @@
+{
+ "lighthub_peak_rss": [
+  {
+   "hwm": "2712",
+   "vmsize": "71412"
+  },
+  {
+   "hwm": "2712",
+   "vmsize": "71412"
+  },
+  {
+   "hwm": "2644",
+   "vmsize": "71412"
+  }
+ ],
+ "lighthub_startup_ms_avg": 0.577,
+ "ratbagd_piper": [
+  {
+   "t_s": 15,
+   "ratbagd": {
+    "pids": [
+     205765
+    ],
+    "total_rss_kb": 7900,
+    "cpu_seconds_total": 0.0
+   },
+   "piper": {
+    "pids": [],
+    "total_rss_kb": 0,
+    "cpu_seconds_total": 0.0
+   }
+  },
+  {
+   "t_s": 45,
+   "ratbagd": {
+    "pids": [
+     205765
+    ],
+    "total_rss_kb": 6792,
+    "cpu_seconds_total": 0.0
+   },
+   "piper": {
+    "pids": [],
+    "total_rss_kb": 0,
+    "cpu_seconds_total": 0.0
+   }
+  }
+ ],
+ "pxmouse_daemon": {
+  "started": true,
+  "samples": [
+   {
+    "t_s": 15,
+    "pids": [
+     206547
+    ],
+    "total_rss_kb": 26860,
+    "cpu_seconds_total": 0.08
+   },
+   {
+    "t_s": 45,
+    "pids": [
+     206547
+    ],
+    "total_rss_kb": 26860,
+    "cpu_seconds_total": 0.11
+   }
+  ]
+ }
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  .cmp { color: var(--foreground); font-size: 14px; line-height: 1.5; }
+  .cmp h2 { font-size: 17px; margin: 0 0 2px; }
+  .cmp .sub { color: var(--muted-foreground); font-size: 12px; margin-bottom: 14px; }
+  .cmp h3 { font-size: 13px; margin: 18px 0 8px; color: var(--muted-foreground); font-weight: 600; }
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 84px; gap: 8px; align-items: center; margin: 5px 0; }
+  .bar-name { font-size: 13px; }
+  .bar-track { background: var(--card); border: 1px solid var(--border); border-radius: 4px; height: 18px; position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-val { font-size: 12px; text-align: right; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted-foreground); font-weight: 600; font-size: 12px; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .good { color: var(--accent); }
+  .note { font-size: 12px; color: var(--muted-foreground); margin-top: 14px; }
+  .note a { color: var(--muted-foreground); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="cmp">
+  <h2>G HUB の代わりを作るプロジェクト: リソース比較</h2>
+  <div class="sub">同一マシン(CachyOS / G PRO X Superlight)で実測。G HUB のみ Windows 利用者の報告値(参考)。</div>
+
+  <h3>常駐メモリー (45秒アイドル後の RSS)</h3>
+  <div class="bar-row"><div class="bar-name">lighthub (Rust)</div><div class="bar-track"><div class="bar-fill" style="width:7%;background:var(--accent)"></div></div><div class="bar-val">2.7 MB</div></div>
+  <div class="bar-row"><div class="bar-name">libratbag/ratbagd</div><div class="bar-track"><div class="bar-fill" style="width:12%;background:var(--accent);opacity:.75"></div></div><div class="bar-val">6.8 MB</div></div>
+  <div class="bar-row"><div class="bar-name">pxmouse (Python)</div><div class="bar-track"><div class="bar-fill" style="width:23%;background:var(--accent);opacity:.55"></div></div><div class="bar-val">26.9 MB</div></div>
+  <div class="bar-row"><div class="bar-name">Solaar (GUI常駐)</div><div class="bar-track"><div class="bar-fill" style="width:54%;background:var(--accent);opacity:.4"></div></div><div class="bar-val">122 MB</div></div>
+  <div class="bar-row"><div class="bar-name">G HUB (参考・Win)</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--border)"></div></div><div class="bar-val">約350-700 MB</div></div>
+
+  <h3>起動コスト (設定画面を開く/状態を取る)</h3>
+  <div class="grid2">
+  <table>
+    <tr><th>処理</th><th>経過時間</th><th>ピークRSS</th></tr>
+    <tr><td>lighthub status</td><td class="num good">約171ms <span style="font-size:11px">(実機起こし待ちが大半。プロセス自体は0.6ms)</span></td><td class="num good">2.7 MB</td></tr>
+    <tr><td>solaar show (CLI)</td><td class="num">約1.9秒</td><td class="num">約100 MB</td></tr>
+    <tr><td>G HUB (参考)</td><td class="num">数十秒級+常駐起動</td><td class="num">常駐前提</td></tr>
+  </table>
+  <table>
+    <tr><th>45秒アイドル</th><th>CPU</th></tr>
+    <tr><td>lighthub watch</td><td class="num good">0.00 秒</td></tr>
+    <tr><td>ratbagd</td><td class="num">約0 秒</td></tr>
+    <tr><td>pxmouse</td><td class="num">0.11 秒</td></tr>
+    <tr><td>Solaar</td><td class="num">起動時0.36秒、以後ほぼ0</td></tr>
+    <tr><td>G HUB (参考)</td><td class="num">アイドル張りで100%スパイク報告あり</td></tr>
+  </table>
+  </div>
+
+  <h3>インストール規模</h3>
+  <table>
+    <tr><th>ソフト</th><th>ディスク</th><th>追加依存</th></tr>
+    <tr><td>lighthub</td><td class="num good">単一バイナリ 0.47 MB (ソース約50KB)</td><td class="good">なし (std のみ)</td></tr>
+    <tr><td>Solaar + Piper + libratbag</td><td class="num">13.4 MB パッケージ + Python/GTK系</td><td class="num">python, pygobject, gtk, libratbag</td></tr>
+    <tr><td>G HUB (参考)</td><td class="num">報告で4GB超 (旧depots含む)</td><td class="num"> updater, BDM, エージェント多数</td></tr>
+  </table>
+
+  <h3>このマウスでの機能カバレッジ (G HUB コア設定との比較・実機検証)</h3>
+  <table>
+    <tr><th></th><th>lighthub</th><th>Solaar</th><th>G HUB</th></tr>
+    <tr><td>バッテリー表示</td><td class="good">OK</td><td class="good">OK</td><td>OK</td></tr>
+    <tr><td>DPI (オンボード保存)</td><td class="good">OK (読み戻し+CRC)</td><td>非対応と明記</td><td>OK</td></tr>
+    <tr><td>ポーリングレート</td><td>揮発のみ</td><td>OK</td><td>OK</td></tr>
+    <tr><td>ボタン割当 (オンボード)</td><td>OK (raw)</td><td>OK (UIなし項目あり)</td><td>OK</td></tr>
+    <tr><td>プロファイル切替/バックアップ</td><td class="good">OK (hex全保存)</td><td>部分的</td><td>OK (PC側ゲームプロファイル付き)</td></tr>
+    <tr><td>マクロ詳細編集 / RGB / 自動更新</td><td>非対象 (本機LEDなし)</td><td>部分的/なし</td><td>OK</td></tr>
+  </table>
+
+  <div class="note">
+    出典: Solaar・ratbagd・pxmouse・lighthub は同一環境での直接実測 (proc/ ベース、45秒サンプル)。
+    G HUB は Windows 利用者コミュニティの報告値で実測ではない:
+    <a href="https://hardforum.com/threads/why-does-logitech-g-hub-use-so-much-ram.1994128/">HardForum(6プロセス計約700MB、安定時220MB)</a>、
+    <a href="https://github.com/sailn60/ghub-fix">ghub-fix(agent約100MB起動→200-330MB/日リーク、worst約700MB)</a>、
+    <a href="https://www.reddit.com/r/LogitechG/comments/1k0jx2f/">Reddit(RAM約4GB、CPU高)</a>、
+    <a href="https://linustechtips.com/topic/1537967-why-is-g-hub-so-demanding-on-my-cpu/">LTT(CPU張りの報告)</a>。
+    「G HUB の代わりを作る」成果物として、常駐は約44分の1、CLIワンショットは約11分の1のメモリー、
+    起動はミリ秒単位、となっている。
+  </div>
+</div>
+</body>
+</html>

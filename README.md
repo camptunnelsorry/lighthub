@@ -1,0 +1,99 @@
+# lighthub
+
+Linux で Logitech G マウス（検証機: G PRO X Superlight / PRO X Wireless）の設定を
+行う軽量 CLI。DPI・ポーリングレート・バッテリー・オンボードプロファイルを
+G HUB の代わりに扱えることを目的としています。
+
+- Rust・**依存ゼロ**（std のみ、hidraw を直接 open）
+- リリースバイナリ約 0.47MB
+- Logitech 公式ソフトウェアのバイナリ・アセット・文書は一切含みません。
+  HID++ 2.0 の公開されたプロトコル情報に基づく独立実装です。
+  Logitech および G HUB は Logitech の商標であり、本プロジェクトとは無関係です。
+
+## できること（実機で検証済み）
+
+| 機能 | コマンド | 備考 |
+| --- | --- | --- |
+| 状態表示（デバイス/FW/バッテリー/DPI/ポーリング） | `lighthub status` | |
+| DPI の一時変更 | `lighthub dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る |
+| 設定可能なDPI一覧 | `lighthub dpi list` | |
+| ポーリングレート表示・一時変更 | `lighthub rate get/set 1000` | 揮発性 |
+| オンボードプロファイル一覧・中身の表示 | `lighthub profile show / show-all` | G HUBで設定した内容がそのまま読める |
+| DPIステージの永続保存 | `lighthub profile set-dpi active 400,800,1600` | 書き込み後に読み戻し検証+CRC |
+| 既定DPIステージ | `lighthub profile set-default active 1` | |
+| ボタン割当 | `lighthub profile set-button active 3 none` | 例: バックボタン無効化 |
+| プロファイル切替/有効化 | `lighthub profile select 2` / `enable` / `disable` | |
+| 現在のDPIステージ表示 | `lighthub profile dpi-index` | |
+| プロファイルのバックアップ/復元 | `lighthub profile backup 2 backup.hex` / `restore` | |
+| 連続監視 | `lighthub watch 5` | 軽量な常駐監視 |
+| HID++ 機能テーブル | `lighthub probe` | |
+
+`--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
+
+## ビルド
+
+```sh
+cargo build --release   # 成果物: target/release/lighthub
+```
+
+Rust stable のみでビルドできます（外部クレートなし）。
+
+## /dev/hidraw へのアクセス
+
+一般ユーザーで開くために udev ルールを1つ入れます。
+
+```sh
+sudo cp 99-lighthub.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+```
+
+（一時的に `sudo` で実行しても動作します。）
+
+## 検証環境
+
+- Logitech G PRO X Superlight（PRO X SUPERLIGHT / LIGHTSPEED レシーバー 046d:c547）
+- CachyOS, kernel 7.3, Wayland
+- 実機で確認: ステータス、バッテリー、DPI読取、プロファイル5件すべての
+  CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
+  プロファイル有効化・切替・復元
+
+## 制限・注意
+
+- `dpi set` / `rate set` は揮発的（G HUBのUI操作に相当する処理は
+  オンボードプロファイル書き込み側です）。
+- ボタン割当はオンボードプロファイル内の記述を書き換えます。
+  `back`, `copy`, `volume_up`, `left_click`, `key:<16進>`, `none` などの
+  シンボルで指定できます（`profile buttons` で現在の一覧を表示）。
+  マウス操作・メディア・音量・スクロールはオンボードで完結しますが、
+  キーコード系はPC接続中にそのPCがキーを受け取る前提の割当です。
+- マクロの詳細編集、 lighting（本機にLEDなし）、ホスト側ボタン再定義
+  （この機種は 0x1B04 非搭載）は対象外です。
+- 書き込みは必ず読み戻し検証を行いますが、不安な場合は先に
+  `profile backup` をおすすめします。
+
+## リソース比較（同一マシン実測 / G HUB のみ報告値）
+
+| 常駐 | RSS | アイドルCPU |
+| --- | --- | --- |
+| lighthub watch | 2.7 MB | 0.00 秒/45秒 |
+| ratbagd (libratbag) | 6.8 MB | ほぼ 0 |
+| pxmouse daemon (Python) | 26.9 MB | 0.11 秒/45秒 |
+| Solaar GUI | 122 MB | 起動0.36秒、以後ほぼ0 |
+| G HUB (Windows・参考) | 約350〜700 MB+リーク報告 | スパイク報告あり |
+
+| ワンショット | 経過時間 | ピークRSS |
+| --- | --- | --- |
+| `lighthub status` | 約171 ms（大半はスリープ中のDevicePing待ち。プロセス起動だけなら0.6 ms） | 2.7 MB |
+| `solaar show` | 約1.9 秒 | 約100 MB |
+
+- G HUB の実測値は Windows ユーザーの報告（HardForum: 6プロセス計約700MB、
+  ghub-fix: エージェント約100MB起動→200〜330MB/日リーク、Reddit: RAM約4GB・ディスク4GB超）。
+  Linux ネイティブビルドは存在しないため本マシンでは直接比較不可。
+- 測定スクリプト: `bench.py` / `bench2.py`、生データ: `bench-results.json` / `bench2-results.json`
+
+## 関連プロジェクト（参考にしました。コードは流用していません）
+
+- Solaar / libratbag(piper) — GPLv2+/GPLv2。Linux での老舗実装
+- logiops — 設定ファイル駆動のデーモン
+- pxmouse (MIT) — 実機対応のシンプル実装
+- device-hub (MIT) — GPUI 製 Windows ネイティブ設定アプリ

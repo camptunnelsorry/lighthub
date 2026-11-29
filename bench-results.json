@@ -1,0 +1,143 @@
+{
+ "lighthub_status": [
+  {
+   "wall_ms": 194.4,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 170.9,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 171.0,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 171.0,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 171.0,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 171.0,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 171.1,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  },
+  {
+   "wall_ms": 171.9,
+   "exit": 0,
+   "children_maxrss_kb": 15252
+  }
+ ],
+ "solaar_show": [
+  {
+   "wall_ms": 2255.4,
+   "exit": 0,
+   "children_maxrss_kb": 98988
+  },
+  {
+   "wall_ms": 1926.9,
+   "exit": 0,
+   "children_maxrss_kb": 100316
+  },
+  {
+   "wall_ms": 1904.0,
+   "exit": 0,
+   "children_maxrss_kb": 100340
+  },
+  {
+   "wall_ms": 1912.2,
+   "exit": 0,
+   "children_maxrss_kb": 100340
+  },
+  {
+   "wall_ms": 1900.2,
+   "exit": 0,
+   "children_maxrss_kb": 100392
+  },
+  {
+   "wall_ms": 1906.6,
+   "exit": 0,
+   "children_maxrss_kb": 100392
+  }
+ ],
+ "lighthub_watch": [
+  {
+   "t_s": 15,
+   "pids": [
+    201189
+   ],
+   "total_rss_kb": 2712,
+   "cpu_seconds_total": 0.0
+  },
+  {
+   "t_s": 45,
+   "pids": [
+    201189
+   ],
+   "total_rss_kb": 2712,
+   "cpu_seconds_total": 0.0
+  }
+ ],
+ "ratbagd_piper": {
+  "ratbagd_started_as_user": false,
+  "samples": [
+   {
+    "t_s": 15,
+    "ratbagd": {
+     "pids": [],
+     "total_rss_kb": 0,
+     "cpu_seconds_total": 0.0
+    },
+    "piper": {
+     "pids": [],
+     "total_rss_kb": 0,
+     "cpu_seconds_total": 0.0
+    }
+   },
+   {
+    "t_s": 45,
+    "ratbagd": {
+     "pids": [],
+     "total_rss_kb": 0,
+     "cpu_seconds_total": 0.0
+    },
+    "piper": {
+     "pids": [],
+     "total_rss_kb": 0,
+     "cpu_seconds_total": 0.0
+    }
+   }
+  ]
+ },
+ "solaar_gui": [
+  {
+   "t_s": 15,
+   "pids": [
+    202786
+   ],
+   "total_rss_kb": 120812,
+   "cpu_seconds_total": 0.36
+  },
+  {
+   "t_s": 45,
+   "pids": [
+    202786
+   ],
+   "total_rss_kb": 122072,
+   "cpu_seconds_total": 0.36
+  }
+ ]
+}
