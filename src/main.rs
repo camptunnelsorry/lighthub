@@ -571,6 +571,77 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     }
 }
 
+/// Daemon mode for desktop widgets: writes a small status JSON periodically.
+/// Path: $LIGHTHUB_STATUS_FILE, else $XDG_RUNTIME_DIR/lighthub/status.json,
+/// else $XDG_DATA_HOME|~/.local/share/lighthub/status.json. Written via a
+/// temp file + rename so readers never see partial content.
+fn status_json_path() -> std::path::PathBuf {
+    if let Ok(p) = std::env::var("LIGHTHUB_STATUS_FILE") {
+        if !p.is_empty() {
+            return p.into();
+        }
+    }
+    let dir = match std::env::var("XDG_RUNTIME_DIR").ok().filter(|s| !s.is_empty()) {
+        Some(r) => format!("{r}/lighthub"),
+        None => {
+            let data = std::env::var("XDG_DATA_HOME")
+                .ok()
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| {
+                    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
+                    format!("{home}/.local/share")
+                });
+            format!("{data}/lighthub")
+        }
+    };
+    std::path::PathBuf::from(dir).join("status.json")
+}
+
+fn epoch_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
+    let interval = args
+        .first()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(30)
+        .clamp(5, 3600);
+    let path = status_json_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| HidError::Io(e.to_string()))?;
+    }
+    eprintln!("state file: {}", path.display());
+    let tmp = path.with_extension("json.tmp");
+    loop {
+        let json = match open_device().and_then(|mut d| {
+            let name = d.device_name().unwrap_or_else(|_| "?".into());
+            let (pct, _, st) = d.battery()?;
+            let charging = st.contains("recharg") || st == "charge-in-final";
+            Ok(format!(
+                "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"t\":{}}}",
+                name.replace('\\', "\\\\").replace('"', "\\\""),
+                pct,
+                charging,
+                epoch_secs()
+            ))
+        }) {
+            Ok(j) => j,
+            Err(e) => format!(
+                "{{\"ok\":false,\"error\":\"{}\",\"t\":{}}}",
+                e.to_string().replace('\\', "\\\\").replace('"', "'"),
+                epoch_secs()
+            ),
+        };
+        std::fs::write(&tmp, &json).map_err(|e| HidError::Io(e.to_string()))?;
+        std::fs::rename(&tmp, &path).map_err(|e| HidError::Io(e.to_string()))?;
+        std::thread::sleep(std::time::Duration::from_secs(interval));
+    }
+}
+
 /// Print this process's peak RSS (for comparing with GUI suites).
 fn print_peak_rss() {
     if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
@@ -589,6 +660,7 @@ fn usage() {
          使い方:\n\
          \x20 lighthub status                    接続状況・バッテリー・DPI・ポーリング\n\
          \x20 lighthub watch [秒]                状態を連続監視（デーモン用途）\n\
+         \x20 lighthub monitor [秒]             状態をJSONファイルへ書き出し（デスクトップWidget用）\n\
          \x20 lighthub dpi [get|list|set <値>]\n\
          \x20 lighthub rate [get|list|set <Hz>]\n\
          \x20 lighthub profile list|show|show-all\n\
@@ -619,6 +691,7 @@ fn main() {
         "rate" => open_device().and_then(|d| cmd_rate(&args[1..], d)),
         "profile" => open_device().and_then(|d| cmd_profile(&args[1..], d)),
         "watch" => open_device().and_then(|d| cmd_watch(&args[1..], d)),
+        "monitor" => cmd_monitor(&args[1..]),
         _ => {
             usage();
             Ok(())

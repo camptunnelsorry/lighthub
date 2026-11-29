@@ -1,0 +1,12 @@
+[Unit]
+Description=lighthub battery monitor (writes status JSON for the Plasma applet)
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/projects/lighthub/target/release/lighthub monitor 30
+Restart=always
+RestartSec=15
+Nice=10
+
+[Install]
+WantedBy=default.target

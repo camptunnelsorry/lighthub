@@ -26,6 +26,7 @@ G HUB の代わりに扱えることを目的としています。
 | 現在のDPIステージ表示 | `lighthub profile dpi-index` | |
 | プロファイルのバックアップ/復元 | `lighthub profile backup 2 backup.hex` / `restore` | |
 | 連続監視 | `lighthub watch 5` | 軽量な常駐監視 |
+| ステータスファイル出力 | `lighthub monitor 30` | 30秒ごとにJSONを `status.json` へ。パネルウィジェット用 |
 | HID++ 機能テーブル | `lighthub probe` | |
 
 `--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
@@ -48,6 +49,41 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ```
 
 （一時的に `sudo` で実行しても動作します。）
+
+## パネル表示（バッテリーウィジェット）
+
+起動時にKDEパネルへバッテリー残量アイコン＋数値を表示します。
+構成は「軽量な常駐 `lighthub monitor` がJSONを書く」＋「Plasmaウィジェットが
+そのJSONを読むだけ」で、常駐側は `watch` と同じ約2.7MBです。
+
+```sh
+cargo build --release          # target/release/lighthub を用意
+bash install-tray.sh           # applet + systemd user service を導入
+```
+
+`install-tray.sh` がやること:
+
+- applet を `~/.local/share/plasma/plasmoids/com.lighthub.battery/` へコピー
+- ステータスファイルの場所を applet 設定（`config.json`）に書き込み
+  （既定: `$XDG_RUNTIME_DIR/lighthub/status.json`。`LIGHTHUB_STATUS_FILE` で変更可）
+- `lighthub-monitor.service`（`lighthub monitor 30`）を user service として
+  有効化・起動（ログイン時に自動起動。`Nice=10` で低優先）
+
+パネルへの表示（1回だけ手動で追加）:
+
+1. パネルを右クリック →「編集モードに入る」
+2. 「ウィジェットを追加」→「lighthub battery」を検索して追加
+3. パネル右上などに電池アイコンと `100` のような数値が表示されます
+
+アイコンにはバッテリー残量そのものが反映されます:
+
+- 電池の枠＋中の塗り＝残量、横に数値（%）
+- 充電中は電池の中に稲妻マーク
+- 20%以下 / 充電中は色が変化
+- ホバーでデバイス名・充電状態・最終更新時刻
+
+`status.json` は `lighthub monitor` が30秒ごとに更新、ウィジェットは15秒ごとに
+読み直します。ログオフしてもパネル設定に残るので、次回以降は自動で表示されます。
 
 ## 検証環境
 

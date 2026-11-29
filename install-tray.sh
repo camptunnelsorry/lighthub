@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Installs the lighthub Plasma tray applet + the monitor user service.
+# Run after: cargo build --release  (and the udev rule if not yet installed)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ID=com.lighthub.battery
+DEST="$HOME/.local/share/plasma/plasmoids/$ID"
+
+mkdir -p "$DEST"
+cp -r "$HERE/tray/." "$DEST/"
+
+STATUS_PATH="${XDG_RUNTIME_DIR:-$HOME/.local/share/lighthub}/lighthub/status.json"
+printf '{"statusPath": "%s"}\n' "$STATUS_PATH" > "$DEST/contents/ui/config.json"
+
+mkdir -p "$HOME/.config/systemd/user"
+cp "$HERE/lighthub-monitor.service" "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user enable --now lighthub-monitor.service
+
+echo "applet: $DEST"
+echo "status file: $STATUS_PATH"
+echo "service: $(systemctl --user is-active lighthub-monitor.service) (ログイン時に自動起動)"
+echo
+echo "パネルへの追加: パネル右クリック -> 編集モードに入る -> ウィジェットを追加 -> 「lighthub battery」"
+echo "(一覧に出ない場合は logoff 後、または: systemctl --user restart plasma-plasmashell.service)"
