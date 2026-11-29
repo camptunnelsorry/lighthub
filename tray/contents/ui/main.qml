@@ -111,34 +111,33 @@ PlasmoidItem {
 
     compactRepresentation: Item {
         id: compact
-        property int fill: root.battery >= 0 ? Math.round(27 * root.battery / 100) : 0
+        property int fill: root.battery >= 0 ? Math.round(19 * root.battery / 100) : 0
         property color bodyColor: root.charging ? Kirigami.Theme.highlightColor
             : (root.battery >= 0 && root.battery <= 20 ? Kirigami.Theme.negativeTextColor
             : Kirigami.Theme.textColor)
-        implicitWidth: 34
+        // Slim footprint (~24px) and centered in the cell: never touches the
+        // system-tray icon on the left nor the net-monitor icon on the right,
+        // and sits on the same vertical center as its neighbours.
+        implicitWidth: 24
         // Fill the panel's cell height so Plasma centers us like the other tray
         // icons; a fixed 16px made the glyph sit low and crowd the panel edge.
         implicitHeight: root.availableHeight > 0 ? root.availableHeight : 22
         Item {
             id: bat
-            anchors.verticalCenter: parent.verticalCenter
-            // This applet's panel cell sits ~6px lower than the standard tray
-            // icons (their centers are at y21, ours at y27); nudge the glyph up
-            // so it lines up with the rest of the tray.
-            anchors.verticalCenterOffset: -6
-            width: 32
+            anchors.centerIn: parent
+            width: 24
             height: 16
             Rectangle {
                 anchors.fill: parent
                 anchors.rightMargin: 2
-                radius: 3
+                radius: 2
                 color: "transparent"
                 border.width: 1
                 border.color: compact.bodyColor
                 opacity: root.haveData ? 1.0 : 0.35
             }
             Rectangle {
-                x: 30
+                x: 22
                 y: 5
                 width: 2
                 height: 6
@@ -160,7 +159,7 @@ PlasmoidItem {
             Canvas {
                 id: bolt
                 visible: root.charging
-                x: 12
+                x: 7
                 y: 2
                 width: 8
                 height: 12
@@ -183,14 +182,16 @@ PlasmoidItem {
             }
             Text {
                 visible: !root.charging
-                x: 2
-                width: 28
+                x: 1
+                width: 21
                 anchors.verticalCenter: parent.verticalCenter
                 horizontalAlignment: Text.AlignHCenter
                 text: root.haveData ? (root.battery + "%") : "?"
                 color: compact.bodyColor
                 font.pixelSize: 9
                 font.weight: Font.Medium
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 6
             }
         }
     }
