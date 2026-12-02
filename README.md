@@ -172,10 +172,47 @@ G HUB figures come from user reports (HardForum, ghub-fix, Reddit); there is no
 Linux build to measure directly. Measurement scripts and raw data are in this
 repo (`bench.py`, `bench2.py`, `bench-results.json`, `bench2-results.json`).
 
-### License / credits
+### Disclaimer
 
-MIT. Ideas (no code) borrowed from Solaar, libratbag, logiops, pxmouse,
-device-hub.
+liGhtHUB is an unofficial community project. It is not affiliated with,
+sponsored by, or endorsed by Logitech. Logitech, Logicool, G HUB,
+G PRO X SUPERLIGHT and other names are trademarks of their respective owners;
+the names this tool prints ("PRO X Wireless", product ID 0xC547) are what the
+hardware itself reports.
+
+Writing to the mouse's onboard memory (profiles, DPI stages, button maps)
+changes state stored inside the device. Every write is CRC-checked and read
+back, but hardware can still misbehave — and this tool can be wrong. It comes
+with ABSOLUTELY NO WARRANTY; use it on your hardware at your own risk.
+
+### License
+
+[MIT](LICENSE). No Logitech binaries, assets or document text are used — the
+protocol layer is an independent implementation written from public
+specifications.
+
+### References & acknowledgements
+
+Protocol and device information (read during development; none of their code is
+included — `[dependencies]` in `Cargo.toml` is empty):
+
+- OpenLogi — HID++ feature and model-id tables: <https://openlogi.org/hidpp>
+- Linux `hidraw` kernel documentation: <https://docs.kernel.org/hid/hidraw.html>
+- `usb.ids` vendor/product database: <http://www.linux-usb.org/usb.ids>
+
+Existing Logitech-on-Linux projects that inspired the design and served as the
+comparison points (no code reuse):
+
+- Solaar (GPL-2.0): <https://github.com/pwr-Solaar/Solaar>
+- libratbag / ratbagd (MIT): <https://github.com/libratbag/libratbag>
+- Piper (GPL-2.0): <https://github.com/libratbag/piper>
+- logiops (GPL-3.0): <https://github.com/PixlOne/logiops>
+- pxmouse (MIT): <https://github.com/Gianlz/pxmouse>
+- device-hub (Windows GPUI app; license per repository): <https://github.com/pity-zxcv/device-hub>
+
+Thanks to the maintainers of all of them — Linux support for these devices
+exists because they did the hard groundwork first. Official product pages:
+<https://www.logitech.com> / <https://www.logicool.co.jp/>.
 
 ---
 
@@ -342,14 +379,40 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
   Linux ネイティブビルドは存在しないため本マシンでは直接比較不可。
 - 測定スクリプト: `bench.py` / `bench2.py`、生データ: `bench-results.json` / `bench2-results.json`
 
-### 関連プロジェクト（参考にしました。コードは流用していません）
+### 免責
 
-- Solaar / libratbag(piper) — GPLv2+/GPLv2。Linux での老舗実装
-- logiops — 設定ファイル駆動のデーモン
-- pxmouse (MIT) — 実機対応のシンプル実装
-- device-hub (MIT) — GPUI 製 Windows ネイティブ設定アプリ
+本プロジェクトは非公式のコミュニティプロジェクトで、Logitech とは一切関係が
+ありません。Logitech・Logicool・G HUB・G PRO X SUPERLIGHT などの名称は
+各社の商標です。ツールが表示する「PRO X Wireless」等はデバイス自体が返す
+識別名です。
+
+マウス内蔵Flashへの書き込み（プロファイル・DPI・ボタン割当）はデバイス側に
+状態を変えます。すべての書き込みはCRC検証と読み戻し付きですが、機器の挙動も
+このツールも完璧ではありません。本ソフトウェアは保証なし（AS-IS）で提供され、
+利用は自己責任です。
+
+### 参考にしたプロジェクト（コードの流用なし。依存クレートは空です）
+
+プロトコル・機種の情報源:
+
+- OpenLogi（HID++ feature・機種ID表） — <https://openlogi.org/hidpp>
+- Linux hidraw カーネルドキュメント — <https://docs.kernel.org/hid/hidraw.html>
+- usb.ids（ベンダー/製品ID） — <http://www.linux-usb.org/usb.ids>
+
+設計の参考・比較対象としたLinuxでの実装（コードは流用していません）:
+
+- Solaar (GPL-2.0) — <https://github.com/pwr-Solaar/Solaar>
+- libratbag / ratbagd (MIT) — <https://github.com/libratbag/libratbag>
+- Piper (GPL-2.0) — <https://github.com/libratbag/piper>
+- logiops (GPL-3.0) — <https://github.com/PixlOne/logiops>
+- pxmouse (MIT) — <https://github.com/Gianlz/pxmouse>
+- device-hub (WindowsのGPUIアプリ。ライセンスはリポジトリ参照) — <https://github.com/pity-zxcv/device-hub>
+
+それぞれのメンテナーに感謝します。先人たちが基盤を作ってくれたからこそ、
+LinuxでLogitechデバイスが使えます。公式製品ページ:
+<https://www.logitech.com> / <https://www.logicool.co.jp/>
 
 ### ライセンス
 
-MIT（`LICENSE`）。Logitech・G HUB は Logitech の商標で、本プロジェクトは
-Logitech と一切関係ありません。
+MIT（[LICENSE](LICENSE)）。Logitechのバイナリ・アセット・文書の文言は一切
+使っておらず、公開仕様からの独立実装です。
