@@ -1,0 +1,35 @@
+name: Device report (mouse not fully supported)
+description: Tell us how liGhtHUB behaves on another HID++ 2.0 mouse
+labels: device-report
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Paste the output of these two commands — the mouse name, firmware
+        and feature table come with them, which is what we need most:
+
+        ```sh
+        ./liGhtHUB status
+        ./liGhtHUB probe
+        ```
+  - type: textarea
+    id: output
+    attributes:
+      label: status + probe output
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What works / what does not
+      placeholder: battery shows, DPI read fails with 0x..., etc.
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distro + kernel
+      placeholder: Arch, kernel 6.12 ...
+    validations:
+      required: false

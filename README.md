@@ -18,12 +18,49 @@ DPI・ポーリングレート・バッテリー・オンボードプロファ�
 
 ---
 
+## Try it in 30 seconds / 30秒で試す
+
+```sh
+cargo build --release
+sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+./target/release/liGhtHUB status
+```
+
+`status` prints battery, DPI, polling rate and onboard profiles in one shot:
+
+```text
+$ ./target/release/liGhtHUB status
+# ノード /dev/hidraw3 (product 0xC547) device-index 1
+デバイス名: PRO X Wireless
+ファームウェア: MPM 25.01 (build 0018)
+バッテリー: 94% (状態: discharging)
+DPI: 現在 1800 (プロファイル既定 800)
+ポーリング: 1000 Hz (設定可能な値: 1000, 500, 250, 125)
+オンボードプロファイル: format 4, 数 5, ボタン数 5, sector 255B
+アクティブ: sector 1
+```
+
+(CLI text is currently Japanese-only; values are self-explanatory. English
+output is planned.)
+
+Optionally, put battery % + current DPI in your KDE panel with a 0.4 MB
+resident helper — real screenshot from this machine:
+
+![KDE panel showing battery 95% and DPI 1800](assets/panel_context.png)
+
+Close-up: ![the widget](assets/widget.png)
+
+---
+
 ## English
 
 ### What it does (verified on real hardware)
 
-Verified device: Logitech G PRO X Superlight (LIGHTSPEED receiver `046d:c547`).
-Other HID++ 2.0 gaming mice are likely to work but are **untested**.
+Verified device: **Logitech PRO X Wireless** (the name the mouse itself
+reports via the HID++ `deviceName` feature; its LIGHTSPEED receiver
+enumerates as USB `046d:c547`). Other HID++ 2.0 gaming mice are likely to
+work but are **untested**.
 
 | Feature | Command | Notes |
 | --- | --- | --- |
@@ -49,6 +86,10 @@ Add `--peak-rss` to print the process peak RSS at exit (for benchmarking).
 cargo build --release   # -> target/release/liGhtHUB (no external crates)
 ```
 
+Prebuilt binaries: see GitHub Releases (`liGhtHUB-<ver>-linux-x86_64.tar.gz`,
+built against glibc 2.35 → runs on glibc ≥ 2.35). Arch-based distros:
+`packaging/aur/PKGBUILD` builds from source with zero runtime deps.
+
 ### Device access (udev, one rule)
 
 ```sh
@@ -57,6 +98,16 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ```
 
 (Running with `sudo` also works as a temporary measure.)
+
+### If something does not work
+
+- **cannot open `/dev/hidraw`** → the udev rule is not applied. Check
+  `ls -l /dev/hidraw*`, then re-run the two udevadm commands above.
+- **mouse not found** → check the receiver is enumerated:
+  `lsusb | grep -i 046d`. Bluetooth-only connection (no receiver) is not
+  supported, since HID++ traffic does not reach the host that way.
+- **panel widget shows the glyph but no numbers** → Plasma 6 blocks
+  `file://` reads; re-run `bash install-tray.sh` (installs the drop-in).
 
 ### Optional: battery + DPI in the KDE panel
 
@@ -124,7 +175,8 @@ device-hub.
 
 ### できること（実機で検証済み）
 
-検証機: Logitech G PRO X Superlight（LIGHTSPEED レシーバー `046d:c547`）。
+検証機: **Logitech PRO X Wireless**（マウス自身が HID++ の `deviceName`
+機能で報告する名称。LIGHTSPEED レシーバーのUSB IDは `046d:c547`）。
 他の HID++ 2.0 ゲーミングマウスで動く可能性は高いですが**未検証**です。
 
 | 機能 | コマンド | 備考 |
@@ -154,6 +206,10 @@ cargo build --release   # 成果物: target/release/liGhtHUB
 
 Rust stable のみでビルドできます（外部クレートなし）。
 
+事前ビルド済みバイナリは GitHub Releases にあります（glibc 2.35 でビルド
+→ glibc ≥ 2.35 で動作）。Arch系は `packaging/aur/PKGBUILD` がソースから
+ビルドします（実行時依存ゼロ）。
+
 ### /dev/hidraw へのアクセス
 
 一般ユーザーで開くために udev ルールを1つ入れます。
@@ -164,6 +220,15 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ```
 
 （一時的に `sudo` で実行しても動作します。）
+
+### うまく動かないとき
+
+- **`/dev/hidraw` が開けない** → udevルール未適用。`ls -l /dev/hidraw*`
+  で所有者を確認し、上の udevadm 2コマンドを実行し直してください。
+- **マウスが見つからない** → `lsusb | grep -i 046d` でレシーバーの認識を確認。
+  レシーバーなしのBluetooth接続は未対応（HID++が通らないため）。
+- **ウィジェットにアイコンだけ出て数値が出ない** → Plasma 6の `file://`
+  制限。`bash install-tray.sh` を再実行（drop-inを配置します）。
 
 ### パネル表示（バッテリー+DPIウィジェット）
 
@@ -220,7 +285,7 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 
 ### 検証環境
 
-- Logitech G PRO X Superlight（PRO X SUPERLIGHT / LIGHTSPEED レシーバー 046d:c547）
+- Logitech PRO X Wireless（deviceName 自己申告 / レシーバー 046d:c547）
 - CachyOS, kernel 7.3, Wayland
 - 実機で確認: ステータス、バッテリー、DPI読取、プロファイル5件すべての
   CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、

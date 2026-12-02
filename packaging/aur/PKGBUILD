@@ -1,0 +1,23 @@
+# Maintainer: liGhtHUB project <lighthub@local>
+pkgname=lighthub
+pkgver=0.1.1
+pkgrel=1
+pkgdesc="Lightweight Logitech G HUB alternative: HID++ 2.0 mouse CLI (Rust, zero deps)"
+arch=('x86_64')
+url="https://github.com/camptunnelsorry/lighthub"
+license=('MIT')
+makedepends=('rust')
+source=("${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "lighthub-${pkgver}"
+  cargo build --release
+}
+
+package() {
+  cd "lighthub-${pkgver}"
+  install -Dm755 target/release/liGhtHUB "${pkgdir}/usr/bin/liGhtHUB"
+  install -Dm644 99-liGhtHUB.rules \
+    "${pkgdir}/usr/lib/udev/rules.d/99-liGhtHUB.rules"
+}
