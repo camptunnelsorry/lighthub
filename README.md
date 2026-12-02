@@ -1,16 +1,131 @@
 # liGhtHUB
 
-Linux で Logitech G マウス（検証機: G PRO X Superlight / PRO X Wireless）の設定を
-行う軽量 CLI。DPI・ポーリングレート・バッテリー・オンボードプロファイルを
-G HUB の代わりに扱えることを目的としています。
+Lightweight alternative to Logitech G HUB **for Linux** — DPI, polling rate,
+battery and onboard profiles. Written in Rust with **zero dependencies**
+(std only), single binary under 0.5 MB.
 
-- Rust・**依存ゼロ**（std のみ、hidraw を直接 open）
-- リリースバイナリ約 0.47MB
-- Logitech 公式ソフトウェアのバイナリ・アセット・文書は一切含みません。
-  HID++ 2.0 の公開されたプロトコル情報に基づく独立実装です。
-  Logitech および G HUB は Logitech の商標であり、本プロジェクトとは無関係です。
+依存ゼロ・単一ファイル0.5MB未満の、Linux用 Logitech G HUB 代替CLI。
+DPI・ポーリングレート・バッテリー・オンボードプロファイルを扱えます。
 
-## できること（実機で検証済み）
+[English](#english) · [日本語](#日本語)
+
+> **Unofficial / 非公式**: not affiliated with Logitech. Logitech and G HUB are
+> trademarks of Logitech. This is an independent implementation based solely on
+> publicly available HID++ 2.0 protocol documentation; no Logitech binaries,
+> assets or documents are included.
+> Logitech公式ソフトウェアのバイナリ・アセット・文書は一切含まない、
+> 公開されているプロトコル情報に基づく独立実装です。
+
+---
+
+## English
+
+### What it does (verified on real hardware)
+
+Verified device: Logitech G PRO X Superlight (LIGHTSPEED receiver `046d:c547`).
+Other HID++ 2.0 gaming mice are likely to work but are **untested**.
+
+| Feature | Command | Notes |
+| --- | --- | --- |
+| Status (device/FW/battery/DPI/rate) | `liGhtHUB status` | |
+| DPI (temporary) | `liGhtHUB dpi set 1600` | Volatile; resets to the onboard profile value after sleep |
+| List settable DPI values | `liGhtHUB dpi list` | |
+| Polling rate get/set | `liGhtHUB rate get` / `set 1000` | Volatile |
+| List/show onboard profiles | `liGhtHUB profile show / show-all` | Reads what G HUB wrote, as-is |
+| Persist DPI stages | `liGhtHUB profile set-dpi active 400,800,1600` | Written to mouse flash, read-back verified + CRC |
+| Default DPI stage | `liGhtHUB profile set-default active 1` | |
+| Button remap | `liGhtHUB profile set-button active 3 none` | e.g. disable back button |
+| Switch/enable profiles | `liGhtHUB profile select 2` / `enable` | |
+| Backup / restore a profile | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
+| Continuous monitor | `liGhtHUB watch 5` | Lightweight resident monitor |
+| Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet |
+| HID++ feature table | `liGhtHUB probe` | |
+
+Add `--peak-rss` to print the process peak RSS at exit (for benchmarking).
+
+### Build
+
+```sh
+cargo build --release   # -> target/release/liGhtHUB (no external crates)
+```
+
+### Device access (udev, one rule)
+
+```sh
+sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+```
+
+(Running with `sudo` also works as a temporary measure.)
+
+### Optional: battery + DPI in the KDE panel
+
+`install-tray.sh` installs a Plasma 6 applet plus a low-priority user service
+(`liGhtHUB monitor 60`, ~0.4 MB RSS) that writes a small status JSON every 60 s;
+the applet only reads that file and draws a battery glyph with % (charging bolt
+while charging) and the current DPI below it.
+
+```sh
+cargo build --release
+bash install-tray.sh
+```
+
+Then add it to the panel once: right-click panel → Edit Mode → Add Widgets →
+“liGhtHUB battery”. Avoid the very edge of the panel (the % text can be clipped).
+Note: Plasma 6 blocks `file://` XHR by default; the script installs a
+`QML_XHR_ALLOW_FILE_READ=1` systemd drop-in for plasmashell, otherwise the
+glyph shows but numbers stay empty.
+
+### Persistence note
+
+`dpi set` / `rate set` are volatile (device-side until sleep). To persist DPI
+surviving reboots and power cycles, write the **onboard profile** instead
+(`profile set-dpi` + `profile set-default`) — the mouse reloads it on power-up,
+so no software needs to run on the PC at all. Writes are always verified by
+read-back; `profile backup` first if unsure.
+
+### Limitations
+
+- Linux only. Porting to Windows means re-implementing device discovery/IO
+  (this uses `/sys/class/hidraw` and `/dev/hidraw`); the HID++ protocol layer
+  itself is OS-independent.
+- No macro editor, no lighting (verified device has no LED feature), no
+  host-side button remap (this device lacks 0x1B04).
+- Tested on one device model. Expect rough edges on others; reports welcome.
+
+### Resource comparison (same machine, measured; G HUB = user reports)
+
+| Resident | RSS | Idle CPU |
+| --- | --- | --- |
+| liGhtHUB monitor | ~0.4 MB (current service) | 0.00 s/45 s |
+| liGhtHUB watch | 2.7 MB | 0.00 s/45 s |
+| ratbagd (libratbag) | 6.8 MB | ~0 |
+| pxmouse daemon (Python) | 26.9 MB | 0.11 s/45 s |
+| Solaar GUI | 122 MB | 0.36 s at start, then ~0 |
+| G HUB (Windows, reference only) | ~350–700 MB reported | leak reports exist |
+
+| One-shot | Duration | Peak RSS |
+| --- | --- | --- |
+| `liGhtHUB status` | ~171 ms (mostly waiting for a sleeping mouse to wake; process start alone is 0.6 ms) | 2.7 MB |
+| `solaar show` | ~1.9 s | ~100 MB |
+
+G HUB figures come from user reports (HardForum, ghub-fix, Reddit); there is no
+Linux build to measure directly. Measurement scripts and raw data are in this
+repo (`bench.py`, `bench2.py`, `bench-results.json`, `bench2-results.json`).
+
+### License / credits
+
+MIT. Ideas (no code) borrowed from Solaar, libratbag, logiops, pxmouse,
+device-hub.
+
+---
+
+## 日本語
+
+### できること（実機で検証済み）
+
+検証機: Logitech G PRO X Superlight（LIGHTSPEED レシーバー `046d:c547`）。
+他の HID++ 2.0 ゲーミングマウスで動く可能性は高いですが**未検証**です。
 
 | 機能 | コマンド | 備考 |
 | --- | --- | --- |
@@ -26,12 +141,12 @@ G HUB の代わりに扱えることを目的としています。
 | 現在のDPIステージ表示 | `liGhtHUB profile dpi-index` | |
 | プロファイルのバックアップ/復元 | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
 | 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
-| ステータスファイル出力 | `liGhtHUB monitor 5` | 5秒ごとにJSONを `status.json` へ。パネルウィジェット用 |
+| ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。パネルウィジェット用 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
 
 `--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
 
-## ビルド
+### ビルド
 
 ```sh
 cargo build --release   # 成果物: target/release/liGhtHUB
@@ -39,7 +154,7 @@ cargo build --release   # 成果物: target/release/liGhtHUB
 
 Rust stable のみでビルドできます（外部クレートなし）。
 
-## /dev/hidraw へのアクセス
+### /dev/hidraw へのアクセス
 
 一般ユーザーで開くために udev ルールを1つ入れます。
 
@@ -50,22 +165,12 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 
 （一時的に `sudo` で実行しても動作します。）
 
-## パネル表示（バッテリーウィジェット）
+### パネル表示（バッテリー+DPIウィジェット）
 
-起動時にKDEパネルへバッテリー残量アイコン＋数値を表示します。
-構成は「軽量な常駐 `liGhtHUB monitor` がJSONを書く」＋「Plasmaウィジェットが
-そのJSONを読むだけ」で、常駐側は `watch` と同じ約2.7MBです。
-
-Plasma 6（Qt6）では `file://` の XMLHttpRequest が既定で無効なため、
-applet が status.json を読めるように `install-tray.sh` が
-`~/.config/systemd/user/plasma-plasmashell.service.d/liGhtHUB.conf`
-（`Environment=QML_XHR_ALLOW_FILE_READ=1`）を配置し、plasmashell の
-再起動で有効化します。この環境変数がないと、アイコンの枠だけ出て % 数値が
-表示されません（`journalctl --user -u plasma-plasmashell.service` に
-`Set QML_XHR_ALLOW_FILE_READ to 1 to enable this feature.` と出ます）。
-
-なお、パネルの左右端にウィジェットを置くと % 表示が画面外に切り抜かれる
-ことがあるため、少し内側に配置してください。
+「軽量な常駐 `liGhtHUB monitor`（実測 約0.4MB）がJSONを書く」＋
+「PlasmaウィジェットがそのJSONを読むだけ（60秒ごと）」という構成で、
+電池グリフの中に %、その下に現在DPIを表示します。充電中は稲妻マーク、
+20%以下・充電中は色が変化、ホバーで最終更新時刻など。
 
 ```sh
 cargo build --release          # target/release/liGhtHUB を用意
@@ -75,57 +180,57 @@ bash install-tray.sh           # applet + systemd user service を導入
 `install-tray.sh` がやること:
 
 - applet を `~/.local/share/plasma/plasmoids/com.liGhtHUB.battery/` へコピー
-- ステータスファイルの場所を applet 設定（`config.json`）に書き込み
+- ステータスファイルの場所を applet 設定（`contents/ui/config.json`）に書き込み
   （既定: `$XDG_RUNTIME_DIR/liGhtHUB/status.json`。`LIGHTHUB_STATUS_FILE` で変更可）
 - `liGhtHUB-monitor.service`（`liGhtHUB monitor 60`）を user service として
   有効化・起動（ログイン時に自動起動。`Nice=10` で低優先）
+- plasmashell への `QML_XHR_ALLOW_FILE_READ=1` drop-in 配置（Plasma 6 は
+  `file://` XHR が既定で無効。無いとアイコンの枠だけ出て % 数値が表示されない）
 
 パネルへの表示（1回だけ手動で追加）:
 
 1. パネルを右クリック →「編集モードに入る」
 2. 「ウィジェットを追加」→「liGhtHUB battery」を検索して追加
-3. パネル右上などに電池アイコンが表示されます
+3. パネル右上などに電池アイコンが表示されます（左右端は % が切かれるため少し内側に）
 
-アイコンにはバッテリー残量そのものが反映されます:
+ログオフしてもパネル設定に残るので、次回以降は自動で表示されます。
 
-- 非充電時: 電池の枠の中に `56%` のように数値を表示
-- 充電中: 電池の中に稲妻マーク（中の塗りは充電状態の表示）
-- 20%以下 / 充電中は色が変化
-- ホバーでデバイス名・充電状態・最終更新時刻
+### 永続化について
 
-`status.json` はサービス（`liGhtHUB monitor 60`）が60秒ごとに更新、ウィジェットも60秒ごとに
-読み直します（ケーブルの抜き差しへの反映は約2分以内）。手動実行時の `liGhtHUB monitor` の
-既定は5秒。`liGhtHUB monitor N` の
-N（5〜3600秒）と `liGhtHUB-monitor.service` の ExecStart、applet の `main.qml` 内
-`Timer.interval` で調整できます。ログオフしてもパネル設定に残るので、次回以降は
-自動で表示されます。
+`dpi set` / `rate set` は揮発的です（再起動・スリープ復帰で消える）。
+PCを再起動しても維持したい設定（DPIなど）は、**オンボードプロファイル側**
+（`profile set-dpi` + `profile set-default`）に書き込みます。マウス自身の
+Flashに保存されるため、PC側に何も常駐させなくても電源投入時に復帰します。
+書き込みは必ず読み戻し+CRC検証を行いますが、不安な場合は先に
+`profile backup` をおすすめします。
 
-## 検証環境
+### 制限・注意
 
-- Logitech G PRO X Superlight（PRO X SUPERLIGHT / LIGHTSPEED レシーバー 046d:c547）
-- CachyOS, kernel 7.3, Wayland
-- 実機で確認: ステータス、バッテリー、DPI読取、プロファイル5件すべての
-  CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
-  プロファイル有効化・切替・復元
-
-## 制限・注意
-
-- `dpi set` / `rate set` は揮発的（G HUBのUI操作に相当する処理は
-  オンボードプロファイル書き込み側です）。
+- Linux専用です。Windows移植はデバイスの発見とI/O
+  （`/sys/class/hidraw`と`/dev/hidraw`）の差し替えが必要で、
+  HID++プロトコル層自体はOS非依存です。
 - ボタン割当はオンボードプロファイル内の記述を書き換えます。
   `back`, `copy`, `volume_up`, `left_click`, `key:<16進>`, `none` などの
   シンボルで指定できます（`profile buttons` で現在の一覧を表示）。
   マウス操作・メディア・音量・スクロールはオンボードで完結しますが、
   キーコード系はPC接続中にそのPCがキーを受け取る前提の割当です。
-- マクロの詳細編集、 lighting（本機にLEDなし）、ホスト側ボタン再定義
+- マクロの詳細編集、lighting（本機にLEDなし）、ホスト側ボタン再定義
   （この機種は 0x1B04 非搭載）は対象外です。
-- 書き込みは必ず読み戻し検証を行いますが、不安な場合は先に
-  `profile backup` をおすすめします。
+- 実機検証は1機種のみ。他機種での動作報告やIssueを歓迎します。
 
-## リソース比較（同一マシン実測 / G HUB のみ報告値）
+### 検証環境
+
+- Logitech G PRO X Superlight（PRO X SUPERLIGHT / LIGHTSPEED レシーバー 046d:c547）
+- CachyOS, kernel 7.3, Wayland
+- 実機で確認: ステータス、バッテリー、DPI読取、プロファイル5件すべての
+  CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
+  プロファイル有効化・切替・復元、電源再投入後のDPI自動復帰
+
+### リソース比較（同一マシン実測 / G HUB のみ報告値）
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |
+| liGhtHUB monitor | 約0.4 MB（現行サービス実測） | 0.00 秒/45秒 |
 | liGhtHUB watch | 2.7 MB | 0.00 秒/45秒 |
 | ratbagd (libratbag) | 6.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 26.9 MB | 0.11 秒/45秒 |
@@ -142,9 +247,14 @@ N（5〜3600秒）と `liGhtHUB-monitor.service` の ExecStart、applet の `mai
   Linux ネイティブビルドは存在しないため本マシンでは直接比較不可。
 - 測定スクリプト: `bench.py` / `bench2.py`、生データ: `bench-results.json` / `bench2-results.json`
 
-## 関連プロジェクト（参考にしました。コードは流用していません）
+### 関連プロジェクト（参考にしました。コードは流用していません）
 
 - Solaar / libratbag(piper) — GPLv2+/GPLv2。Linux での老舗実装
 - logiops — 設定ファイル駆動のデーモン
 - pxmouse (MIT) — 実機対応のシンプル実装
 - device-hub (MIT) — GPUI 製 Windows ネイティブ設定アプリ
+
+### ライセンス
+
+MIT（`LICENSE`）。Logitech・G HUB は Logitech の商標で、本プロジェクトは
+Logitech と一切関係ありません。
