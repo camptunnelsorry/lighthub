@@ -13,8 +13,8 @@ DPI・ポーリングレート・バッテリー・オンボードプロファ�
 > trademarks of Logitech. This is an independent implementation based solely on
 > publicly available HID++ 2.0 protocol documentation; no Logitech binaries,
 > assets or documents are included.
-> Logitech公式ソフトウェアのバイナリ・アセット・文書は一切含まない、
-> 公開されているプロトコル情報に基づく独立実装です。
+> Logitech公式ソフトウェア（国内ブランドはLogicool）のバイナリ・アセット・
+> 文書は一切含まない、公開されているプロトコル情報に基づく独立実装です。
 
 ---
 
@@ -57,10 +57,13 @@ Close-up: ![the widget](assets/widget.png)
 
 ### What it does (verified on real hardware)
 
-Verified device: **Logitech PRO X Wireless** (the name the mouse itself
-reports via the HID++ `deviceName` feature; its LIGHTSPEED receiver
-enumerates as USB `046d:c547`). Other HID++ 2.0 gaming mice are likely to
-work but are **untested**.
+Verified device: **Logitech G PRO X SUPERLIGHT** (the global product name).
+In Japan the same mouse is sold by **Logicool** (Logitech's Japanese brand)
+as "PRO X SUPERLIGHT ワイヤレス ゲーミングマウス", model G-PPD-003WL.
+The mouse self-reports the internal codename "PRO X Wireless" via the HID++
+`deviceName` feature (usb.ids lists the mouse itself, `046d:c094`, under
+that same name); its LIGHTSPEED receiver enumerates as `046d:c547`.
+Other HID++ 2.0 gaming mice are likely to work but are **untested**.
 
 | Feature | Command | Notes |
 | --- | --- | --- |
@@ -175,8 +178,11 @@ device-hub.
 
 ### できること（実機で検証済み）
 
-検証機: **Logitech PRO X Wireless**（マウス自身が HID++ の `deviceName`
-機能で報告する名称。LIGHTSPEED レシーバーのUSB IDは `046d:c547`）。
+検証機: **Logitech G PRO X SUPERLIGHT**（海外での製品名）。国内では
+**Logicool（ロジクール）**が「PRO X SUPERLIGHT ワイヤレス ゲーミングマウス」
+として販売（型番 G-PPD-003WL）。マウス自身が HID++ の `deviceName` で
+報告する「PRO X Wireless」は内部コードネームです（USB ID台帳でもマウス
+本体 `046d:c094` の名称はこの名。LIGHTSPEED レシーバーは `046d:c547`）。
 他の HID++ 2.0 ゲーミングマウスで動く可能性は高いですが**未検証**です。
 
 | 機能 | コマンド | 備考 |
@@ -285,7 +291,8 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 
 ### 検証環境
 
-- Logitech PRO X Wireless（deviceName 自己申告 / レシーバー 046d:c547）
+- Logitech G PRO X SUPERLIGHT（国内: Logicool G PRO X SUPERLIGHT / 型番
+  G-PPD-003WL。デバイス自己申告名: PRO X Wireless / レシーバー 046d:c547）
 - CachyOS, kernel 7.3, Wayland
 - 実機で確認: ステータス、バッテリー、DPI読取、プロファイル5件すべての
   CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
