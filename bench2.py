@@ -3,7 +3,7 @@
 import json, os, subprocess, time, signal
 
 HOME = os.path.expanduser("~")
-L = f"{HOME}/projects/lighthub/target/release/lighthub"
+L = f"{HOME}/projects/liGhtHUB/target/release/liGhtHUB"
 HZ = os.sysconf("SC_CLK_TCK")
 OUT = {}
 

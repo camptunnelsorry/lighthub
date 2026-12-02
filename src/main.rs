@@ -1,12 +1,21 @@
 //! liGhtHUB — lightweight G HUB-style tool for the Logitech PRO X Superlight.
 //! Subcommand entry point; protocol handling lives in hidpp.rs.
+//! Output language: see lang.rs (--lang en|ja, else follows LANG).
 
 mod hidpp;
+mod lang;
 
 use hidpp::{crc_ccitt_false, find_nodes, HidError, Hidpp};
+use lang::{fmt, lang, t, Lang};
 use std::io::Write;
 
-const HID_MOUSE_BUTTONS: [&str; 5] = ["左クリック", "右クリック", "中クリック", "バック", "フォワード"];
+fn mouse_buttons() -> [&'static str; 5] {
+    if lang() == Lang::Ja {
+        ["左クリック", "右クリック", "中クリック", "バック", "フォワード"]
+    } else {
+        ["left", "right", "middle", "back", "forward"]
+    }
+}
 
 /// Short names for the feature ids seen on this class of device. These come
 /// from the public/community protocol registry (feature-id -> conventional
@@ -42,7 +51,7 @@ fn feature_name_static(fid: u16) -> Option<&'static str> {
 
 fn describe_button(b: &[u8]) -> String {
     if b.len() < 4 {
-        return "不明".into();
+        return t("unknown", "不明").into();
     }
     match (b[0], b[1]) {
         (0x80, 0x01) => {
@@ -50,21 +59,26 @@ fn describe_button(b: &[u8]) -> String {
             let names: Vec<String> = (0..16u16)
                 .filter(|i| mask >> i & 1 != 0)
                 .map(|i| {
+                    let buttons = mouse_buttons();
                     if i < 5 {
-                        HID_MOUSE_BUTTONS[i as usize].to_string()
+                        buttons[i as usize].to_string()
                     } else {
-                        format!("ボタン{}", i + 1)
+                        format!("{}{}", t("button ", "ボタン"), i + 1)
                     }
                 })
                 .collect();
-            if names.is_empty() { "なし".into() } else { names.join(" + ") }
+            if names.is_empty() {
+                t("none", "なし").into()
+            } else {
+                names.join(" + ")
+            }
         }
-        (0x80, 0x02) => format!("キー 0x{:02X}", b[2]),
-        (0x80, 0x03) => "メディアキー".into(),
-        (0x90, _) => format!("特殊機能 0x{:02X}", b[1]),
-        (0x00, _) => "マクロ".into(),
-        (0xFF, _) => "無効".into(),
-        _ => format!("不明 (0x{:02X})", b[0]),
+        (0x80, 0x02) => format!("{} 0x{:02X}", t("key", "キー"), b[2]),
+        (0x80, 0x03) => t("media key", "メディアキー").into(),
+        (0x90, _) => format!("{} 0x{:02X}", t("special function", "特殊機能"), b[1]),
+        (0x00, _) => t("macro", "マクロ").into(),
+        (0xFF, _) => t("disabled", "無効").into(),
+        _ => format!("{} (0x{:02X})", t("unknown", "不明"), b[0]),
     }
 }
 
@@ -84,7 +98,13 @@ fn open_device() -> Result<Hidpp, HidError> {
         };
         match d.probe_index() {
             Ok(()) => {
-                eprintln!("# ノード {} (product 0x{:04X}) device-index {}", n.path, n.pid, d.idx);
+                eprintln!(
+                    "{} {} (product 0x{:04X}) device-index {}",
+                    t("# node", "# ノード"),
+                    n.path,
+                    n.pid,
+                    d.idx
+                );
                 return Ok(d);
             }
             Err(e) => {
@@ -98,51 +118,88 @@ fn open_device() -> Result<Hidpp, HidError> {
 
 fn cmd_probe(mut d: Hidpp) -> Result<(), HidError> {
     let (maj, min) = d.protocol_version()?;
-    println!("HID++ プロトコル: {maj}.{min}");
+    println!(
+        "{}: {maj}.{min}",
+        t("HID++ protocol", "HID++ プロトコル")
+    );
     let table = d.feature_table()?;
-    println!("機能数: {}", table.len());
-    println!("{:<6} {:<8} 機能", "idx", "id");
+    println!("{}: {}", t("features", "機能数"), table.len());
+    println!("{:<6} {:<8} {}", "idx", "id", t("feature", "機能"));
     for (idx, fid, _kind) in &table {
-        let name = feature_name_static(*fid).unwrap_or("(非公開/開発機能)");
+        let name = feature_name_static(*fid).unwrap_or(t("(undocumented/dev feature)", "(非公開/開発機能)"));
         println!("{idx:<6} 0x{fid:04X}   {name}");
     }
     Ok(())
 }
 
-fn cmd_status(mut d: Hidpp) -> Result<(), HidError> {
-    println!("デバイス名: {}", d.device_name().unwrap_or_else(|_| "?".into()));
+fn print_status_core(d: &mut Hidpp) -> Result<(), HidError> {
+    println!(
+        "{}: {}",
+        t("device", "デバイス名"),
+        d.device_name().unwrap_or_else(|_| "?".into())
+    );
     if let Ok(fws) = d.firmware() {
         for (kind, name, ver, build) in fws {
             let k = match kind {
-                0 => "ファームウェア",
-                1 => "ブートローダ",
-                _ => "コンポーネント",
+                0 => t("firmware", "ファームウェア"),
+                1 => t("bootloader", "ブートローダ"),
+                _ => t("component", "コンポーネント"),
             };
             println!("{k}: {name} {ver} (build {build:04X})");
         }
     }
     match d.battery() {
-        Ok((pct, _next, st)) => println!("バッテリー: {pct}% (状態: {st})"),
-        Err(e) => println!("バッテリー: 取得できず ({e})"),
+        Ok((pct, _next, st)) => println!(
+            "{}: {pct}% ({}: {st})",
+            t("battery", "バッテリー"),
+            t("state", "状態")
+        ),
+        Err(e) => println!(
+            "{}: {} ({e})",
+            t("battery", "バッテリー"),
+            t("unavailable", "取得できず")
+        ),
     }
     match (d.dpi_get(), d.rate_get_ms(), d.rate_list()) {
         (Ok((cur, def)), Ok(ms), Ok(rates)) => {
-            println!("DPI: 現在 {cur} (プロファイル既定 {def})");
+            println!(
+                "DPI: {} {cur} ({} {def})",
+                t("current", "現在"),
+                t("profile default", "プロファイル既定")
+            );
             let hz: Vec<String> = rates.iter().map(|r| r.to_string()).collect();
-            println!("ポーリング: {} Hz (設定可能な値: {})", 1000 / ms as u32, hz.join(", "));
+            println!(
+                "{}: {} Hz ({}: {})",
+                t("polling", "ポーリング"),
+                1000 / ms as u32,
+                t("configurable", "設定可能な値"),
+                hz.join(", ")
+            );
         }
-        _ => println!("DPI/ポーリング: 未取得"),
+        _ => println!(
+            "DPI/{}: {}",
+            t("polling", "ポーリング"),
+            t("not available", "未取得")
+        ),
     }
     if let Ok(info) = d.profiles_info() {
         let (_, fmt, _, count, _count_oob, buttons, _sectors, sector_size) = info;
         println!(
-            "オンボードプロファイル: format {fmt}, 数 {count}, ボタン数 {buttons}, sector {sector_size}B"
+            "{}: format {fmt}, {} {count}, {} {buttons}, sector {sector_size}B",
+            t("onboard profiles", "オンボードプロファイル"),
+            t("count", "数"),
+            t("buttons", "ボタン数")
         );
         if let Ok(active) = d.active_sector() {
-            println!("アクティブ: sector {active}");
+            println!("{}: sector {active}", t("active", "アクティブ"));
         }
     }
     Ok(())
+}
+
+fn cmd_status(d: Hidpp) -> Result<(), HidError> {
+    let mut d = d;
+    print_status_core(&mut d)
 }
 
 fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
@@ -150,7 +207,11 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     match sub {
         "get" => {
             let (cur, def) = d.dpi_get()?;
-            println!("DPI: 現在 {cur} (プロファイル既定 {def})");
+            println!(
+                "DPI: {} {cur} ({} {def})",
+                t("current", "現在"),
+                t("profile default", "プロファイル既定")
+            );
         }
         "list" => {
             let list = d.dpi_list()?;
@@ -159,31 +220,71 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 let (a, b) = s.split_at(7);
                 let (b, c) = b.split_at(b.len() - 7);
                 println!(
-                    "設定可能なDPI: {} ... {} ... {}",
+                    "{}: {} ... {} ... {}",
+                    t("configurable DPI", "設定可能なDPI"),
                     a.join(", "),
                     b[b.len() / 2 - 3..b.len() / 2 + 3].join(", "),
                     c.join(", ")
                 );
-                println!("({} 個, 範囲 {}-{})", list.len(), list[0], list[list.len() - 1]);
+                println!(
+                    "({} {}, {} {}-{})",
+                    list.len(),
+                    t("values", "個"),
+                    t("range", "範囲"),
+                    list[0],
+                    list[list.len() - 1]
+                );
             } else {
-                println!("設定可能なDPI: {}", s.join(", "));
+                println!(
+                    "{}: {}",
+                    t("configurable DPI", "設定可能なDPI"),
+                    s.join(", ")
+                );
             }
         }
         "set" => {
             let Some(v) = args.get(1).and_then(|s| s.parse::<u16>().ok()) else {
-                println!("使い方: liGhtHUB dpi set <値>");
+                println!(
+                    "{}: liGhtHUB dpi set <{}>",
+                    t("usage", "使い方"),
+                    t("value", "値")
+                );
                 return Ok(());
             };
             let list = d.dpi_list()?;
             if !list.contains(&(v as u32)) {
-                println!("警告: {v} はデバイスが報告する値の範囲外です");
+                println!(
+                    "{}: {v} {}",
+                    t("warning", "警告"),
+                    t(
+                        "is outside the range reported by the device",
+                        "はデバイスが報告する値の範囲外です"
+                    )
+                );
             }
             d.dpi_set(v)?;
             let (cur, _) = d.dpi_get()?;
-            println!("DPI: {v} を設定（現在値: {cur}）");
-            println!("注: この設定は揮発性です。電源断/スリープ復帰後はオンボードプロファイルの値に戻ります。");
+            println!(
+                "{}",
+                fmt(
+                    "DPI set to {v} (current: {cur})",
+                    "DPI: {v} を設定（現在値: {cur}）",
+                    &[("{v}", v.to_string()), ("{cur}", cur.to_string())]
+                )
+            );
+            println!(
+                "{}",
+                t(
+                    "note: this setting is volatile. After power-off or wake, the onboard profile value applies again.",
+                    "注: この設定は揮発性です。電源断/スリープ復帰後はオンボードプロファイルの値に戻ります。"
+                )
+            );
         }
-        _ => println!("使い方: liGhtHUB dpi [get|list|set <値>]"),
+        _ => println!(
+            "{}: liGhtHUB dpi [get|list|set <{}>]",
+            t("usage", "使い方"),
+            t("value", "値")
+        ),
     }
     Ok(())
 }
@@ -193,28 +294,59 @@ fn cmd_rate(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     match sub {
         "get" => {
             let ms = d.rate_get_ms()?;
-            println!("ポーリング: {} Hz ({} ms)", 1000 / ms as u32, ms);
+            println!(
+                "{}: {} Hz ({} ms)",
+                t("polling", "ポーリング"),
+                1000 / ms as u32,
+                ms
+            );
         }
         "list" => {
             let rates = d.rate_list()?;
             let hz: Vec<String> = rates.iter().map(|r| r.to_string()).collect();
-            println!("設定可能な値 (Hz): {}", hz.join(", "));
+            println!(
+                "{} (Hz): {}",
+                t("configurable values", "設定可能な値"),
+                hz.join(", ")
+            );
         }
         "set" => {
             let Some(hz) = args.get(1).and_then(|s| s.parse::<u32>().ok()) else {
-                println!("使い方: liGhtHUB rate set <125|250|500|1000>");
+                println!("usage: liGhtHUB rate set <125|250|500|1000>");
                 return Ok(());
             };
             if d.rate_list()?.contains(&(hz as u16)) {
                 d.rate_set_ms((1000 / hz) as u8)?;
                 let cur = d.rate_get_ms()?;
-                println!("ポーリング: {} Hz を設定（現在値: {} Hz）", 1000 / cur as u32, 1000 / cur as u32);
-                println!("注: この設定は揮発性です。スリープ復帰後はオンボードプロファイルの値に戻ります。");
+                println!(
+                    "{}",
+                    fmt(
+                        "polling: {hz} Hz set (current: {cur} Hz)",
+                        "ポーリング: {hz} Hz を設定（現在値: {cur} Hz）",
+                        &[
+                            ("{hz}", (1000 / cur as u32).to_string()),
+                            ("{cur}", (1000 / cur as u32).to_string()),
+                        ]
+                    )
+                );
+                println!(
+                    "{}",
+                    t(
+                        "note: this setting is volatile. After wake, the onboard profile value applies again.",
+                        "注: この設定は揮発性です。スリープ復帰後はオンボードプロファイルの値に戻ります。"
+                    )
+                );
             } else {
-                println!("その値はサポートされていません");
+                println!(
+                    "{}",
+                    t(
+                        "that value is not supported",
+                        "その値はサポートされていません"
+                    )
+                );
             }
         }
-        _ => println!("使い方: liGhtHUB rate [get|list|set <Hz>]"),
+        _ => println!("usage: liGhtHUB rate [get|list|set <Hz>]"),
     }
     Ok(())
 }
@@ -239,14 +371,28 @@ fn resolve_sector(d: &mut Hidpp, arg: &str, entries: &[(u16, bool)]) -> Result<u
     if arg == "active" {
         return d.active_sector();
     }
-    let n: usize = arg
-        .parse()
-        .map_err(|_| HidError::Io("プロファイル番号は 1 から {} の整数、または 'active'"
-            .to_string()))?;
+    let n: usize = arg.parse().map_err(|_| {
+        HidError::Io(
+            t(
+                "profile must be a profile number or 'active'",
+                "プロファイル番号または 'active' を指定してください",
+            )
+            .to_string(),
+        )
+    })?;
     entries
         .get(n.saturating_sub(1))
         .map(|(s, _)| *s)
-        .ok_or_else(|| HidError::Io(format!("プロファイル {n} は存在しません")))
+        .ok_or_else(|| {
+            HidError::Io(format!(
+                "{}",
+                if lang() == Lang::Ja {
+                    format!("プロファイル {n} は存在しません")
+                } else {
+                    format!("profile {n} does not exist")
+                }
+            ))
+        })
 }
 
 fn set_crc(sec: &mut [u8]) {
@@ -261,9 +407,20 @@ fn write_verified(d: &mut Hidpp, sector: u16, sec: &[u8]) -> Result<(), HidError
     if back != sec {
         let diffs: Vec<usize> = (0..sec.len()).filter(|i| back[*i] != sec[*i]).collect();
         return Err(HidError::Io(format!(
-            "書き込み検証に失敗（{} バイト不一致: {:?}）",
-            diffs.len(),
-            &diffs[..diffs.len().min(16)]
+            "{}",
+            if lang() == Lang::Ja {
+                format!(
+                    "書き込み検証に失敗（{} バイト不一致: {:?}）",
+                    diffs.len(),
+                    &diffs[..diffs.len().min(16)]
+                )
+            } else {
+                format!(
+                    "write verification failed ({} bytes differ: {:?})",
+                    diffs.len(),
+                    &diffs[..diffs.len().min(16)]
+                )
+            }
         )));
     }
     Ok(())
@@ -271,34 +428,65 @@ fn write_verified(d: &mut Hidpp, sector: u16, sec: &[u8]) -> Result<(), HidError
 
 fn show_profile(d: &mut Hidpp, sector: u16, sector_size: u16, button_count: u8) -> Result<(), HidError> {
     let sec = d.dump_sector(sector, sector_size)?;
-    println!("\n=== プロファイル (sector {sector}) ===");
+    println!(
+        "\n=== {} (sector {sector}) ===",
+        t("profile", "プロファイル")
+    );
     let stored_crc = u16::from_be_bytes([sec[sector_size as usize - 2], sec[sector_size as usize - 1]]);
     let calc_crc = crc_ccitt_false(&sec[..sector_size as usize - 2]);
     println!(
-        "CRC: {} (記憶 0x{stored_crc:04X})",
-        if stored_crc == calc_crc { "OK" } else { "不一致!" }
+        "CRC: {} ({} 0x{stored_crc:04X})",
+        if stored_crc == calc_crc {
+            "OK"
+        } else {
+            t("MISMATCH!", "不一致!")
+        },
+        t("stored", "記憶")
     );
     let default_idx = sec[1];
     let stages: Vec<u16> = (0..5)
         .map(|k| u16::from_le_bytes([sec[3 + 2 * k], sec[4 + 2 * k]]))
         .filter(|v| *v != 0 && *v != 0xFFFF)
         .collect();
-    println!("DPIステージ: {}", stages.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", "));
+    println!(
+        "{}: {}",
+        t("DPI stages", "DPIステージ"),
+        stages.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ")
+    );
     if (default_idx as usize) < stages.len() {
-        println!("既定ステージ: {} (index {default_idx})", stages[default_idx as usize]);
+        println!(
+            "{}: {} (index {default_idx})",
+            t("default stage", "既定ステージ"),
+            stages[default_idx as usize]
+        );
     }
+    let buttons = mouse_buttons();
     for b in 0..button_count as usize {
         let off = 0x20 + 4 * b;
         let desc = describe_button(&sec[off..off + 4]);
-        let label = HID_MOUSE_BUTTONS.get(b).copied().unwrap_or("ボタン");
-        println!("ボタン {b} ({label}): {desc}  [raw {:02X} {:02X} {:02X} {:02X}]",
-            sec[off], sec[off + 1], sec[off + 2], sec[off + 3]);
+        let label = buttons.get(b).copied().unwrap_or(t("button", "ボタン"));
+        println!(
+            "{} {b} ({label}): {desc}  [raw {:02X} {:02X} {:02X} {:02X}]",
+            t("button", "ボタン"),
+            sec[off],
+            sec[off + 1],
+            sec[off + 2],
+            sec[off + 3]
+        );
     }
     Ok(())
 }
 
 fn parse_binding(spec: &str) -> Result<[u8; 4], HidError> {
-    let bad = || HidError::Io("ボタン指定は left|right|middle|back|forward|none|key:<16進>|macro:<16進>|raw:<8桁16進>".into());
+    let bad = || {
+        HidError::Io(
+            t(
+                "button spec must be left|right|middle|back|forward|none|key:<hex>|macro:<hex>|raw:<8 hex digits>",
+                "ボタン指定は left|right|middle|back|forward|none|key:<16進>|macro:<16進>|raw:<8桁16進>",
+            )
+            .to_string(),
+        )
+    };
     if let Some(v) = spec.strip_prefix("raw:") {
         if v.len() != 8 {
             return Err(bad());
@@ -331,23 +519,49 @@ fn parse_binding(spec: &str) -> Result<[u8; 4], HidError> {
 }
 
 fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
-    let (mem_model, fmt, macro_fmt, _count, _count_oob, button_count, _sectors, sector_size) =
+    let (mem_model, prof_fmt, macro_fmt, _count, _count_oob, button_count, _sectors, sector_size) =
         d.profiles_info()?;
-    println!("メモリモデル {mem_model} / プロファイル形式 {fmt} / マクロ形式 {macro_fmt}");
+    println!(
+        "{} {mem_model} / {} {prof_fmt} / {} {macro_fmt}",
+        t("memory model", "メモリモデル"),
+        t("profile format", "プロファイル形式"),
+        t("macro format", "マクロ形式")
+    );
     match d.profiles_mode() {
-        Ok(1) => println!("動作モード: オンボード"),
-        Ok(2) => println!("動作モード: ホスト制御"),
-        Ok(x) => println!("動作モード: 未知({x})"),
+        Ok(1) => println!(
+            "{}: {}",
+            t("mode", "動作モード"),
+            t("onboard", "オンボード")
+        ),
+        Ok(2) => println!(
+            "{}: {}",
+            t("mode", "動作モード"),
+            t("host-controlled", "ホスト制御")
+        ),
+        Ok(x) => println!(
+            "{}: {}({x})",
+            t("mode", "動作モード"),
+            t("unknown", "未知")
+        ),
         Err(_) => {}
     }
     let active = d.active_sector()?;
     let entries = profile_dir(&mut d, sector_size)?;
     for (n, (sector, enabled)) in entries.iter().enumerate() {
-        let mark = if *sector == active { " ← アクティブ" } else { "" };
+        let mark = if *sector == active {
+            t(" ← ACTIVE", " ← アクティブ")
+        } else {
+            ""
+        };
         println!(
-            "プロファイル {}: sector {sector} {}{mark}",
+            "{} {}: sector {sector} {}{mark}",
+            t("profile", "プロファイル"),
             n + 1,
-            if *enabled { "有効" } else { "無効" }
+            if *enabled {
+                t("enabled", "有効")
+            } else {
+                t("disabled", "無効")
+            }
         );
     }
     let sub = args.first().map(|s| s.as_str()).unwrap_or("list");
@@ -361,29 +575,49 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
         "select" => {
             let Some(n) = args.get(1).and_then(|s| s.parse::<u8>().ok()) else {
-                println!("使い方: liGhtHUB profile select <1..{}>", entries.len());
+                println!("usage: liGhtHUB profile select <1..{}>", entries.len());
                 return Ok(());
             };
             d.set_active_profile(n - 1)?;
-            println!("アクティブをプロファイル {n} に切り替えました（現在 sector {}）", d.active_sector()?);
+            println!(
+                "{}",
+                fmt(
+                    "active profile switched to {n} (now sector {act})",
+                    "アクティブをプロファイル {n} に切り替えました（現在 sector {act}）",
+                    &[
+                        ("{n}", n.to_string()),
+                        ("{act}", d.active_sector()?.to_string()),
+                    ]
+                )
+            );
         }
         "dpi-index" => {
             if let Some(idx) = args.get(1).and_then(|s| s.parse::<u8>().ok()) {
                 d.set_dpi_index(idx)?;
-                println!("DPIステージ index {idx} に切替");
+                println!(
+                    "{}",
+                    fmt(
+                        "DPI stage switched to index {idx}",
+                        "DPIステージ index {idx} に切替",
+                        &[("{idx}", idx.to_string())]
+                    )
+                );
             }
             match d.get_dpi_index() {
-                Ok(i) => println!("現在のDPI index: {i}"),
-                Err(e) => println!("DPI index 読み出し不可: {e}"),
+                Ok(i) => println!("{}: {i}", t("current DPI index", "現在のDPI index")),
+                Err(e) => println!(
+                    "DPI index {}: {e}",
+                    t("read failed", "読み出し不可")
+                ),
             }
         }
         "set-dpi" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: liGhtHUB profile set-dpi <番号|active> <v1,v2,...>");
+                println!("usage: liGhtHUB profile set-dpi <number|active> <v1,v2,...>");
                 return Ok(());
             };
             let Some(vals) = args.get(2) else {
-                println!("使い方: liGhtHUB profile set-dpi <番号|active> <v1,v2,...>");
+                println!("usage: liGhtHUB profile set-dpi <number|active> <v1,v2,...>");
                 return Ok(());
             };
             let sector = resolve_sector(&mut d, target, &entries)?;
@@ -391,15 +625,32 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 .split(',')
                 .map(|s| s.trim().parse::<u16>())
                 .collect::<Result<_, _>>()
-                .map_err(|_| HidError::Io("DPI値はカンマ区切りの整数で指定してください".into()))?;
+                .map_err(|_| {
+                    HidError::Io(
+                        t(
+                            "DPI values must be comma-separated integers",
+                            "DPI値はカンマ区切りの整数で指定してください",
+                        )
+                        .to_string(),
+                    )
+                })?;
             if list.is_empty() || list.len() > 5 {
-                return Err(HidError::Io("ステージは1〜5個です".into()));
+                return Err(HidError::Io(
+                    t("stages must be 1 to 5", "ステージは1〜5個です").to_string(),
+                ));
             }
             let allowed = d.dpi_list()?;
             let hi = allowed.last().copied().unwrap_or(25600) as u16;
             for v in &list {
                 if *v < 10 || *v > hi {
-                    return Err(HidError::Io(format!("DPI {v} が範囲外です（上限 {hi}）")));
+                    return Err(HidError::Io(format!(
+                        "{}",
+                        if lang() == Lang::Ja {
+                            format!("DPI {v} が範囲外です（上限 {hi}）")
+                        } else {
+                            format!("DPI {v} out of range (max {hi})")
+                        }
+                    )));
                 }
             }
             let mut sec = d.dump_sector(sector, sector_size)?;
@@ -414,18 +665,34 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             set_crc(&mut sec);
             write_verified(&mut d, sector, &sec)?;
             println!(
-                "sector {sector} のDPIステージを {} に設定しました（検証済み）",
-                list.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ")
+                "{}",
+                fmt(
+                    "DPI stages of sector {sector} set to {vals} (verified)",
+                    "sector {sector} のDPIステージを {vals} に設定しました（検証済み）",
+                    &[
+                        ("{sector}", sector.to_string()),
+                        (
+                            "{vals}",
+                            list.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ")
+                        ),
+                    ]
+                )
             );
-            println!("注: 反映されない場合はレシーバーの抜き差しまたは profile select で再読み込みしてください。");
+            println!(
+                "{}",
+                t(
+                    "note: if not applied, reseat the receiver or reload with profile select.",
+                    "注: 反映されない場合はレシーバーの抜き差しまたは profile select で再読み込みしてください。"
+                )
+            );
         }
         "set-default" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: liGhtHUB profile set-default <番号|active> <0..4>");
+                println!("usage: liGhtHUB profile set-default <number|active> <0..4>");
                 return Ok(());
             };
             let Some(idx) = args.get(2).and_then(|s| s.parse::<u8>().ok()) else {
-                println!("使い方: liGhtHUB profile set-default <番号|active> <0..4>");
+                println!("usage: liGhtHUB profile set-default <number|active> <0..4>");
                 return Ok(());
             };
             let sector = resolve_sector(&mut d, target, &entries)?;
@@ -433,19 +700,42 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             sec[1] = idx;
             set_crc(&mut sec);
             write_verified(&mut d, sector, &sec)?;
-            println!("sector {sector} の既定DPIステージを index {idx} に設定しました（検証済み）");
+            println!(
+                "{}",
+                fmt(
+                    "default DPI stage of sector {sector} set to index {idx} (verified)",
+                    "sector {sector} の既定DPIステージを index {idx} に設定しました（検証済み）",
+                    &[("{sector}", sector.to_string()), ("{idx}", idx.to_string())]
+                )
+            );
         }
         "set-button" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: liGhtHUB profile set-button <番号|active> <0..{}> <left|right|middle|back|forward|none|key:XX|macro:XX|raw:XXXXXXXX>", button_count - 1);
+                println!(
+                    "usage: liGhtHUB profile set-button <number|active> <0..{}> <left|right|middle|back|forward|none|key:XX|macro:XX|raw:XXXXXXXX>",
+                    button_count - 1
+                );
                 return Ok(());
             };
             let Some(b) = args.get(2).and_then(|s| s.parse::<usize>().ok()) else {
-                println!("ボタン番号 0..{} を指定してください", button_count - 1);
+                println!(
+                    "{}",
+                    fmt(
+                        "specify a button number 0..{max}",
+                        "ボタン番号 0..{max} を指定してください",
+                        &[("{max}", (button_count - 1).to_string())]
+                    )
+                );
                 return Ok(());
             };
             let Some(spec) = args.get(3) else {
-                println!("バインド指定が必要です（例: back / none / key:00E0）");
+                println!(
+                    "{}",
+                    t(
+                        "a binding is required (e.g. back / none / key:00E0)",
+                        "バインド指定が必要です（例: back / none / key:00E0）"
+                    )
+                );
                 return Ok(());
             };
             let binding = parse_binding(spec)?;
@@ -453,64 +743,121 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             let mut sec = d.dump_sector(sector, sector_size)?;
             let off = 0x20 + 4 * b;
             if off + 4 > sec.len() {
-                return Err(HidError::Io("ボタンオフセットが範囲外です".into()));
+                return Err(HidError::Io(
+                    t("button offset out of range", "ボタンオフセットが範囲外です").to_string(),
+                ));
             }
             sec[off..off + 4].copy_from_slice(&binding);
             set_crc(&mut sec);
             write_verified(&mut d, sector, &sec)?;
-            println!("sector {sector} ボタン{b} を {spec} に設定しました（検証済み）");
+            println!(
+                "{}",
+                fmt(
+                    "sector {sector} button {b} set to {spec} (verified)",
+                    "sector {sector} ボタン{b} を {spec} に設定しました（検証済み）",
+                    &[
+                        ("{sector}", sector.to_string()),
+                        ("{b}", b.to_string()),
+                        ("{spec}", spec.to_string()),
+                    ]
+                )
+            );
         }
         "enable" | "disable" => {
             let Some(n) = args.get(1).and_then(|s| s.parse::<usize>().ok()) else {
-                println!("使い方: liGhtHUB profile enable|disable <1..{}>", entries.len());
+                println!("usage: liGhtHUB profile enable|disable <1..{}>", entries.len());
                 return Ok(());
             };
             if n == 0 || n > entries.len() {
-                return Err(HidError::Io("プロファイル番号が範囲外です".into()));
+                return Err(HidError::Io(
+                    t(
+                        "profile number out of range",
+                        "プロファイル番号が範囲外です",
+                    )
+                    .to_string(),
+                ));
             }
             let mut dir = d.dump_sector(0, sector_size)?;
             dir[(n - 1) * 4 + 2] = if sub == "enable" { 1 } else { 0 };
             set_crc(&mut dir);
             write_verified(&mut d, 0, &dir)?;
-            println!("プロファイル {n} を {sub} にしました（検証済み）");
+            println!(
+                "{}",
+                fmt(
+                    "profile {n} set to {sub} (verified)",
+                    "プロファイル {n} を {sub} にしました（検証済み）",
+                    &[("{n}", n.to_string()), ("{sub}", sub.to_string())]
+                )
+            );
         }
         "backup" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: liGhtHUB profile backup <番号|active> <ファイル>");
+                println!("usage: liGhtHUB profile backup <number|active> <file>");
                 return Ok(());
             };
             let Some(path) = args.get(2) else {
-                println!("ファイルパスを指定してください");
+                println!(
+                    "{}",
+                    t("specify a file path", "ファイルパスを指定してください")
+                );
                 return Ok(());
             };
             let sector = resolve_sector(&mut d, target, &entries)?;
             let sec = d.dump_sector(sector, sector_size)?;
             std::fs::write(path, hex_dump(&sec)).map_err(|e| HidError::Io(e.to_string()))?;
-            println!("sector {sector} を {path} に保存しました");
+            println!(
+                "{}",
+                fmt(
+                    "sector {sector} saved to {path}",
+                    "sector {sector} を {path} に保存しました",
+                    &[("{sector}", sector.to_string()), ("{path}", path.to_string())]
+                )
+            );
         }
         "restore" => {
             let Some(target) = args.get(1) else {
-                println!("使い方: liGhtHUB profile restore <番号|active> <ファイル>");
+                println!("usage: liGhtHUB profile restore <number|active> <file>");
                 return Ok(());
             };
             let Some(path) = args.get(2) else {
-                println!("ファイルパスを指定してください");
+                println!(
+                    "{}",
+                    t("specify a file path", "ファイルパスを指定してください")
+                );
                 return Ok(());
             };
             let text = std::fs::read_to_string(path).map_err(|e| HidError::Io(e.to_string()))?;
             let sec = hex_parse(&text)?;
             if sec.len() != sector_size as usize {
                 return Err(HidError::Io(format!(
-                    "ファイルの長さ（{}B）がセクタサイズ（{sector_size}B）と違います",
-                    sec.len()
+                    "{}",
+                    if lang() == Lang::Ja {
+                        format!(
+                            "ファイルの長さ（{}B）がセクタサイズ（{sector_size}B）と違います",
+                            sec.len()
+                        )
+                    } else {
+                        format!(
+                            "file length ({}B) does not match sector size ({sector_size}B)",
+                            sec.len()
+                        )
+                    }
                 )));
             }
             let sector = resolve_sector(&mut d, target, &entries)?;
             write_verified(&mut d, sector, &sec)?;
-            println!("sector {sector} を {path} から復元しました（検証済み）");
+            println!(
+                "{}",
+                fmt(
+                    "sector {sector} restored from {path} (verified)",
+                    "sector {sector} を {path} から復元しました（検証済み）",
+                    &[("{sector}", sector.to_string()), ("{path}", path.to_string())]
+                )
+            );
         }
         _ => println!(
-            "使い方: liGhtHUB profile [list|show|show-all|select <n>|dpi-index [i]|set-dpi <番号|active> <値,...>|set-default <番号|active> <i>|set-button <番号|active> <b> <指定>|enable|disable <n>|backup|restore <番号|active> <ファイル>]"
+            "{}: liGhtHUB profile [list|show|show-all|select <n>|dpi-index [i]|set-dpi <number|active> <values,...>|set-default <number|active> <i>|set-button <number|active> <b> <binding>|enable|disable <n>|backup|restore <number|active> <file>]",
+            t("usage", "使い方")
         ),
     }
     Ok(())
@@ -528,15 +875,30 @@ fn hex_dump(b: &[u8]) -> String {
 }
 
 fn hex_parse(text: &str) -> Result<Vec<u8>, HidError> {
+    let bad = || {
+        HidError::Io(
+            t(
+                "malformed hex dump",
+                "16進ダンプの形式が不正です",
+            )
+            .to_string(),
+        )
+    };
     let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
     if compact.len() % 2 != 0 {
-        return Err(HidError::Io("16進ダンプの長さが不正です".into()));
+        return Err(HidError::Io(
+            t(
+                "hex dump length is invalid",
+                "16進ダンプの長さが不正です",
+            )
+            .to_string(),
+        ));
     }
     let mut out = Vec::with_capacity(compact.len() / 2);
     let b = compact.as_bytes();
     for pair in b.chunks(2) {
-        let s = std::str::from_utf8(pair).map_err(|_| HidError::Io("16進ダンプの形式が不正です".into()))?;
-        out.push(u8::from_str_radix(s, 16).map_err(|_| HidError::Io("16進ダンプの形式が不正です".into()))?);
+        let s = std::str::from_utf8(pair).map_err(|_| bad())?;
+        out.push(u8::from_str_radix(s, 16).map_err(|_| bad())?);
     }
     Ok(out)
 }
@@ -547,7 +909,14 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         .and_then(|s| s.parse().ok())
         .unwrap_or(5)
         .max(1);
-    println!("Ctrl+C で終了。{secs} 秒ごとに状態を表示します。");
+    println!(
+        "{}",
+        fmt(
+            "Ctrl+C to stop. Printing status every {secs} seconds.",
+            "Ctrl+C で終了。{secs} 秒ごとに状態を表示します。",
+            &[("{secs}", secs.to_string())]
+        )
+    );
     loop {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -555,7 +924,7 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             .unwrap_or(0);
         let battery = match d.battery() {
             Ok((pct, _, st)) => format!("{pct}% {st}"),
-            Err(e) => format!("取得不可 ({e})"),
+            Err(e) => format!("{} ({e})", t("unavailable", "取得不可")),
         };
         let dpi = match d.dpi_get() {
             Ok((cur, _)) => cur.to_string(),
@@ -565,7 +934,10 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             Ok(ms) => format!("{} Hz", 1000 / ms as u32),
             Err(_) => "?".into(),
         };
-        println!("[{now}] DPI {dpi} / {rate} / バッテリー {battery}");
+        println!(
+            "[{now}] DPI {dpi} / {rate} / {}: {battery}",
+            t("battery", "バッテリー")
+        );
         let _ = std::io::stdout().flush();
         std::thread::sleep(std::time::Duration::from_secs(secs));
     }
@@ -621,7 +993,7 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
             let name = d.device_name().unwrap_or_else(|_| "?".into());
             let (pct, _, st) = d.battery()?;
             let charging = st.contains("recharg") || st == "charge-in-final";
-            // DPI 読み取り失敗で電池表示を止めない（0 = 不明として QML 側で非表示）
+            // A failed DPI read must not stop the battery display (0 = unknown, hidden by QML)
             let dpi = d.dpi_get().map(|(cur, _)| cur).unwrap_or(0);
             Ok(format!(
                 "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{}}}",
@@ -657,31 +1029,72 @@ fn print_peak_rss() {
 }
 
 fn usage() {
-    println!(
-        "liGhtHUB — Logitech G (HID++ 2.0) コンフィギュレーター\n\
-         \n\
-         使い方:\n\
-         \x20 liGhtHUB status                    接続状況・バッテリー・DPI・ポーリング\n\
-         \x20 liGhtHUB watch [秒]                状態を連続監視（デーモン用途）\n\
-         \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（デスクトップWidget用）\n\
-         \x20 liGhtHUB dpi [get|list|set <値>]\n\
-         \x20 liGhtHUB rate [get|list|set <Hz>]\n\
-         \x20 liGhtHUB profile list|show|show-all\n\
-         \x20 liGhtHUB profile select <n>        オンボードプロファイル切替\n\
-         \x20 liGhtHUB profile set-dpi <番号|active> <v1,v2,...>   DPIステージ保存\n\
-         \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
-         \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
-         \x20 liGhtHUB probe                     HID++機能テーブル\n\
-         \n\
-         オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
-         /dev/hidraw へのアクセスには udev ルールまたは root 権限が必要です。"
-    );
+    if lang() == Lang::Ja {
+        println!(
+            "liGhtHUB — Logitech G (HID++ 2.0) コンフィギュレーター\n\
+             \n\
+             使い方:\n\
+             \x20 liGhtHUB status                    接続状況・バッテリー・DPI・ポーリング\n\
+             \x20 liGhtHUB watch [秒]                状態を連続監視（デーモン用途）\n\
+             \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（デスクトップWidget用）\n\
+             \x20 liGhtHUB dpi [get|list|set <値>]\n\
+             \x20 liGhtHUB rate [get|list|set <Hz>]\n\
+             \x20 liGhtHUB profile list|show|show-all\n\
+             \x20 liGhtHUB profile select <n>        オンボードプロファイル切替\n\
+             \x20 liGhtHUB profile set-dpi <番号|active> <v1,v2,...>   DPIステージ保存\n\
+             \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
+             \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
+             \x20 liGhtHUB probe                     HID++機能テーブル\n\
+             \n\
+             オプション: --lang en|ja で出力言語（既定はLANG環境変数に追従）\n\
+             オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
+             /dev/hidraw へのアクセスには udev ルールまたは root 権限が必要です。"
+        );
+    } else {
+        println!(
+            "liGhtHUB — Logitech G (HID++ 2.0) configurator\n\
+             \n\
+             Usage:\n\
+             \x20 liGhtHUB status                    connection, battery, DPI, polling rate\n\
+             \x20 liGhtHUB watch [secs]              continuous status monitor (daemon-like)\n\
+             \x20 liGhtHUB monitor [secs]            write status JSON (for desktop widgets)\n\
+             \x20 liGhtHUB dpi [get|list|set <value>]\n\
+             \x20 liGhtHUB rate [get|list|set <Hz>]\n\
+             \x20 liGhtHUB profile list|show|show-all\n\
+             \x20 liGhtHUB profile select <n>        switch onboard profile\n\
+             \x20 liGhtHUB profile set-dpi <number|active> <v1,v2,...>   save DPI stages\n\
+             \x20 liGhtHUB profile set-button <number|active> <b> <binding>   button remap\n\
+             \x20 liGhtHUB profile backup|restore <number|active> <file>\n\
+             \x20 liGhtHUB probe                     HID++ feature table\n\
+             \n\
+             Options: --lang en|ja sets the output language (default: follow LANG)\n\
+             Options: --peak-rss prints this process's peak RSS at exit\n\
+             Access to /dev/hidraw needs a udev rule or root privileges."
+        );
+    }
 }
 
 fn main() {
-    let all: Vec<String> = std::env::args().skip(1).collect();
-    let show_rss = all.iter().any(|a| a == "--peak-rss");
-    let args: Vec<String> = all.into_iter().filter(|a| a != "--peak-rss").collect();
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    let mut show_rss = false;
+    let mut lang_arg: Option<String> = None;
+    let mut args: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    while i < raw.len() {
+        let a = raw[i].clone();
+        if a == "--peak-rss" {
+            show_rss = true;
+        } else if let Some(v) = a.strip_prefix("--lang=") {
+            lang_arg = Some(v.to_string());
+        } else if a == "--lang" {
+            lang_arg = raw.get(i + 1).cloned();
+            i += 1;
+        } else {
+            args.push(a);
+        }
+        i += 1;
+    }
+    lang::init(lang_arg.as_deref());
     let cmd = args.first().map(|s| s.as_str()).unwrap_or("");
     if cmd.is_empty() {
         usage();
@@ -703,7 +1116,10 @@ fn main() {
     let code = match r {
         Ok(()) => 0,
         Err(e) => {
-            eprintln!("エラー: {e}");
+            eprintln!(
+                "{}: {e}",
+                t("error", "エラー")
+            );
             1
         }
     };

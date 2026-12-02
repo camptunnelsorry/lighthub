@@ -25,15 +25,21 @@ PlasmoidItem {
     property string lastError: ""
     property int dpiValue: 0
 
+    // tooltip language follows the system locale (same rule as the CLI)
+    readonly property bool useJa: Qt.locale().name.substring(0, 2) === "ja"
+    function tr(en, ja) { return useJa ? ja : en; }
+
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: root.haveData
-        ? (root.deviceName || "liGhtHUB") + " バッテリー"
-        : "liGhtHUB: 計測待ち"
+        ? (root.deviceName || "liGhtHUB") + " " + root.tr("battery", "バッテリー")
+        : "liGhtHUB: " + root.tr("waiting for measurement", "計測待ち")
     toolTipSubText: root.haveData
-        ? (root.charging ? "充電中" : (root.stateText || "—"))
+        ? (root.charging ? root.tr("charging", "充電中") : (root.stateText || "—"))
           + (root.dpiValue > 0 ? ("\nDPI: " + root.dpiValue) : "")
-          + "\n最終更新: " + root.updatedAt
-        : (root.lastError + "\n`liGhtHUB monitor` サービスの起動と udev ルールを確認してください")
+          + "\n" + root.tr("last update: ", "最終更新: ") + root.updatedAt
+        : (root.lastError + "\n" + root.tr(
+            "check that the `liGhtHUB monitor` service and the udev rule are set up",
+            "`liGhtHUB monitor` サービスの起動と udev ルールを確認してください"))
 
     function fmtTime(t) {
         if (!t) return "—";
@@ -46,7 +52,7 @@ PlasmoidItem {
         try { d = JSON.parse(text); } catch (e) { d = null; }
         if (!d || typeof d !== "object" || !d.ok) {
             haveData = false;
-            lastError = (d && d.error) ? d.error : "データ読み取り失敗";
+            lastError = (d && d.error) ? d.error : tr("data read failed", "データ読み取り失敗");
             updatedAt = (d && d.t) ? fmtTime(d.t) : "";
             return;
         }
@@ -92,7 +98,7 @@ PlasmoidItem {
                     statusPath = c.statusPath || "";
                 } catch (e) {
                     statusPath = "";
-                    lastError = "config.json が読めません（install-tray.sh を実行してください）";
+                    lastError = root.tr("cannot read config.json (run install-tray.sh)", "config.json が読めません（install-tray.sh を実行してください）");
                 }
                 console.log("[liGhtHUB] config statusPath=" + statusPath);
                 readStatus();
@@ -229,13 +235,15 @@ PlasmoidItem {
             }
             Text {
                 text: root.haveData
-                    ? ("バッテリー: " + root.battery + "%" + (root.charging ? "（充電中）" : ""))
+                    ? (root.tr("battery: ", "バッテリー: ") + root.battery + "%"
+                       + (root.charging ? root.tr(" (charging)", "（充電中）") : ""))
                     : root.lastError
                 color: Kirigami.Theme.textColor
                 font.pixelSize: 12
             }
             Text {
-                text: "状態: " + (root.stateText || "—") + " / 最終更新: " + (root.updatedAt || "—")
+                text: root.tr("state: ", "状態: ") + (root.stateText || "—")
+                      + " / " + root.tr("last update: ", "最終更新: ") + (root.updatedAt || "—")
                 color: Kirigami.Theme.textColor
                 font.pixelSize: 11
                 opacity: 0.7

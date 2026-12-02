@@ -4,6 +4,7 @@
 //! community documentation; this is an independent implementation, not derived
 //! from any Logitech binary or source.
 
+use crate::lang::t;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, Read, Write};
@@ -31,10 +32,19 @@ impl std::fmt::Display for HidError {
         match self {
             HidError::Io(s) => write!(f, "I/O: {s}"),
             HidError::Proto(c) => write!(f, "HID++ error 0x{c:02X}"),
-            HidError::NoNode => write!(f, "hidrawノードが見つかりません"),
-            HidError::NoDevice => write!(f, "HID++デバイスの応答がありません（スリープ中？マウスを揺すってください）"),
-            HidError::Timeout => write!(f, "応答タイムアウト"),
-            HidError::Unsupported(fid) => write!(f, "feature 0x{fid:04X} 未対応"),
+            HidError::NoNode => write!(f, "{}", t("no hidraw node found", "hidrawノードが見つかりません")),
+            HidError::NoDevice => write!(
+                f,
+                "{}",
+                t(
+                    "no HID++ device response (asleep? nudge the mouse)",
+                    "HID++デバイスの応答がありません（スリープ中？マウスを揺すってください）",
+                )
+            ),
+            HidError::Timeout => write!(f, "{}", t("response timeout", "応答タイムアウト")),
+            HidError::Unsupported(fid) => {
+                write!(f, "feature 0x{fid:04X} {}", t("not supported", "未対応"))
+            }
         }
     }
 }
@@ -172,7 +182,7 @@ impl Hidpp {
             match self.rx.recv_timeout(left) {
                 Ok(f) => self.keep(normalize(f)),
                 Err(RecvTimeoutError::Timeout) => return Err(HidError::Timeout),
-                Err(RecvTimeoutError::Disconnected) => return Err(HidError::Io("デバイスとの接続が切れました".into())),
+                Err(RecvTimeoutError::Disconnected) => return Err(HidError::Io(t("device connection dropped", "デバイスとの接続が切れました").into())),
             }
         }
     }
@@ -442,7 +452,7 @@ impl Hidpp {
                 Ok(f) => self.keep(normalize(f)),
                 Err(RecvTimeoutError::Timeout) => return Err(HidError::Timeout),
                 Err(RecvTimeoutError::Disconnected) => {
-                    return Err(HidError::Io("デバイスとの接続が切れました".into()))
+                    return Err(HidError::Io(t("device connection dropped", "デバイスとの接続が切れました").into()))
                 }
             }
         }

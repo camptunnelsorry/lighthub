@@ -27,25 +27,27 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ./target/release/liGhtHUB status
 ```
 
-`status` prints battery, DPI, polling rate and onboard profiles in one shot:
+`status` prints battery, DPI, polling rate and onboard profiles in one shot.
+The output language follows `LANG` (override with `--lang en|ja`):
 
 ```text
 $ ./target/release/liGhtHUB status
-# ノード /dev/hidraw3 (product 0xC547) device-index 1
-デバイス名: PRO X Wireless
-ファームウェア: MPM 25.01 (build 0018)
-バッテリー: 94% (状態: discharging)
-DPI: 現在 1800 (プロファイル既定 800)
-ポーリング: 1000 Hz (設定可能な値: 1000, 500, 250, 125)
-オンボードプロファイル: format 4, 数 5, ボタン数 5, sector 255B
-アクティブ: sector 1
+# node /dev/hidraw3 (product 0xC547) device-index 1
+device: PRO X Wireless
+firmware: MPM 25.01 (build 0018)
+battery: 93% (state: discharging)
+DPI: current 1800 (profile default 800)
+polling: 1000 Hz (configurable: 1000, 500, 250, 125)
+onboard profiles: format 4, count 5, buttons 5, sector 255B
+active: sector 1
 ```
 
-(CLI text is currently Japanese-only; values are self-explanatory. English
-output is planned.)
+(In a `ja` locale the same command prints Japanese labels; the two languages
+never mix inside one run. The panel applet tooltips follow the system locale
+the same way.)
 
-Optionally, put battery % + current DPI in your KDE panel with a 0.4 MB
-resident helper — real screenshot from this machine:
+Optionally, put battery % + current DPI in your KDE panel with a resident
+helper under 3 MB — real screenshot from this machine:
 
 ![KDE panel showing battery 95% and DPI 1800](assets/panel_context.png)
 
@@ -81,6 +83,9 @@ Other HID++ 2.0 gaming mice are likely to work but are **untested**.
 | Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet |
 | HID++ feature table | `liGhtHUB probe` | |
 
+Output language follows `LANG`/`LC_ALL` (ja -> Japanese, anything else ->
+English); `--lang en|ja` overrides per run.
+
 Add `--peak-rss` to print the process peak RSS at exit (for benchmarking).
 
 ### Build
@@ -115,7 +120,7 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ### Optional: battery + DPI in the KDE panel
 
 `install-tray.sh` installs a Plasma 6 applet plus a low-priority user service
-(`liGhtHUB monitor 60`, ~0.4 MB RSS) that writes a small status JSON every 60 s;
+(`liGhtHUB monitor 60`, ~2.9 MB RSS) that writes a small status JSON every 60 s;
 the applet only reads that file and draws a battery glyph with % (charging bolt
 while charging) and the current DPI below it.
 
@@ -151,7 +156,7 @@ read-back; `profile backup` first if unsure.
 
 | Resident | RSS | Idle CPU |
 | --- | --- | --- |
-| liGhtHUB monitor | ~0.4 MB (current service) | 0.00 s/45 s |
+| liGhtHUB monitor | ~2.9 MB (measured) | 0.00 s/45 s |
 | liGhtHUB watch | 2.7 MB | 0.00 s/45 s |
 | ratbagd (libratbag) | 6.8 MB | ~0 |
 | pxmouse daemon (Python) | 26.9 MB | 0.11 s/45 s |
@@ -160,7 +165,7 @@ read-back; `profile backup` first if unsure.
 
 | One-shot | Duration | Peak RSS |
 | --- | --- | --- |
-| `liGhtHUB status` | ~171 ms (mostly waiting for a sleeping mouse to wake; process start alone is 0.6 ms) | 2.7 MB |
+| `liGhtHUB status` | ~171 ms (mostly waiting for a sleeping mouse to wake; process start alone is 0.45 ms) | 2.7 MB |
 | `solaar show` | ~1.9 s | ~100 MB |
 
 G HUB figures come from user reports (HardForum, ghub-fix, Reddit); there is no
@@ -202,6 +207,24 @@ device-hub.
 | ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。パネルウィジェット用 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
 
+`status` の出力例（LANG=ja の環境）:
+
+```text
+$ ./target/release/liGhtHUB status
+# ノード /dev/hidraw3 (product 0xC547) device-index 1
+デバイス名: PRO X Wireless
+バッテリー: 93% (状態: discharging)
+DPI: 現在 1800 (プロファイル既定 800)
+ポーリング: 1000 Hz (設定可能な値: 1000, 500, 250, 125)
+オンボードプロファイル: format 4, 数 5, ボタン数 5, sector 255B
+アクティブ: sector 1
+```
+
+出力言語は LANG/LC_ALL に追従します（ja なら日本語、それ以外は英語）。
+実行ごとに切り替えるには `--lang en|ja` を指定します。日本語/英語が一度の
+出力の中で混ざることはありません。パネルappletのツールチップも同じ仕組みで
+切り替わります。
+
 `--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
 
 ### ビルド
@@ -238,7 +261,7 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 
 ### パネル表示（バッテリー+DPIウィジェット）
 
-「軽量な常駐 `liGhtHUB monitor`（実測 約0.4MB）がJSONを書く」＋
+「軽量な常駐 `liGhtHUB monitor`（実測 約2.9MB）がJSONを書く」＋
 「PlasmaウィジェットがそのJSONを読むだけ（60秒ごと）」という構成で、
 電池グリフの中に %、その下に現在DPIを表示します。充電中は稲妻マーク、
 20%以下・充電中は色が変化、ホバーで最終更新時刻など。
@@ -302,7 +325,7 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |
-| liGhtHUB monitor | 約0.4 MB（現行サービス実測） | 0.00 秒/45秒 |
+| liGhtHUB monitor | 約2.9 MB（実測） | 0.00 秒/45秒 |
 | liGhtHUB watch | 2.7 MB | 0.00 秒/45秒 |
 | ratbagd (libratbag) | 6.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 26.9 MB | 0.11 秒/45秒 |
@@ -311,7 +334,7 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 
 | ワンショット | 経過時間 | ピークRSS |
 | --- | --- | --- |
-| `liGhtHUB status` | 約171 ms（大半はスリープ中のDevicePing待ち。プロセス起動だけなら0.6 ms） | 2.7 MB |
+| `liGhtHUB status` | 約171 ms（大半はスリープ中のDevicePing待ち。プロセス起動だけなら0.45 ms） | 2.7 MB |
 | `solaar show` | 約1.9 秒 | 約100 MB |
 
 - G HUB の実測値は Windows ユーザーの報告（HardForum: 6プロセス計約700MB、

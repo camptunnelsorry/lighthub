@@ -12,7 +12,7 @@ import resource
 import time
 
 HOME = os.path.expanduser("~")
-L = f"{HOME}/projects/lighthub/target/release/lighthub"
+L = f"{HOME}/projects/liGhtHUB/target/release/liGhtHUB"
 HZ = os.sysconf("SC_CLK_TCK")
 
 def run_one_shot(argv, n=8):
