@@ -168,7 +168,7 @@ read-back; `profile backup` first if unsure.
   (feature table + rejected writes; see CHANGELOG.md).
 - Tested on one device model. Expect rough edges on others; reports welcome.
 
-### Resource comparison (same machine, measured 2026-12-05 on v1.1.0; G HUB = user reports)
+### Resource comparison (same machine, measured 2026-12-05 on 0.1.3 code; G HUB = user reports)
 
 | Resident | RSS | Idle CPU |
 | --- | --- | --- |
@@ -415,7 +415,7 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
   CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
   プロファイル有効化・切替・復元、電源再投入後のDPI自動復帰
 
-### リソース比較（同一マシン実測 2026-12-05 / v1.1.0 / G HUB のみ報告値）
+### リソース比較（同一マシン実測 2026-12-05 / 0.1.3時点のコード / G HUB のみ報告値）
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |

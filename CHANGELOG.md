@@ -4,9 +4,13 @@
 OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開されたプロトコル情報**のみを
 参考にし、**コードの流用は一切ない**（MIT のまま）。
 
+バージョン管理方針（2026-12-05 決定）: 初版を 0.1.0 とし、ユーザー影響のある変更（コード/パッケージ）ごとに
++0.0.1。ドキュメントのみの変更は版本号が進まない。過去タグの整理: v0.2.0→v0.1.2、v1.1.0→v0.1.3 に改番
+（v0.1.0/v0.1.1 は変更なし。0.1.3 のコミットで Cargo.toml の版本号も 0.1.3 に統一）。
+
 ---
 
-## v1.1.0 — 2026-12-05
+## 0.1.3 — 2026-12-05（旧タグ名 v1.1.0。方針変更で 0.1.3 に改番）
 
 monitor（常駐）側の強化版です。依存クレートは引き続きゼロ。
 
@@ -43,7 +47,8 @@ monitor（常駐）側の強化版です。依存クレートは引き続きゼ�
 
 ### English
 
-v1.1.0 strengthens the resident/monitoring side. Still zero dependency crates.
+0.1.3 (released first under tag v1.1.0; renumbered per versioning policy) strengthens
+the resident/monitoring side. Still zero dependency crates.
 
 Added: `ratemeter` (measure the report rate actually seen on the wire),
 `listen` (print device push notifications: configChange, link events),
@@ -63,9 +68,9 @@ from the device's feature table), per-axis DPI (reads two values but rejects wri
 LED effect control (0x8070 answers error 0x05 for every function; the charging LED is
 firmware-driven).
 
-### 実測の再取得(2026-12-05、v1.1.0)
+### 実測の再取得(2026-12-05、0.1.3時点)
 
-- `bench.py` / `bench2.py` をv1.1.0で再実行。数値はv1.0比で大きな変化なし:
+- `bench.py` / `bench2.py` をv1.1.0ビルドで再実行(0.1.3と同一コード)。数値はv1.0比で大きな変化なし:
   常駐 monitor 2.9MB(VmRSS)・watch 2.7MB・CPU 0.00秒/45秒、`status` 約112ms
   (実機起こし済み。スリープからの初回は起床待ちで数秒)、プロセス起動のみ0.59ms、
   ピークRSS 2.7MB(VmHWM)、単一ファイル0.55MB。
@@ -78,7 +83,7 @@ firmware-driven).
 
 ---
 
-## v0.2.0 — 2026-12-03
+## 0.1.2 — 2026-12-03（旧タグ名 v0.2.0。方針変更で 0.1.2 に改番）
 
 - 出力の日英二言語化（LANG 追従 + `--lang en|ja`）、パネルのツールチップも locale 追従。
 - monitor 間隔の既定化、README/PUBLISH の二言語化。（詳細は git 履歴）
