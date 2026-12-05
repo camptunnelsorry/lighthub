@@ -1,0 +1,7 @@
+[Unit]
+Description=liGhtHUB self-update check (GitHub Releases, binary-only installs)
+
+[Service]
+Type=oneshot
+Environment=LIGHTHUB_BIN=%h/.local/bin/liGhtHUB
+ExecStart=%h/.local/share/lighthub/self-update.sh

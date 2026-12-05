@@ -50,6 +50,39 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.7 — 2026-12-05
+
+### 追加
+- `scripts/update.sh`: git pull → cargo build/test → monitor再起動 の一括
+  （開発用チェックアウト向けの更新手順）。
+- `scripts/self-update.sh` + `scripts/install-self-update.sh` /
+  `scripts/uninstall-self-update.sh` + systemd user timer
+  （`liGhtHUB-self-update.timer`、1日1回・都度起動で常駐なし）:
+  GitHub Releases の最新tagを `--version` と比較し、違えば linux-x86_64
+  アーカイブを取得して atomic に差し替え → 起動確認 → service 再起動、
+  失敗時は旧バイナリへロールバック。依存は curl と tar のみ。
+  `--check` で差分表示のみ。既定の対象は `~/.local/bin/liGhtHUB`
+  （`.service` の `LIGHTHUB_BIN` で変更可）。
+- README に「Updating / 更新手順」節（日英）。
+
+### 数値
+- バイナリは不変（593,944 bytes。追加はスクリプトとunitのみ）。
+
+### English
+- Added `scripts/update.sh` (pull + build + test + restart the monitor in one step)
+  for dev checkouts.
+- Added a Release-channel self-update: `scripts/self-update.sh` (+ install/uninstall
+  helper and a daily systemd user timer, one-shot — no resident process). It
+  compares `--version` with the latest GitHub Release tag, downloads the
+  linux-x86_64 asset, swaps the binary atomically, verifies it, restarts
+  `liGhtHUB-monitor`, and rolls back on failure. curl + tar only. `--check` is
+  read-only. Default target is `~/.local/bin/liGhtHUB` (override with
+  `LIGHTHUB_BIN` in the unit).
+- README gained an "Updating / 更新手順" section (both languages).
+- Binary unchanged (593,944 bytes — scripts and units only).
+
+---
+
 ## 0.1.6 — 2026-12-05
 
 ### 修正

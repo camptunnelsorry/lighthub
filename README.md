@@ -150,6 +150,32 @@ Note: Plasma 6 blocks `file://` XHR by default; the script installs a
 `QML_XHR_ALLOW_FILE_READ=1` systemd drop-in for plasmashell, otherwise the
 glyph shows but numbers stay empty.
 
+### Updating
+
+Dev checkout (what a git clone gives you):
+
+```sh
+bash scripts/update.sh          # git pull + cargo build/test + restart the monitor
+```
+
+Binary-only install (Release tar.gz, no checkout) — update automatically,
+referencing GitHub Releases:
+
+```sh
+bash scripts/install-self-update.sh   # one daily check; one-shot, no resident process
+```
+
+`self-update.sh` needs only curl + tar. It compares `liGhtHUB --version` with the
+latest release tag, downloads the linux-x86_64 asset, swaps the binary atomically,
+verifies it, restarts `liGhtHUB-monitor`, and rolls back to the old binary if the
+new one misbehaves. It assumes `~/.local/bin/liGhtHUB` — if your binary lives
+elsewhere, set `LIGHTHUB_BIN` in the generated `.service`. Manual check:
+`~/.local/share/lighthub/self-update.sh --check`; logs:
+`journalctl --user -u liGhtHUB-self-update.service`. The udev rule inside the
+asset is not re-installed (needs root, rarely changes), and the applet QML is not
+part of the asset — update that from a checkout with `bash install-tray.sh`.
+Remove the check with `bash scripts/uninstall-self-update.sh`.
+
 ### Persistence note
 
 `dpi set` / `rate set` are volatile (device-side until sleep). To persist DPI
@@ -388,6 +414,32 @@ bash install-tray.sh           # applet + systemd user service を導入
 3. パネル右上などに電池アイコンが表示されます（左右端は % が切かれるため少し内側に）
 
 ログオフしてもパネル設定に残るので、次回以降は自動で表示されます。
+
+### 更新手順
+
+git clone 済み（このマシンなど）:
+
+```sh
+bash scripts/update.sh          # git pull + cargo build/test + monitor再起動 の一括
+```
+
+Release の tar.gz だけで入れた環境（チェックアウトなし）は、GitHub Releases を
+参照して自動更新できます:
+
+```sh
+bash scripts/install-self-update.sh   # 1日1回のチェック。都度起動で常駐なし
+```
+
+`self-update.sh` の依存は curl と tar だけ。`liGhtHUB --version` を最新リリースの
+tag名と比較し、違えば linux-x86_64 アーカイブを取得して atomic に差し替え、
+起動確認してから `liGhtHUB-monitor` を再起動、失敗したら旧バイナリに戻します。
+既定の対象は `~/.local/bin/liGhtHUB`（別の場所なら生成される `.service` の
+`LIGHTHUB_BIN` を編集）。手動確認は
+`~/.local/share/lighthub/self-update.sh --check`、ログは
+`journalctl --user -u liGhtHUB-self-update.service`。アーカイブ内の udev ルールは
+自動で再導入しません（root が必要で、まず変わらないため）。applet の QML は
+Release アーカイブに含まれないので、そこから入れる場合は `bash install-tray.sh`。
+自動更新の解除は `bash scripts/uninstall-self-update.sh`。
 
 ### 永続化について
 
