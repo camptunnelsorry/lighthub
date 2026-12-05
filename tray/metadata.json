@@ -5,7 +5,7 @@
         "Description": "Logitech G マウスのバッテリー残量 (liGhtHUB monitor 連携)",
         "Icon": "battery",
         "Id": "com.liGhtHUB.battery",
-        "Version": "0.1.7",
+        "Version": "0.1.8",
         "License": "MIT",
         "Website": ""
     },

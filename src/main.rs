@@ -1396,7 +1396,8 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                     }
                 }
                 format!(
-                    "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{},\"hist\":[{}]}}",
+                    "{{\"ok\":true,\"ver\":\"{}\",\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{},\"hist\":[{}]}}",
+                    env!("CARGO_PKG_VERSION"),
                     name.replace('\\', "\\\\").replace('"', "\\\""),
                     pct,
                     charging,
@@ -1406,12 +1407,14 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                 )
             }
             Some(Err(e)) => format!(
-                "{{\"ok\":false,\"error\":\"{}\",\"t\":{},\"hist\":[]}}",
+                "{{\"ok\":false,\"ver\":\"{}\",\"error\":\"{}\",\"t\":{},\"hist\":[]}}",
+                env!("CARGO_PKG_VERSION"),
                 e.to_string().replace('\\', "\\\\").replace('"', "'"),
                 epoch_secs()
             ),
             None => format!(
-                "{{\"ok\":false,\"error\":\"{}\",\"t\":{},\"hist\":[]}}",
+                "{{\"ok\":false,\"ver\":\"{}\",\"error\":\"{}\",\"t\":{},\"hist\":[]}}",
+                env!("CARGO_PKG_VERSION"),
                 t("device unavailable", "デバイス取得不可"),
                 epoch_secs()
             ),

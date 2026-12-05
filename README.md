@@ -136,8 +136,9 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 or instantly when the device pushes a config/link event — and keeps a battery
 history (change-only samples, ~12 h). The applet only reads that file
 (15 s refresh, pure file I/O) and draws a battery glyph with % (charging bolt
-while charging), the current DPI below it, and a battery-history sparkline in
-the tooltip.
+while charging), the current DPI below it, and in the tooltip a battery-history
+sparkline plus the version of the running monitor (the `ver` field of the
+status JSON, so what you see is what is actually running).
 
 ```sh
 cargo build --release
@@ -392,7 +393,9 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 デバイスへの照会は60秒間隔で、設定変更などの通知を受信時は即時更新）」という構成で、
 電池グリフの中に %、その下に現在DPIを表示します。充電中は稲妻マーク、
 20%以下・充電中は色が変化、ホバーで最終更新時刻と電池履歴グラフ
-（履歴は `monitor` が変化点で記録、既定60秒で約12時間分）。
+（履歴は `monitor` が変化点で記録、既定60秒で約12時間分）、
+そして稼働中のmonitorのバージョン（status.jsonの `ver` フィールド。
+表示される版＝実際に動いている版）を表示します。
 
 ```sh
 cargo build --release          # target/release/liGhtHUB を用意

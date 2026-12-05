@@ -10,45 +10,21 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
-## 0.1.5 — 2026-12-05
+## 0.1.8 — 2026-12-05
 
-### 追加
-- 低バッテリーのデスクトップ通知（`monitor` に内蔵。Solaar と同じ目的、実装は独立）。
-  20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を**跨いだ縁のみ**で発火するので
-  低い間は繰り返さない。充電中は抑止（意図的に上がるため）、25%以上に復帰で再構え。
-  送信は freedesktop のデスクトップ通知（`notify-send` を一発起動するだけ。
-  新しい常駐プロセスも Rust 側の依存も増えない）。`notify-send` が無い環境は
-  journal へ1行出して監視はそのまま継続。
-- `notify-test` — 自分のデスクトップで通知経路を確認するコマンド。
-- 単体テストを2件追加（`cargo test`、依存ゼロのまま）。境界判定は純関数
-  （`battery_crossing`）として分離し、10%までの放電を実機で用意できない代わりに
-  網羅テスト。通知経路は dbus-monitor で Notify 呼び出し（アプリ名 liGhtHUB）を
-  1回観測して確認。
+追加 / Added
+- パネルappletのホバーツールチップに稼働中のmonitorのバージョンを表示。
+  status.json へ `ver` を常時書く（スリープ中の ok:false でも書く）ため、
+  表示される版は常に実際に動いている版。applet側は `ver` のない旧ファイルでは
+  行を表示しない
+- The applet's hover tooltip now shows the version of the running monitor.
+  The status JSON always carries a `ver` field (also in the ok:false sleep
+  state), so the shown version is the one actually running; the applet hides
+  the line for old files without it
 
-### 変更
-- 機体ごとの feature 挙動フォールバックを **QUIRKS テーブル**（静的データ）に集約
-  （libratbag の機種クィークの考え方。コード流用なし）。0x1D4B「照会非対応
-  （プッシュ通知経由で検知）」と 0x8070「ファームウェア駆動」は 0.1.3 と同じ文言。
-  今後機種を増やすとき、ここに行を足すだけで新規 I/O はゼロ。
-
-### 数値
-- バイナリ 550,440 → 593,640 bytes。
-
-### English
-- Low-battery desktop notices inside `monitor` (same goal as Solaar, independent code):
-  once at 20%, once with critical urgency at 10%. Edge-triggered — no repeats while the
-  level stays low — suppressed while charging, re-armed at 25%+. Sent by spawning
-  `notify-send` (no new resident process, no new dependencies); a missing tool logs one
-  journal line and monitoring continues. Added `notify-test` to verify the notification
-  path on your own desktop. Two unit tests (`cargo test`, still zero dependencies):
-  the crossing decision is isolated as a pure function since a discharge to 10% cannot
-  be produced on demand; the notification path was verified by observing one Notify call
-  on the session bus with dbus-monitor.
-- Per-feature fallbacks now live in a static QUIRKS table (the libratbag device-quirk
-  idea, no code reuse); same wording as 0.1.3 for 0x1D4B / 0x8070.
-- Binary 550,440 → 593,640 bytes.
-
----
+数値 / Numbers
+- バイナリ 593,944 → 593,960 bytes（+16、format文字列のみ）
+- binary 593,944 → 593,960 bytes (+16, format strings only)
 
 ## 0.1.7 — 2026-12-05
 
@@ -109,6 +85,46 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   `watch` 2,856 kB, one-shot VmHWM 2,816 kB, startup 0.445 ms, `status` ~207 ms at
   night (vs 112 ms in the morning — the device answers slower at night). `solaar show`
   re-measured in the same session: ~2.9 s; the ~14x ratio is unchanged either way.
+
+---
+
+## 0.1.5 — 2026-12-05
+
+### 追加
+- 低バッテリーのデスクトップ通知（`monitor` に内蔵。Solaar と同じ目的、実装は独立）。
+  20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を**跨いだ縁のみ**で発火するので
+  低い間は繰り返さない。充電中は抑止（意図的に上がるため）、25%以上に復帰で再構え。
+  送信は freedesktop のデスクトップ通知（`notify-send` を一発起動するだけ。
+  新しい常駐プロセスも Rust 側の依存も増えない）。`notify-send` が無い環境は
+  journal へ1行出して監視はそのまま継続。
+- `notify-test` — 自分のデスクトップで通知経路を確認するコマンド。
+- 単体テストを2件追加（`cargo test`、依存ゼロのまま）。境界判定は純関数
+  （`battery_crossing`）として分離し、10%までの放電を実機で用意できない代わりに
+  網羅テスト。通知経路は dbus-monitor で Notify 呼び出し（アプリ名 liGhtHUB）を
+  1回観測して確認。
+
+### 変更
+- 機体ごとの feature 挙動フォールバックを **QUIRKS テーブル**（静的データ）に集約
+  （libratbag の機種クィークの考え方。コード流用なし）。0x1D4B「照会非対応
+  （プッシュ通知経由で検知）」と 0x8070「ファームウェア駆動」は 0.1.3 と同じ文言。
+  今後機種を増やすとき、ここに行を足すだけで新規 I/O はゼロ。
+
+### 数値
+- バイナリ 550,440 → 593,640 bytes。
+
+### English
+- Low-battery desktop notices inside `monitor` (same goal as Solaar, independent code):
+  once at 20%, once with critical urgency at 10%. Edge-triggered — no repeats while the
+  level stays low — suppressed while charging, re-armed at 25%+. Sent by spawning
+  `notify-send` (no new resident process, no new dependencies); a missing tool logs one
+  journal line and monitoring continues. Added `notify-test` to verify the notification
+  path on your own desktop. Two unit tests (`cargo test`, still zero dependencies):
+  the crossing decision is isolated as a pure function since a discharge to 10% cannot
+  be produced on demand; the notification path was verified by observing one Notify call
+  on the session bus with dbus-monitor.
+- Per-feature fallbacks now live in a static QUIRKS table (the libratbag device-quirk
+  idea, no code reuse); same wording as 0.1.3 for 0x1D4B / 0x8070.
+- Binary 550,440 → 593,640 bytes.
 
 ---
 

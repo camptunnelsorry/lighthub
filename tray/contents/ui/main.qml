@@ -24,6 +24,7 @@ PlasmoidItem {
     property string updatedAt: ""
     property string lastError: ""
     property int dpiValue: 0
+    property string version: ""
     property var hist: []
 
     // tooltip language follows the system locale (same rule as the CLI)
@@ -38,6 +39,7 @@ PlasmoidItem {
         ? (root.charging ? root.tr("charging", "充電中") : (root.stateText || "—"))
           + (root.dpiValue > 0 ? ("\nDPI: " + root.dpiValue) : "")
           + "\n" + root.tr("last update: ", "最終更新: ") + root.updatedAt
+          + (root.version ? ("\nliGhtHUB " + root.version) : "")
         : (root.lastError + "\n" + root.tr(
             "check that the `liGhtHUB monitor` service and the udev rule are set up",
             "`liGhtHUB monitor` サービスの起動と udev ルールを確認してください"))
@@ -62,6 +64,8 @@ PlasmoidItem {
             haveData = false;
             lastError = (d && d.error) ? d.error : tr("data read failed", "データ読み取り失敗");
             updatedAt = (d && d.t) ? fmtTime(d.t) : "";
+            // the monitor keeps writing its version even while the mouse sleeps
+            version = (d && typeof d.ver === "string") ? d.ver : "";
             return;
         }
         haveData = true;
@@ -73,6 +77,7 @@ PlasmoidItem {
         dpiValue = (typeof d.dpi === "number" && d.dpi > 0) ? d.dpi : 0;
         hist = Array.isArray(d.hist) ? d.hist : [];
         updatedAt = fmtTime(d.t);
+        version = (typeof d.ver === "string") ? d.ver : "";
     }
 
     function readStatus() {
@@ -258,6 +263,14 @@ PlasmoidItem {
                 color: Kirigami.Theme.textColor
                 font.pixelSize: 11
                 opacity: 0.7
+            }
+            Text {
+                // version of the monitor binary that wrote this status file
+                visible: root.version !== ""
+                text: "liGhtHUB " + root.version
+                color: Kirigami.Theme.textColor
+                font.pixelSize: 10
+                opacity: 0.5
             }
             Text {
                 visible: root.hist.length >= 2
