@@ -1,6 +1,6 @@
 [package]
 name = "lighthub"
-version = "0.2.0"
+version = "1.1.0"
 edition = "2021"
 description = "Lightweight G HUB-style config tool for the Logitech PRO X Superlight on Linux (HID++ 2.0 over hidraw, zero dependencies)"
 license = "MIT"

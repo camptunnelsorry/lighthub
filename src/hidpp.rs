@@ -101,6 +101,7 @@ pub struct Hidpp {
     pub idx: u8,
     fcache: BTreeMap<u16, Option<u8>>,
     pending: Vec<Vec<u8>>,
+    notes: BTreeMap<u8, u16>,
 }
 
 /// Normalize a frame from hidraw so position 0 is the report id.
@@ -139,7 +140,7 @@ impl Hidpp {
                 }
             }
         });
-        Ok(Hidpp { w, rx, idx: 0, fcache: BTreeMap::new(), pending: Vec::new() })
+        Ok(Hidpp { w, rx, idx: 0, fcache: BTreeMap::new(), pending: Vec::new(), notes: BTreeMap::new() })
     }
 
     fn keep(&mut self, f: Vec<u8>) {
@@ -209,11 +210,107 @@ impl Hidpp {
         let r = self.request(0x00, 0, &fid.to_be_bytes(), Duration::from_millis(600))?;
         let v = if r[0] == 0 { None } else { Some(r[0]) };
         self.fcache.insert(fid, v);
+        if let Some(i) = v {
+            self.notes.insert(i, fid);
+        }
         Ok(v)
     }
 
     pub fn has(&mut self, fid: u16) -> bool {
         matches!(self.feature_index(fid), Ok(Some(_)))
+    }
+
+    /// Fill the index caches from the device feature table in one pass.
+    pub fn cache_features(&mut self) {
+        if let Ok(rows) = self.feature_table() {
+            for (idx, fid, _kind) in rows {
+                self.fcache.insert(fid, Some(idx));
+                self.notes.insert(idx, fid);
+            }
+        }
+    }
+
+    /// True for HID++ notification frames (not responses, not input reports).
+    fn is_note(f: &[u8]) -> bool {
+        f.len() >= 5 && f[3] == 0x00 && f[2] != 0
+    }
+
+    fn decode_note(&self, f: &[u8]) -> (u16, Vec<u8>) {
+        let fid = *self.notes.get(&f[2]).unwrap_or(&0);
+        (fid, f[4..].to_vec())
+    }
+
+    /// Wait for the next device PUSH notification (configChange,
+    /// wirelessDeviceStatus, battery state...). None = timeout, no event.
+    pub fn wait_note(&mut self, timeout: Duration) -> Option<(u16, Vec<u8>)> {
+        if let Some(i) = (0..self.pending.len()).find(|i| Self::is_note(&self.pending[*i])) {
+            let f = self.pending.remove(i);
+            return Some(self.decode_note(&f));
+        }
+        let end = Instant::now() + timeout;
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return None;
+            }
+            match self.rx.recv_timeout(left) {
+                Ok(f) => {
+                    if Self::is_note(&f) {
+                        return Some(self.decode_note(&f));
+                    }
+                    if f.len() >= 4 && f[2] == self.idx && (f[3] & 0x0F) != 0 {
+                        self.keep(f);
+                    }
+                }
+                Err(_) => return None,
+            }
+        }
+    }
+
+    /// Count the motion (input) reports received from the device in `dur`.
+    pub fn count_reports(&mut self, dur: Duration) -> u64 {
+        let end = Instant::now() + dur;
+        let mut n = 0u64;
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return n;
+            }
+            match self.rx.recv_timeout(left) {
+                Ok(f) => {
+                    if f.len() >= 4 && f[1] == self.idx && f[2] == 0 && f[3] == 0 {
+                        n += 1;
+                    }
+                }
+                Err(_) => return n,
+            }
+        }
+    }
+
+    /// Wireless link status (0x1D4B GetConnectionStatus). Many units only PUSH
+    /// this feature and reject direct queries; Err means "not queryable here",
+    /// not a fault. Link changes are still caught via wait_note().
+    pub fn link_status(&mut self) -> Result<&'static str, HidError> {
+        let r = self.call(0x1D4B, 0, &[])?;
+        if r.is_empty() {
+            return Err(HidError::Unsupported(0x1D4B));
+        }
+        Ok(match r[0] {
+            0 => "disconnected",
+            1 => "connecting",
+            2 => "connected",
+            _ => "unknown",
+        })
+    }
+
+    /// Color LED effects (0x8070): (zone count, capability flags).
+    /// Err = firmware does not expose the query interface (firmware-driven LED).
+    pub fn led_info(&mut self) -> Result<(u8, u16), HidError> {
+        let r = self.call(0x8070, 0, &[])?;
+        if r.len() < 5 {
+            return Err(HidError::Unsupported(0x8070));
+        }
+        Ok((r[0], u16::from_be_bytes([r[3], r[4]])))
     }
 
     pub fn call(&mut self, fid: u16, func: u8, params: &[u8]) -> Result<Vec<u8>, HidError> {

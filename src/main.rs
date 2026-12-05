@@ -41,7 +41,7 @@ const FEATURE_NAMES: &[(u16, &str)] = &[
     (0x8070, "colorLedEffects"),
     (0x8071, "rgbLedEffects"),
     (0x8100, "onboardProfiles"),
-    (0x8110, "mouseButtonFilter"),
+    (0x8110, "mouseButtonSpy"),
     (0x8111, "latencyMonitoring"),
 ];
 
@@ -194,12 +194,102 @@ fn print_status_core(d: &mut Hidpp) -> Result<(), HidError> {
             println!("{}: sector {active}", t("active", "アクティブ"));
         }
     }
+    // Link / LED capabilities. Many firmwares only PUSH the wireless status and
+    // keep the charge LED firmware-driven: that is reported, not faked.
+    match d.link_status() {
+        Ok(s) => println!("{}: {s}", t("link", "リンク")),
+        Err(_) => println!(
+            "{}: {} ({})",
+            t("link", "リンク"),
+            t("not queryable on this unit", "この機体は照会非対応"),
+            t("push events only", "プッシュ通知経由で検知")
+        ),
+    }
+    match d.led_info() {
+        Ok((zones, caps)) => println!("{}: {zones} zones, caps 0x{caps:04X}", t("led", "LED")),
+        Err(_) => println!(
+            "{}: {}",
+            t("led", "LED"),
+            t("firmware-driven (no query interface)", "ファームウェア駆動（照会インターフェースなし）")
+        ),
+    }
     Ok(())
 }
 
 fn cmd_status(d: Hidpp) -> Result<(), HidError> {
     let mut d = d;
     print_status_core(&mut d)
+}
+
+/// Measure the report rate actually observed on the wire (motion reports/s),
+/// alongside the device's configured value.
+fn cmd_ratemeter(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
+    let secs = args
+        .first()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(5)
+        .clamp(1, 60);
+    let configured = d.rate_get_ms().map(|ms| 1000 / ms as u32).ok();
+    println!(
+        "{}",
+        fmt(
+            "measuring {secs}s — move the mouse slightly during the count",
+            "{secs}秒間計測します。計測中はマウスをわずかに動かしてください。",
+            &[("{secs}", secs.to_string())]
+        )
+    );
+    let n = d.count_reports(std::time::Duration::from_secs(secs));
+    let hz = (n as f64 / secs as f64 * 10.0).round() / 10.0;
+    println!(
+        "{}: {n} {} / {secs}s = {hz} Hz",
+        t("measured report rate", "実測レポートレート"),
+        t("reports", "レポート")
+    );
+    if let Some(c) = configured {
+        println!("{}: {c} Hz", t("device setting", "デバイス設定"));
+    }
+    Ok(())
+}
+
+/// Debug listener: print the notifications the device pushes
+/// (configChange, wirelessDeviceStatus, battery state...).
+fn cmd_listen(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
+    let secs = args
+        .first()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(15)
+        .clamp(1, 600);
+    d.cache_features();
+    println!(
+        "{}",
+        fmt(
+            "listening {secs}s. Move/click the device to generate events.",
+            "{secs}秒間イベントを待ちます。イベントを起こすためマウスを動かしたりクリックしたりしてください。",
+            &[("{secs}", secs.to_string())]
+        )
+    );
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(secs);
+    let mut got = 0u32;
+    loop {
+        let left = end.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        match d.wait_note(left) {
+            Some((fid, data)) => {
+                let hex: Vec<String> = data.iter().take(12).map(|b| format!("{b:02X}")).collect();
+                let name = feature_name_static(fid).unwrap_or(t("(unknown feature)", "(未知の機能)"));
+                println!("[{}] 0x{fid:04X} {name}: {}", epoch_secs(), hex.join(" "));
+                let _ = std::io::stdout().flush();
+                got += 1;
+            }
+            None => break,
+        }
+    }
+    if got == 0 {
+        println!("{}", t("no events observed.", "イベントは観測されませんでした。"));
+    }
+    Ok(())
 }
 
 fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
@@ -518,6 +608,80 @@ fn parse_binding(spec: &str) -> Result<[u8; 4], HidError> {
     }
 }
 
+// MouseButtonSpy (0x8110): live press/release view of buttons that produce no
+// USB traffic. Notification params carry a 16-bit pressed-button bitmap.
+fn cmd_buttons(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
+    let secs = args
+        .first()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(10)
+        .clamp(1, 300);
+    let resp = d.call(0x8110, 0, &[])?;
+    let count = *resp.first().ok_or(HidError::Unsupported(0x8110))?;
+    d.cache_features();
+    println!("{}: {count}", t("buttons", "ボタン数"));
+    println!(
+        "{}",
+        fmt(
+            "listening {secs}s - click buttons on the mouse to see events.",
+            "{secs}秒間待ちます。マウスのボタンを押してイベントを確認してください。",
+            &[("{secs}", secs.to_string())]
+        )
+    );
+    let names = mouse_buttons();
+    let mut prev: u16 = 0;
+    let mut events = 0u32;
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(secs);
+    loop {
+        let left = end.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        match d.wait_note(left.min(std::time::Duration::from_millis(500))) {
+            Some((fid, data)) => {
+                if fid != 0x8110 || data.len() < 2 {
+                    continue;
+                }
+                let bm = (u16::from(data[0]) << 8) | u16::from(data[1]);
+                let pressed = bm & !prev;
+                let released = prev & !bm;
+                prev = bm;
+                for bit in 0..16u32 {
+                    let name = if pressed & (1 << bit) != 0 {
+                        events += 1;
+                        Some(t("pressed", "押し"))
+                    } else if released & (1 << bit) != 0 {
+                        Some(t("released", "離し"))
+                    } else {
+                        None
+                    };
+                    if let Some(act) = name {
+                        let idx = bit as usize;
+                        let btn = names.get(idx).copied().unwrap_or("?");
+                        println!(
+                            "[{}] {} #{bit} ({btn}) {act}",
+                            epoch_secs(),
+                            t("button", "ボタン"),
+                        );
+                        let _ = std::io::stdout().flush();
+                    }
+                }
+            }
+            None => continue,
+        }
+    }
+    if events == 0 {
+        println!(
+            "{}",
+            t(
+                "No button events observed (this device may not push the bitmap; try clicking).",
+                "ボタンイベントは観測されませんでした（この機体はビットマップ未通知の可能性あり。クリックして試してください）。"
+            )
+        );
+    }
+    Ok(())
+}
+
 fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     let (mem_model, prof_fmt, macro_fmt, _count, _count_oob, button_count, _sectors, sector_size) =
         d.profiles_info()?;
@@ -790,6 +954,34 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 )
             );
         }
+        "copy" => {
+            let (Some(a), Some(b)) = (args.get(1), args.get(2)) else {
+                println!("usage: liGhtHUB profile copy <from> <to> (numbers or 'active')");
+                return Ok(());
+            };
+            let sa = resolve_sector(&mut d, a, &entries)?;
+            let sb = resolve_sector(&mut d, b, &entries)?;
+            if sa == sb {
+                return Err(HidError::Io(
+                    t("source and destination are the same profile", "コピー元とコピー先が同じプロファイルです").to_string(),
+                ));
+            }
+            let sec = d.dump_sector(sa, sector_size)?;
+            write_verified(&mut d, sb, &sec)?;
+            println!(
+                "{}",
+                fmt(
+                    "profile {a} (sector {sa}) copied to {b} (sector {sb}), verified",
+                    "プロファイル {a} (sector {sa}) を {b} (sector {sb}) にコピーしました（検証済み）",
+                    &[
+                        ("{a}", a.to_string()),
+                        ("{b}", b.to_string()),
+                        ("{sa}", sa.to_string()),
+                        ("{sb}", sb.to_string()),
+                    ]
+                )
+            );
+        }
         "backup" => {
             let Some(target) = args.get(1) else {
                 println!("usage: liGhtHUB profile backup <number|active> <file>");
@@ -856,7 +1048,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             );
         }
         _ => println!(
-            "{}: liGhtHUB profile [list|show|show-all|select <n>|dpi-index [i]|set-dpi <number|active> <values,...>|set-default <number|active> <i>|set-button <number|active> <b> <binding>|enable|disable <n>|backup|restore <number|active> <file>]",
+            "{}: liGhtHUB profile [list|show|show-all|select <n>|dpi-index [i]|copy <from> <to>|set-dpi <number|active> <values,...>|set-default <number|active> <i>|set-button <number|active> <b> <binding>|enable|disable <n>|backup|restore <number|active> <file>]",
             t("usage", "使い方")
         ),
     }
@@ -976,6 +1168,34 @@ fn epoch_secs() -> u64 {
         .unwrap_or(0)
 }
 
+/// Battery history file (side-car of status.json): "t:pct t:pct ..." pairs.
+fn hist_file(path: &std::path::Path) -> std::path::PathBuf {
+    path.with_extension("hist")
+}
+
+const HIST_MAX: usize = 720; // 12h at the 60s default
+
+fn read_hist(path: &std::path::Path) -> Vec<(u64, u8)> {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .split_whitespace()
+        .filter_map(|s| {
+            let (a, b) = s.split_once(':')?;
+            Some((a.parse().ok()?, b.parse().ok()?))
+        })
+        .rev()
+        .take(HIST_MAX)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect()
+}
+
+fn write_hist(path: &std::path::Path, hist: &[(u64, u8)]) {
+    let s: Vec<String> = hist.iter().map(|(t, p)| format!("{t}:{p}")).collect();
+    let _ = std::fs::write(path, s.join(" "));
+}
+
 fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
     let interval = args
         .first()
@@ -988,32 +1208,95 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
     }
     eprintln!("state file: {}", path.display());
     let tmp = path.with_extension("json.tmp");
+    let hpath = hist_file(&path);
+    let mut hist = read_hist(&hpath);
+    // One persistent device connection: enables push notifications
+    // (config change / wake / battery state) instead of polling-only.
+    let mut dev: Option<(Hidpp, String)> = None;
     loop {
-        let json = match open_device().and_then(|mut d| {
-            let name = d.device_name().unwrap_or_else(|_| "?".into());
-            let (pct, _, st) = d.battery()?;
-            let charging = st.contains("recharg") || st == "charge-in-final";
-            // A failed DPI read must not stop the battery display (0 = unknown, hidden by QML)
-            let dpi = d.dpi_get().map(|(cur, _)| cur).unwrap_or(0);
-            Ok(format!(
-                "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{}}}",
-                name.replace('\\', "\\\\").replace('"', "\\\""),
-                pct,
-                charging,
-                dpi,
-                epoch_secs()
-            ))
-        }) {
-            Ok(j) => j,
-            Err(e) => format!(
-                "{{\"ok\":false,\"error\":\"{}\",\"t\":{}}}",
+        if dev.is_none() {
+            match open_device() {
+                Ok(mut d) => {
+                    d.cache_features();
+                    let name = d.device_name().unwrap_or_else(|_| "?".into());
+                    dev = Some((d, name));
+                }
+                Err(e) => eprintln!("{e}"),
+            }
+        }
+        let sample = dev
+            .as_mut()
+            .map(|(d, name)| match d.battery() {
+                Ok((pct, _, st)) => {
+                    let charging = st.contains("recharg") || st == "charge-in-final";
+                    // A failed DPI read must not stop the battery display (0 = unknown, hidden by QML)
+                    let dpi = d.dpi_get().map(|(cur, _)| cur).unwrap_or(0);
+                    Ok((name.clone(), pct, charging, st, dpi))
+                }
+                Err(e) => Err(e),
+            });
+        let failed = matches!(sample, Some(Err(_)) | None);
+        let json = match sample {
+            Some(Ok((name, pct, charging, st, dpi))) => {
+                // history keeps real readings only (pct=0 is "unknown", not data)
+                if pct > 0 && (hist.last().map(|(_, p)| *p != pct).unwrap_or(true) || hist.is_empty()) {
+                    hist.push((epoch_secs(), pct));
+                    if hist.len() > HIST_MAX {
+                        hist.drain(..hist.len() - HIST_MAX);
+                    }
+                    write_hist(&hpath, &hist);
+                }
+                let hist_json: Vec<String> = hist.iter().map(|(t, p)| format!("[{t},{p}]")).collect();
+                format!(
+                    "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{},\"hist\":[{}]}}",
+                    name.replace('\\', "\\\\").replace('"', "\\\""),
+                    pct,
+                    charging,
+                    dpi,
+                    epoch_secs(),
+                    hist_json.join(",")
+                )
+            }
+            Some(Err(e)) => format!(
+                "{{\"ok\":false,\"error\":\"{}\",\"t\":{},\"hist\":[]}}",
                 e.to_string().replace('\\', "\\\\").replace('"', "'"),
+                epoch_secs()
+            ),
+            None => format!(
+                "{{\"ok\":false,\"error\":\"{}\",\"t\":{},\"hist\":[]}}",
+                t("device unavailable", "デバイス取得不可"),
                 epoch_secs()
             ),
         };
         std::fs::write(&tmp, &json).map_err(|e| HidError::Io(e.to_string()))?;
         std::fs::rename(&tmp, &path).map_err(|e| HidError::Io(e.to_string()))?;
-        std::thread::sleep(std::time::Duration::from_secs(interval));
+        if failed {
+            if dev.is_some() {
+                // likely asleep or unplugged: drop the handle, re-open next cycle
+                dev = None;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(interval.min(10)));
+            continue;
+        }
+        // Wait out the interval, but wake early when the device pushes a
+        // configChange / wireless-status / battery notification: settings
+        // changes then show up in the panel within ~1s, not one interval later.
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(interval);
+        if let Some((d, _)) = dev.as_mut() {
+            loop {
+                let left = end.saturating_duration_since(std::time::Instant::now());
+                if left.is_zero() {
+                    break;
+                }
+                match d.wait_note(left) {
+                    Some((0x0020, _)) | Some((0x1D4B, _)) | Some((0x1000, _)) | Some((0x1004, _)) | Some((0, _)) => {
+                        break; // resample now
+                    }
+                    Some(_) => continue, // other pushes: consume, keep waiting
+                    None => break,      // interval elapsed (or link closed)
+                }
+            }
+        }
     }
 }
 
@@ -1036,11 +1319,15 @@ fn usage() {
              使い方:\n\
              \x20 liGhtHUB status                    接続状況・バッテリー・DPI・ポーリング\n\
              \x20 liGhtHUB watch [秒]                状態を連続監視（デーモン用途）\n\
-             \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（デスクトップWidget用）\n\
+             \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（Widget用。電池履歴も保存）\n\
+             \x20 liGhtHUB ratemeter [秒]           実際に届いているレポートレートを実測\n\
+             \x20 liGhtHUB listen [秒]              デバイスからの通知（設定変更/リンク）を表示\n\
+             \x20 liGhtHUB buttons [秒]             ボタンスパイ（0x8110）で押下/離ンを表示\n\
              \x20 liGhtHUB dpi [get|list|set <値>]\n\
              \x20 liGhtHUB rate [get|list|set <Hz>]\n\
              \x20 liGhtHUB profile list|show|show-all\n\
              \x20 liGhtHUB profile select <n>        オンボードプロファイル切替\n\
+             \x20 liGhtHUB profile copy <元> <先>    プロファイルをコピー（検証付き）\n\
              \x20 liGhtHUB profile set-dpi <番号|active> <v1,v2,...>   DPIステージ保存\n\
              \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
              \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
@@ -1057,11 +1344,15 @@ fn usage() {
              Usage:\n\
              \x20 liGhtHUB status                    connection, battery, DPI, polling rate\n\
              \x20 liGhtHUB watch [secs]              continuous status monitor (daemon-like)\n\
-             \x20 liGhtHUB monitor [secs]            write status JSON (for desktop widgets)\n\
+             \x20 liGhtHUB monitor [secs]            write status JSON (for widgets; keeps battery history)\n\
+             \x20 liGhtHUB ratemeter [secs]          measure the report rate actually seen on the wire\n\
+             \x20 liGhtHUB listen [secs]             print device push events (config change / link)\n\
+             \x20 liGhtHUB buttons [secs]            button spy (0x8110): press/release events\n\
              \x20 liGhtHUB dpi [get|list|set <value>]\n\
              \x20 liGhtHUB rate [get|list|set <Hz>]\n\
              \x20 liGhtHUB profile list|show|show-all\n\
              \x20 liGhtHUB profile select <n>        switch onboard profile\n\
+             \x20 liGhtHUB profile copy <from> <to>  copy a profile (verified)\n\
              \x20 liGhtHUB profile set-dpi <number|active> <v1,v2,...>   save DPI stages\n\
              \x20 liGhtHUB profile set-button <number|active> <b> <binding>   button remap\n\
              \x20 liGhtHUB profile backup|restore <number|active> <file>\n\
@@ -1108,6 +1399,42 @@ fn main() {
         "profile" => open_device().and_then(|d| cmd_profile(&args[1..], d)),
         "watch" => open_device().and_then(|d| cmd_watch(&args[1..], d)),
         "monitor" => cmd_monitor(&args[1..]),
+        "ratemeter" => open_device().and_then(|d| cmd_ratemeter(&args[1..], d)),
+        "listen" => open_device().and_then(|d| cmd_listen(&args[1..], d)),
+        "buttons" => open_device().and_then(|d| cmd_buttons(&args[1..], d)),
+        "raw" => {
+            // debug: raw hex dump of a feature function response
+            let fid = args.get(1).and_then(|s| u16::from_str_radix(s.trim_start_matches("0x"), 16).ok());
+            let func = args.get(2).and_then(|s| s.parse::<u8>().ok());
+            match (fid, func) {
+                (Some(fid), Some(func)) => open_device().and_then(|mut d| {
+                    if let Some(v) = args.iter().position(|a| a == "--idx").and_then(|p| args.get(p + 1)) {
+                        d.idx = v.parse::<u8>().unwrap_or(d.idx);
+                    }
+                    let mut params = Vec::new();
+                    let mut skip_next = false;
+                    for a in &args[3..] {
+                        if skip_next {
+                            skip_next = false;
+                            continue;
+                        }
+                        if a == "--idx" {
+                            skip_next = true;
+                            continue;
+                        }
+                        params.extend(hex_parse(a)?);
+                    }
+                    let r = d.call(fid, func, &params)?;
+                    let hex: Vec<String> = r.iter().map(|b| format!("{b:02X}")).collect();
+                    println!("fid {fid:#06X} fn {func} -> {} bytes: {}", r.len(), hex.join(" "));
+                    Ok(())
+                }),
+                _ => {
+                    println!("usage: liGhtHUB raw <hexfid> <func> [hexbytes...]");
+                    Ok(())
+                }
+            }
+        }
         _ => {
             usage();
             Ok(())

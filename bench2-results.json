@@ -1,27 +1,27 @@
 {
  "lighthub_peak_rss": [
   {
-   "hwm": "2712",
-   "vmsize": "71412"
+   "hwm": "2780",
+   "vmsize": "71492"
   },
   {
-   "hwm": "2712",
-   "vmsize": "71412"
+   "hwm": "2784",
+   "vmsize": "71492"
   },
   {
-   "hwm": "2644",
-   "vmsize": "71412"
+   "hwm": "2784",
+   "vmsize": "71492"
   }
  ],
- "lighthub_startup_ms_avg": 0.577,
+ "lighthub_startup_ms_avg": 0.593,
  "ratbagd_piper": [
   {
    "t_s": 15,
    "ratbagd": {
     "pids": [
-     205765
+     98272
     ],
-    "total_rss_kb": 7900,
+    "total_rss_kb": 8008,
     "cpu_seconds_total": 0.0
    },
    "piper": {
@@ -34,9 +34,9 @@
    "t_s": 45,
    "ratbagd": {
     "pids": [
-     205765
+     98272
     ],
-    "total_rss_kb": 6792,
+    "total_rss_kb": 8008,
     "cpu_seconds_total": 0.0
    },
    "piper": {
@@ -52,18 +52,18 @@
    {
     "t_s": 15,
     "pids": [
-     206547
+     101395
     ],
-    "total_rss_kb": 26860,
-    "cpu_seconds_total": 0.08
+    "total_rss_kb": 24512,
+    "cpu_seconds_total": 0.06
    },
    {
     "t_s": 45,
     "pids": [
-     206547
+     101395
     ],
-    "total_rss_kb": 26860,
-    "cpu_seconds_total": 0.11
+    "total_rss_kb": 24536,
+    "cpu_seconds_total": 0.07
    }
   ]
  }

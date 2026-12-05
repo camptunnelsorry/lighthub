@@ -2,12 +2,12 @@
 
 Lightweight alternative to Logitech G HUB **for Linux** — DPI, polling rate,
 battery and onboard profiles. Written in Rust with **zero dependencies**
-(std only), single binary under 0.5 MB.
+(std only), single binary ~0.55 MB.
 
-依存ゼロ・単一ファイル0.5MB未満の、Linux用 Logitech G HUB 代替CLI。
+依存ゼロ・単一ファイル約0.5MBの、Linux用 Logitech G HUB 代替CLI。
 DPI・ポーリングレート・バッテリー・オンボードプロファイルを扱えます。
 
-[English](#english) · [日本語](#日本語)
+[English](#english) · [日本語](#日本語) · [更新内容 / Changelog](CHANGELOG.md)
 
 > **Unofficial / 非公式**: not affiliated with Logitech. Logitech and G HUB are
 > trademarks of Logitech. This is an independent implementation based solely on
@@ -32,14 +32,18 @@ The output language follows `LANG` (override with `--lang en|ja`):
 
 ```text
 $ ./target/release/liGhtHUB status
-# node /dev/hidraw3 (product 0xC547) device-index 1
+# node /dev/hidraw2 (product 0xC547) device-index 1
 device: PRO X Wireless
+bootloader: BL1 25.01 (build 0018)
+component:  00.00 (build 00B6)
 firmware: MPM 25.01 (build 0018)
-battery: 93% (state: discharging)
+battery: 89% (state: discharging)
 DPI: current 1800 (profile default 800)
 polling: 1000 Hz (configurable: 1000, 500, 250, 125)
 onboard profiles: format 4, count 5, buttons 5, sector 255B
 active: sector 1
+link: not queryable on this unit (push events only)
+led: firmware-driven (no query interface)
 ```
 
 (In a `ja` locale the same command prints Japanese labels; the two languages
@@ -80,7 +84,13 @@ Other HID++ 2.0 gaming mice are likely to work but are **untested**.
 | Switch/enable profiles | `liGhtHUB profile select 2` / `enable` | |
 | Backup / restore a profile | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
 | Continuous monitor | `liGhtHUB watch 5` | Lightweight resident monitor |
-| Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet |
+| Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet; keeps battery history and reacts to device pushes |
+| Battery history graph | (part of `monitor`) | Change-only samples, ~12 h at 60 s; drawn in the applet tooltip |
+| Measure report rate | `liGhtHUB ratemeter 5` | Counts the reports actually on the wire; shows the device setting too |
+| Device push events | `liGhtHUB listen 30` | configChange / link / sleep notifications |
+| Button spy events | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110 (count read verified; pushes device-dependent) |
+| Copy onboard profile | `liGhtHUB profile copy 1 2` | Verified write (exercised on real hardware) |
+| Raw HID++ request | `liGhtHUB raw 2201 2` | Debug; `--idx N` selects the device |
 | HID++ feature table | `liGhtHUB probe` | |
 
 Output language follows `LANG`/`LC_ALL` (ja -> Japanese, anything else ->
@@ -120,9 +130,12 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ### Optional: battery + DPI in the KDE panel
 
 `install-tray.sh` installs a Plasma 6 applet plus a low-priority user service
-(`liGhtHUB monitor 60`, ~2.9 MB RSS) that writes a small status JSON every 60 s;
-the applet only reads that file and draws a battery glyph with % (charging bolt
-while charging) and the current DPI below it.
+(`liGhtHUB monitor 60`, ~3 MB RSS) that writes a small status JSON every 60 s —
+or instantly when the device pushes a config/link event — and keeps a battery
+history (change-only samples, ~12 h). The applet only reads that file
+(15 s refresh, pure file I/O) and draws a battery glyph with % (charging bolt
+while charging), the current DPI below it, and a battery-history sparkline in
+the tooltip.
 
 ```sh
 cargo build --release
@@ -148,29 +161,34 @@ read-back; `profile backup` first if unsure.
 - Linux only. Porting to Windows means re-implementing device discovery/IO
   (this uses `/sys/class/hidraw` and `/dev/hidraw`); the HID++ protocol layer
   itself is OS-independent.
-- No macro editor, no lighting (verified device has no LED feature), no
-  host-side button remap (this device lacks 0x1B04).
+- No macro editor, no lighting control (0x8070 is listed by the verified
+  device but answers error 0x05 to every query — the charge LED is
+  firmware-driven), no host-side button remap (this device lacks 0x1B04).
+- Lift-off distance and per-axis DPI: not present/accepted by this device
+  (feature table + rejected writes; see CHANGELOG.md).
 - Tested on one device model. Expect rough edges on others; reports welcome.
 
-### Resource comparison (same machine, measured; G HUB = user reports)
+### Resource comparison (same machine, measured 2026-12-05 on v1.1.0; G HUB = user reports)
 
 | Resident | RSS | Idle CPU |
 | --- | --- | --- |
-| liGhtHUB monitor | ~2.9 MB (measured) | 0.00 s/45 s |
+| liGhtHUB monitor | ~2.9 MB (measured, live service) | 0.00 s/45 s |
 | liGhtHUB watch | 2.7 MB | 0.00 s/45 s |
-| ratbagd (libratbag) | 6.8 MB | ~0 |
-| pxmouse daemon (Python) | 26.9 MB | 0.11 s/45 s |
-| Solaar GUI | 122 MB | 0.36 s at start, then ~0 |
+| ratbagd (libratbag) | 7.8 MB | ~0 |
+| pxmouse daemon (Python) | 24.0 MB | 0.07 s/45 s |
+| Solaar GUI | 119 MB | 0.36 s at start, then ~0 |
 | G HUB (Windows, reference only) | ~350–700 MB reported | leak reports exist |
 
 | One-shot | Duration | Peak RSS |
 | --- | --- | --- |
-| `liGhtHUB status` | ~171 ms (mostly waiting for a sleeping mouse to wake; process start alone is 0.45 ms) | 2.7 MB |
-| `solaar show` | ~1.9 s | ~100 MB |
+| `liGhtHUB status` | ~112 ms with the device awake (first call after sleep takes a few seconds to wake it; process start alone is 0.59 ms) | 2.7 MB |
+| `solaar show` | ~1.6 s | ~100 MB |
 
 G HUB figures come from user reports (HardForum, ghub-fix, Reddit); there is no
 Linux build to measure directly. Measurement scripts and raw data are in this
-repo (`bench.py`, `bench2.py`, `bench-results.json`, `bench2-results.json`).
+repo (`bench.py`, `bench2.py`, `bench-results.json`, `bench2-results.json`);
+the comparison page `comparison.html` is regenerated from that JSON by
+`make_comparison.py`.
 
 ### Disclaimer
 
@@ -191,6 +209,26 @@ with ABSOLUTELY NO WARRANTY; use it on your hardware at your own risk.
 protocol layer is an independent implementation written from public
 specifications.
 
+### Role difference vs OpenMouse (complementary, not competing)
+
+[OpenMouse](https://openmouse.app) (AGPL-3.0) is a browser-based setup tool with
+broad device coverage (269 of 787 catalogued devices, 40+ brands; Chromium/WebHID
+required). It is neither a dependency nor a copy: no OpenMouse code is used and
+neither license affects the other. The two tools serve different roles:
+
+| | OpenMouse | liGhtHUB |
+| --- | --- | --- |
+| goal | device setup across many brands | monitoring + CLI automation for one verified device |
+| where you use it | browser (Chromium only) + optional Bridge | terminal, scripts, cron/SSH, KDE panel |
+| battery/DPI always visible | while the browser page is open | always (resident service ~3 MB) |
+| resident cost | nothing resident; while open = browser-tab cost | ~3 MB resident, ~0.5 MB binary |
+| device breadth | 269 devices / 40+ brands | 1 verified model (G PRO X SUPERLIGHT) |
+| onboard-flash writes | setup changes | CRC-verified profile/DPI writes, backup/restore/copy |
+| license | AGPL-3.0 | MIT (independent implementation) |
+
+Practical combination: OpenMouse (or Solaar) for broad device setup; liGhtHUB for
+the always-on panel readout and scripted control of the one mouse you own.
+
 ### References & acknowledgements
 
 Protocol and device information (read during development; none of their code is
@@ -207,8 +245,11 @@ comparison points (no code reuse):
 - libratbag / ratbagd (MIT): <https://github.com/libratbag/libratbag>
 - Piper (GPL-2.0): <https://github.com/libratbag/piper>
 - logiops (GPL-3.0): <https://github.com/PixlOne/logiops>
-- pxmouse (MIT): <https://github.com/Gianlz/pxmouse>
-- device-hub (Windows GPUI app; license per repository): <https://github.com/pity-zxcv/device-hub>
+- pxmouse (MIT) — <https://github.com/Gianlz/pxmouse>
+- OpenMouse (AGPL-3.0; browser-based setup tool, cited as a comparison point —
+  no code shared) — <https://openmouse.app> /
+  <https://github.com/OpenMouse-Project/openmouse>
+- device-hub (Windows GPUI app; see its repo for license) — <https://github.com/pity-zxcv/device-hub>
 
 Thanks to the maintainers of all of them — Linux support for these devices
 exists because they did the hard groundwork first. Official product pages:
@@ -241,20 +282,31 @@ exists because they did the hard groundwork first. Official product pages:
 | 現在のDPIステージ表示 | `liGhtHUB profile dpi-index` | |
 | プロファイルのバックアップ/復元 | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
 | 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
-| ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。パネルウィジェット用 |
+| ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。電池履歴も保存し、デバイス通知では即座に再取得。パネルウィジェット用 |
+| 電池履歴グラフ | （`monitor` に内蔵） | 変化点のみ最大720点（約12時間）。アプリットのツールチップに表示 |
+| レート実測 | `liGhtHUB ratemeter 5` | 実際に届いているレポートを計数。デバイスの設定値も併記 |
+| デバイス通知の表示 | `liGhtHUB listen 30` | 設定変更・リンク・スリープなどのプッシュ |
+| ボタンスパイ | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110（ボタン数読取は実機確認済み。通知配信は機体依存） |
+| プロファイルコピー | `liGhtHUB profile copy 1 2` | 読み戻し検証付き（実機でコピー→復元を確認） |
+| RAW HID++ リクエスト | `liGhtHUB raw 2201 2` | デバッグ用。`--idx N`で対象機指定 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
 
 `status` の出力例（LANG=ja の環境）:
 
 ```text
 $ ./target/release/liGhtHUB status
-# ノード /dev/hidraw3 (product 0xC547) device-index 1
+# ノード /dev/hidraw2 (product 0xC547) device-index 1
 デバイス名: PRO X Wireless
-バッテリー: 93% (状態: discharging)
+ブートローダ: BL1 25.01 (build 0018)
+コンポーネント:  00.00 (build 00B6)
+ファームウェア: MPM 25.01 (build 0018)
+バッテリー: 89% (状態: discharging)
 DPI: 現在 1800 (プロファイル既定 800)
 ポーリング: 1000 Hz (設定可能な値: 1000, 500, 250, 125)
 オンボードプロファイル: format 4, 数 5, ボタン数 5, sector 255B
 アクティブ: sector 1
+リンク: この機体は照会非対応 (プッシュ通知経由で検知)
+LED: ファームウェア駆動（照会インターフェースなし）
 ```
 
 出力言語は LANG/LC_ALL に追従します（ja なら日本語、それ以外は英語）。
@@ -298,10 +350,12 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 
 ### パネル表示（バッテリー+DPIウィジェット）
 
-「軽量な常駐 `liGhtHUB monitor`（実測 約2.9MB）がJSONを書く」＋
-「PlasmaウィジェットがそのJSONを読むだけ（60秒ごと）」という構成で、
+「軽量な常駐 `liGhtHUB monitor`（実測 約3MB）がJSONを書く」＋
+「PlasmaウィジェットがそのJSONを読むだけ（15秒ごと。ファイルのみでデバイス動作はしない。
+デバイスへの照会は60秒間隔で、設定変更などの通知を受信時は即時更新）」という構成で、
 電池グリフの中に %、その下に現在DPIを表示します。充電中は稲妻マーク、
-20%以下・充電中は色が変化、ホバーで最終更新時刻など。
+20%以下・充電中は色が変化、ホバーで最終更新時刻と電池履歴グラフ
+（履歴は `monitor` が変化点で記録、既定60秒で約12時間分）。
 
 ```sh
 cargo build --release          # target/release/liGhtHUB を用意
@@ -345,8 +399,11 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
   シンボルで指定できます（`profile buttons` で現在の一覧を表示）。
   マウス操作・メディア・音量・スクロールはオンボードで完結しますが、
   キーコード系はPC接続中にそのPCがキーを受け取る前提の割当です。
-- マクロの詳細編集、lighting（本機にLEDなし）、ホスト側ボタン再定義
+- マクロの詳細編集、lighting制御（本機の 0x8070 は全照会は error 0x05。
+  充電LEDはファームウェア駆動）、ホスト側ボタン再定義
   （この機種は 0x1B04 非搭載）は対象外です。
+- リフトオフ距離・軸別DPIはこの機種に機能なし／書き込み拒否（根拠は
+  CHANGELOG.md に記録）。
 - 実機検証は1機種のみ。他機種での動作報告やIssueを歓迎します。
 
 ### 検証環境
@@ -358,26 +415,27 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
   CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
   プロファイル有効化・切替・復元、電源再投入後のDPI自動復帰
 
-### リソース比較（同一マシン実測 / G HUB のみ報告値）
+### リソース比較（同一マシン実測 2026-12-05 / v1.1.0 / G HUB のみ報告値）
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |
-| liGhtHUB monitor | 約2.9 MB（実測） | 0.00 秒/45秒 |
+| liGhtHUB monitor | 約2.9 MB（稼働中サービス実測） | 0.00 秒/45秒 |
 | liGhtHUB watch | 2.7 MB | 0.00 秒/45秒 |
-| ratbagd (libratbag) | 6.8 MB | ほぼ 0 |
-| pxmouse daemon (Python) | 26.9 MB | 0.11 秒/45秒 |
-| Solaar GUI | 122 MB | 起動0.36秒、以後ほぼ0 |
+| ratbagd (libratbag) | 7.8 MB | ほぼ 0 |
+| pxmouse daemon (Python) | 24.0 MB | 0.07 秒/45秒 |
+| Solaar GUI | 119 MB | 起動0.36秒、以後ほぼ0 |
 | G HUB (Windows・参考) | 約350〜700 MB+リーク報告 | スパイク報告あり |
 
 | ワンショット | 経過時間 | ピークRSS |
 | --- | --- | --- |
-| `liGhtHUB status` | 約171 ms（大半はスリープ中のDevicePing待ち。プロセス起動だけなら0.45 ms） | 2.7 MB |
-| `solaar show` | 約1.9 秒 | 約100 MB |
+| `liGhtHUB status` | 約112 ms（実機起こし済み。スリープからの初回は起床待ちで数秒。プロセス起動だけなら0.59 ms） | 2.7 MB |
+| `solaar show` | 約1.6 秒 | 約100 MB |
 
 - G HUB の実測値は Windows ユーザーの報告（HardForum: 6プロセス計約700MB、
   ghub-fix: エージェント約100MB起動→200〜330MB/日リーク、Reddit: RAM約4GB・ディスク4GB超）。
   Linux ネイティブビルドは存在しないため本マシンでは直接比較不可。
-- 測定スクリプト: `bench.py` / `bench2.py`、生データ: `bench-results.json` / `bench2-results.json`
+- 測定スクリプト: `bench.py` / `bench2.py`、生データ: `bench-results.json` / `bench2-results.json`。
+  比較ページ `comparison.html` は `make_comparison.py` がこのJSONから再生成します
 
 ### 免責
 
@@ -390,6 +448,27 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 状態を変えます。すべての書き込みはCRC検証と読み戻し付きですが、機器の挙動も
 このツールも完璧ではありません。本ソフトウェアは保証なし（AS-IS）で提供され、
 利用は自己責任です。
+
+### OpenMouse との役割の違い（競合ではなく補完）
+
+[OpenMouse](https://openmouse.app)（AGPL-3.0）はブラウザ（Chromium系/WebHID）で
+動かす対応範囲の広いセットアップツールです（公開カタログで787機種中269機種、
+40ブランド以上）。liGhtHUB は OpenMouse のコードを一切流用していない独立実装で、
+依存でもコピーでもなく、ライセンスも互いに影響しません。役割は次のように分かれます。
+
+| | OpenMouse | liGhtHUB |
+| --- | --- | --- |
+| 目的 | 多ブランドの機器セットアップ | 検証済み1機種向けの監視・CLI自動化 |
+| 使う場所 | ブラウザ（Chromium限定）+ 任意でBridge | ターミナル・スクリプト・cron/SSH・KDEパネル |
+| 電池/DPIの常時表示 | ブラウザを開いている間だけ | 常に（常駐サービス 約3MB） |
+| 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約3MB・バイナリ約0.5MB |
+| 対応の広さ | 269機種 / 40ブランド以上 | 1機種検証済み（G PRO X SUPERLIGHT） |
+| マウス内蔵Flashへの書き込み | セットアップ変更 | CRC検証付きプロファイル/DPI書き込み・バックアップ/復元/コピー |
+| ライセンス | AGPL-3.0 | MIT（独立実装） |
+
+実用的な組み合わせは、幅広い機器のセットアップは OpenMouse（や Solaar）に任せ、
+常に可视化する電池・DPI表示と自分の一機体のスクリプト制御は liGhtHUB、と
+役割を分ける形です。
 
 ### 参考にしたプロジェクト（コードの流用なし。依存クレートは空です）
 
@@ -406,6 +485,9 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 - Piper (GPL-2.0) — <https://github.com/libratbag/piper>
 - logiops (GPL-3.0) — <https://github.com/PixlOne/logiops>
 - pxmouse (MIT) — <https://github.com/Gianlz/pxmouse>
+- OpenMouse (AGPL-3.0; ブラウザ型セットアップツール。比較対象として参照。
+  コードの共有なし) — <https://openmouse.app> /
+  <https://github.com/OpenMouse-Project/openmouse>
 - device-hub (WindowsのGPUIアプリ。ライセンスはリポジトリ参照) — <https://github.com/pity-zxcv/device-hub>
 
 それぞれのメンテナーに感謝します。先人たちが基盤を作ってくれたからこそ、

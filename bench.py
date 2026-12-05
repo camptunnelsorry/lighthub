@@ -88,7 +88,7 @@ def main():
     for t in (15, 45):
         while time.monotonic() - t0 < t:
             time.sleep(1)
-        snaps.append({"t_s": t, **proc_snapshot("lighthub watch")})
+        snaps.append({"t_s": t, **proc_snapshot("release/liGhtHUB watch")})
     p.terminate(); p.kill(); p.wait()
     out["lighthub_watch"] = snaps
 
@@ -129,7 +129,7 @@ def main():
             pass
     out["solaar_gui"] = snaps
 
-    with open(f"{HOME}/projects/lighthub/bench-results.json", "w") as f:
+    with open(f"{HOME}/projects/liGhtHUB/bench-results.json", "w") as f:
         json.dump(out, f, indent=1)
     print(json.dumps(out, indent=1)[:4000])
 

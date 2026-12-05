@@ -1,93 +1,93 @@
 {
  "lighthub_status": [
   {
-   "wall_ms": 194.4,
-   "exit": 0,
-   "children_maxrss_kb": 15252
+   "wall_ms": 38496.8,
+   "exit": 1,
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 170.9,
-   "exit": 0,
-   "children_maxrss_kb": 15252
+   "wall_ms": 38496.8,
+   "exit": 1,
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 171.0,
-   "exit": 0,
-   "children_maxrss_kb": 15252
+   "wall_ms": 38497.1,
+   "exit": 1,
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 171.0,
-   "exit": 0,
-   "children_maxrss_kb": 15252
+   "wall_ms": 38497.1,
+   "exit": 1,
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 171.0,
+   "wall_ms": 29053.0,
    "exit": 0,
-   "children_maxrss_kb": 15252
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 171.0,
+   "wall_ms": 111.9,
    "exit": 0,
-   "children_maxrss_kb": 15252
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 171.1,
+   "wall_ms": 104.1,
    "exit": 0,
-   "children_maxrss_kb": 15252
+   "children_maxrss_kb": 15296
   },
   {
-   "wall_ms": 171.9,
+   "wall_ms": 109.9,
    "exit": 0,
-   "children_maxrss_kb": 15252
+   "children_maxrss_kb": 15296
   }
  ],
  "solaar_show": [
   {
-   "wall_ms": 2255.4,
+   "wall_ms": 1350.6,
    "exit": 0,
-   "children_maxrss_kb": 98988
+   "children_maxrss_kb": 100272
   },
   {
-   "wall_ms": 1926.9,
+   "wall_ms": 1736.7,
    "exit": 0,
-   "children_maxrss_kb": 100316
+   "children_maxrss_kb": 100272
   },
   {
-   "wall_ms": 1904.0,
+   "wall_ms": 1672.7,
    "exit": 0,
-   "children_maxrss_kb": 100340
+   "children_maxrss_kb": 100272
   },
   {
-   "wall_ms": 1912.2,
+   "wall_ms": 1624.8,
    "exit": 0,
-   "children_maxrss_kb": 100340
+   "children_maxrss_kb": 100272
   },
   {
-   "wall_ms": 1900.2,
+   "wall_ms": 1606.4,
    "exit": 0,
-   "children_maxrss_kb": 100392
+   "children_maxrss_kb": 100332
   },
   {
-   "wall_ms": 1906.6,
+   "wall_ms": 1356.7,
    "exit": 0,
-   "children_maxrss_kb": 100392
+   "children_maxrss_kb": 100332
   }
  ],
  "lighthub_watch": [
   {
    "t_s": 15,
    "pids": [
-    201189
+    105657
    ],
-   "total_rss_kb": 2712,
+   "total_rss_kb": 2744,
    "cpu_seconds_total": 0.0
   },
   {
    "t_s": 45,
    "pids": [
-    201189
+    105657
    ],
-   "total_rss_kb": 2712,
+   "total_rss_kb": 2744,
    "cpu_seconds_total": 0.0
   }
  ],
@@ -126,17 +126,17 @@
   {
    "t_s": 15,
    "pids": [
-    202786
+    106338
    ],
-   "total_rss_kb": 120812,
+   "total_rss_kb": 121888,
    "cpu_seconds_total": 0.36
   },
   {
    "t_s": 45,
    "pids": [
-    202786
+    106338
    ],
-   "total_rss_kb": 122072,
+   "total_rss_kb": 121668,
    "cpu_seconds_total": 0.36
   }
  ]

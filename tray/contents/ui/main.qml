@@ -24,6 +24,7 @@ PlasmoidItem {
     property string updatedAt: ""
     property string lastError: ""
     property int dpiValue: 0
+    property var hist: []
 
     // tooltip language follows the system locale (same rule as the CLI)
     readonly property bool useJa: Qt.locale().name.substring(0, 2) === "ja"
@@ -47,6 +48,13 @@ PlasmoidItem {
         return d.toLocaleTimeString();
     }
 
+    function histSpan() {
+        if (hist.length < 2) return "";
+        const mins = Math.round((hist[hist.length - 1][0] - hist[0][0]) / 60);
+        if (mins < 120) return mins + root.tr(" min", " 分");
+        return Math.round(mins / 60) + root.tr(" h", " 時間");
+    }
+
     function applyJson(text) {
         let d = null;
         try { d = JSON.parse(text); } catch (e) { d = null; }
@@ -63,6 +71,7 @@ PlasmoidItem {
         deviceName = d.device || "";
         stateText = d.state || "";
         dpiValue = (typeof d.dpi === "number" && d.dpi > 0) ? d.dpi : 0;
+        hist = Array.isArray(d.hist) ? d.hist : [];
         updatedAt = fmtTime(d.t);
     }
 
@@ -112,7 +121,9 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: 60000
+        // file-only poll (no device I/O); the monitor stays at its own interval
+        // and rewrites the file early when the device pushes an event.
+        interval: 15000
         running: true
         triggeredOnStart: false
         onTriggered: root.readStatus()
@@ -247,6 +258,59 @@ PlasmoidItem {
                 color: Kirigami.Theme.textColor
                 font.pixelSize: 11
                 opacity: 0.7
+            }
+            Text {
+                visible: root.hist.length >= 2
+                text: root.tr("battery history (", "電池履歴（")
+                      + root.histSpan() + root.tr(")", ")")
+                color: Kirigami.Theme.textColor
+                font.pixelSize: 11
+                opacity: 0.7
+            }
+            Canvas {
+                id: spark
+                visible: root.hist.length >= 2
+                width: 200
+                height: 40
+                property var series: root.hist
+                onSeriesChanged: requestPaint()
+                onPaint: {
+                    const c = getContext("2d");
+                    c.reset();
+                    const pts = series;
+                    if (pts.length < 2)
+                        return;
+                    const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+                    let lo = 100, hi = 0;
+                    for (let i = 0; i < pts.length; i++) {
+                        if (pts[i][1] < lo) lo = pts[i][1];
+                        if (pts[i][1] > hi) hi = pts[i][1];
+                    }
+                    lo = Math.max(0, lo - 5);
+                    hi = Math.min(100, hi + 5);
+                    if (hi <= lo) hi = lo + 1;
+                    const X = t => t1 === t0 ? width : (t - t0) / (t1 - t0) * width;
+                    const Y = v => height - 2 - (v - lo) / (hi - lo) * (height - 4);
+                    c.beginPath();
+                    c.moveTo(X(pts[0][0]), height);
+                    for (let i = 0; i < pts.length; i++)
+                        c.lineTo(X(pts[i][0]), Y(pts[i][1]));
+                    c.lineTo(X(t1), height);
+                    c.closePath();
+                    c.fillStyle = Qt.alpha(Kirigami.Theme.highlightColor, 0.18);
+                    c.fill();
+                    c.beginPath();
+                    c.moveTo(X(pts[0][0]), Y(pts[0][1]));
+                    for (let i = 1; i < pts.length; i++)
+                        c.lineTo(X(pts[i][0]), Y(pts[i][1]));
+                    c.strokeStyle = String(Kirigami.Theme.highlightColor);
+                    c.lineWidth = 1.5;
+                    c.stroke();
+                    c.fillStyle = String(Kirigami.Theme.textColor);
+                    c.font = "9px sans-serif";
+                    c.fillText(hi + "%", 2, 10);
+                    c.fillText(lo + "%", 2, height - 2);
+                }
             }
         }
     }

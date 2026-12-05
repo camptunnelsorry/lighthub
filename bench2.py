@@ -95,6 +95,6 @@ if os.path.exists(f"{venv}/bin/python"):
 else:
     OUT["pxmouse_daemon"] = {"started": False, "reason": "no venv"}
 
-with open(f"{HOME}/projects/lighthub/bench2-results.json", "w") as f:
+with open(f"{HOME}/projects/liGhtHUB/bench2-results.json", "w") as f:
     json.dump(OUT, f, indent=1)
 print("DONE")
