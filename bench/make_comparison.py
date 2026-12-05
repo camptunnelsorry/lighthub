@@ -9,8 +9,8 @@ import json, os, re, time, datetime
 
 HOME = os.path.expanduser("~")
 D = f"{HOME}/projects/liGhtHUB"
-b1 = json.load(open(f"{D}/bench-results.json"))
-b2 = json.load(open(f"{D}/bench2-results.json"))
+b1 = json.load(open(f"{D}/bench/bench-results.json"))
+b2 = json.load(open(f"{D}/bench/bench2-results.json"))
 
 def med(rows, key):
     vals = sorted(r[key] for r in rows if r.get(key))
@@ -163,7 +163,7 @@ html = """<!DOCTYPE html>
 </body>
 </html>
 """
-with open(f"{D}/comparison.html", "w") as f:
+with open(f"{D}/bench/comparison.html", "w") as f:
     f.write(html)
 print("wrote comparison.html")
 print(json.dumps({

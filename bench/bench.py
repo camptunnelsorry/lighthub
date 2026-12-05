@@ -129,7 +129,7 @@ def main():
             pass
     out["solaar_gui"] = snaps
 
-    with open(f"{HOME}/projects/liGhtHUB/bench-results.json", "w") as f:
+    with open(f"{HOME}/projects/liGhtHUB/bench/bench-results.json", "w") as f:
         json.dump(out, f, indent=1)
     print(json.dumps(out, indent=1)[:4000])
 

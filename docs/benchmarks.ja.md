@@ -44,6 +44,7 @@
 
 ## 再現方法
 
-測定スクリプトと生データは本リポジトリにある: `bench.py` / `bench2.py`、
-`bench-results.json` / `bench2-results.json`。比較ページ `comparison.html` は
-`make_comparison.py` がこのJSONから再生成する。
+測定スクリプトと生データは本リポジトリの [`bench/`](bench/) にある:
+`bench.py` / `bench2.py`、`bench-results.json` / `bench2-results.json`。
+比較ページ `comparison.html`（同フォルダ）は `make_comparison.py` が
+このJSONから再生成する。

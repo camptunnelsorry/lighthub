@@ -23,6 +23,12 @@ Documentation 101 の分割指針）。613行の日英1ファイル →
 OS非依存なので1組に統一し、Windows実装時に docs/install-windows.md を追加する枠を用意。
 実在しないコマンド表記1件を修正（`profile buttons` → `profile show` が現在の割当を表示）。
 
+リポジトリ整理（同じくユーザー影響なし）:
+- bench系を `bench/` に集約（bench.py / bench2.py / *-results.json / make_comparison.py / comparison.html。相互パスは脚本内も追従、再生成動作を実走確認）
+- 社内用の `PUBLISH.md` と `profile-backup/` をgit追跡から外し .gitignore へ（手元ファイルは残る。GitHub上だけ非表示）
+- `PUBLISH.md` は履歴ごと削除（git filter-branchで全コミットから除去、タグ v0.1.0〜v0.1.9 は
+  内容同一のまま新SHAへ付け替え直して再push。全ツリーの差分はゼロを実測で確認）
+
 ## 0.1.9 — 2026-12-05
 
 追加 / Added

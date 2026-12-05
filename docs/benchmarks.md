@@ -44,6 +44,7 @@ leaking 200–330 MB/day), Reddit (RAM ~4 GB, disk >4 GB).
 
 ## Reproducing these numbers
 
-Measurement scripts and raw data are in this repo: `bench.py`, `bench2.py`,
-`bench-results.json`, `bench2-results.json`. The comparison page
-`comparison.html` is regenerated from that JSON by `make_comparison.py`.
+Measurement scripts and raw data are in this repo, in [`bench/`](bench/):
+`bench.py`, `bench2.py`, `bench-results.json`, `bench2-results.json`. The
+comparison page `comparison.html` (same folder) is regenerated from that JSON
+by `make_comparison.py`.
