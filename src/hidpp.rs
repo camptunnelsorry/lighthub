@@ -25,6 +25,9 @@ pub enum HidError {
     NoDevice,
     Timeout,
     Unsupported(u16),
+    /// Response shorter than the field layout requires. Observed when the
+    /// device answers chunked reads (device name) right after waking up.
+    Short(&'static str),
 }
 
 impl std::fmt::Display for HidError {
@@ -44,6 +47,9 @@ impl std::fmt::Display for HidError {
             HidError::Timeout => write!(f, "{}", t("response timeout", "応答タイムアウト")),
             HidError::Unsupported(fid) => {
                 write!(f, "feature 0x{fid:04X} {}", t("not supported", "未対応"))
+            }
+            HidError::Short(what) => {
+                write!(f, "{what}: {}", t("short response from device (just waking up? run again)", "デバイスからの応答が短い（起動直後？もう一度実行）"))
             }
         }
     }
@@ -345,7 +351,7 @@ impl Hidpp {
         let mut s = Vec::new();
         for k in 0..8u8 {
             let r = self.request(fi, 1, &[feat_index, k], Duration::from_millis(600)).ok()?;
-            for b in &r[..4] {
+            for b in &r[..r.len().min(4)] {
                 if *b == 0 {
                     return Some(String::from_utf8_lossy(&s).into_owned());
                 }
@@ -360,7 +366,11 @@ impl Hidpp {
         let mut s = Vec::new();
         while s.len() < n {
             let r = self.call(0x0005, 1, &[s.len() as u8])?;
-            s.extend_from_slice(&r[..n - s.len()]);
+            let take = (n - s.len()).min(r.len());
+            if take == 0 {
+                return Err(HidError::Short("DeviceName"));
+            }
+            s.extend_from_slice(&r[..take]);
         }
         while matches!(s.last(), Some(0)) {
             s.pop();
@@ -492,6 +502,9 @@ impl Hidpp {
 
     pub fn mem_read(&mut self, sector: u16, offset: u16) -> Result<Vec<u8>, HidError> {
         let r = self.call(0x8100, 5, &[sector.to_be_bytes().to_vec(), offset.to_be_bytes().to_vec()].concat())?;
+        if r.len() < 16 {
+            return Err(HidError::Short("MemoryRead"));
+        }
         Ok(r[..16].to_vec())
     }
 

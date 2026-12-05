@@ -1,93 +1,87 @@
 {
  "lighthub_status": [
   {
-   "wall_ms": 38496.8,
-   "exit": 1,
-   "children_maxrss_kb": 15296
-  },
-  {
-   "wall_ms": 38496.8,
-   "exit": 1,
-   "children_maxrss_kb": 15296
-  },
-  {
-   "wall_ms": 38497.1,
-   "exit": 1,
-   "children_maxrss_kb": 15296
-  },
-  {
-   "wall_ms": 38497.1,
-   "exit": 1,
-   "children_maxrss_kb": 15296
-  },
-  {
-   "wall_ms": 29053.0,
+   "wall_ms": 3398.9,
    "exit": 0,
-   "children_maxrss_kb": 15296
+   "children_maxrss_kb": 249460
   },
   {
-   "wall_ms": 111.9,
+   "wall_ms": 206.9,
    "exit": 0,
-   "children_maxrss_kb": 15296
+   "children_maxrss_kb": 249460
   },
   {
-   "wall_ms": 104.1,
+   "wall_ms": 207.0,
    "exit": 0,
-   "children_maxrss_kb": 15296
+   "children_maxrss_kb": 249460
   },
   {
-   "wall_ms": 109.9,
+   "wall_ms": 207.0,
    "exit": 0,
-   "children_maxrss_kb": 15296
+   "children_maxrss_kb": 249460
+  },
+  {
+   "wall_ms": 207.0,
+   "exit": 0,
+   "children_maxrss_kb": 249460
+  },
+  {
+   "wall_ms": 207.0,
+   "exit": 0,
+   "children_maxrss_kb": 249460
+  },
+  {
+   "wall_ms": 207.0,
+   "exit": 0,
+   "children_maxrss_kb": 249460
+  },
+  {
+   "wall_ms": 207.0,
+   "exit": 0,
+   "children_maxrss_kb": 249460
   }
  ],
  "solaar_show": [
   {
-   "wall_ms": 1350.6,
-   "exit": 0,
-   "children_maxrss_kb": 100272
+   "wall_ms": 2627.1,
+   "exit": 0
   },
   {
-   "wall_ms": 1736.7,
-   "exit": 0,
-   "children_maxrss_kb": 100272
+   "wall_ms": 1916.3,
+   "exit": 0
   },
   {
-   "wall_ms": 1672.7,
-   "exit": 0,
-   "children_maxrss_kb": 100272
+   "wall_ms": 2893.2,
+   "exit": 0
   },
   {
-   "wall_ms": 1624.8,
-   "exit": 0,
-   "children_maxrss_kb": 100272
+   "wall_ms": 2901.6,
+   "exit": 0
   },
   {
-   "wall_ms": 1606.4,
-   "exit": 0,
-   "children_maxrss_kb": 100332
+   "wall_ms": 2892.7,
+   "exit": 0
   },
   {
-   "wall_ms": 1356.7,
-   "exit": 0,
-   "children_maxrss_kb": 100332
+   "wall_ms": 1797.4,
+   "exit": 0
   }
  ],
  "lighthub_watch": [
   {
    "t_s": 15,
    "pids": [
-    105657
+    266225
    ],
-   "total_rss_kb": 2744,
+   "total_rss_kb": 2856,
    "cpu_seconds_total": 0.0
   },
   {
    "t_s": 45,
    "pids": [
-    105657
+    266225
    ],
-   "total_rss_kb": 2744,
+   "total_rss_kb": 2856,
    "cpu_seconds_total": 0.0
   }
  ],

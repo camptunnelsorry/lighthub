@@ -1,19 +1,19 @@
 {
  "lighthub_peak_rss": [
   {
-   "hwm": "2780",
-   "vmsize": "71492"
+   "hwm": "2816",
+   "vmsize": "71532"
   },
   {
-   "hwm": "2784",
-   "vmsize": "71492"
+   "hwm": "2816",
+   "vmsize": "71532"
   },
   {
-   "hwm": "2784",
-   "vmsize": "71492"
+   "hwm": "2800",
+   "vmsize": "71532"
   }
  ],
- "lighthub_startup_ms_avg": 0.593,
+ "lighthub_startup_ms_avg": 0.445,
  "ratbagd_piper": [
   {
    "t_s": 15,

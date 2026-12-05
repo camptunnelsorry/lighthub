@@ -32,7 +32,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   今後機種を増やすとき、ここに行を足すだけで新規 I/O はゼロ。
 
 ### 数値
-- バイナリ 550,440 → 593,640 bytes。定常メモリは実機復帰後に再測して比較表へ反映。
+- バイナリ 550,440 → 593,640 bytes。
 
 ### English
 - Low-battery desktop notices inside `monitor` (same goal as Solaar, independent code):
@@ -46,8 +46,36 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   on the session bus with dbus-monitor.
 - Per-feature fallbacks now live in a static QUIRKS table (the libratbag device-quirk
   idea, no code reuse); same wording as 0.1.3 for 0x1D4B / 0x8070.
-- Binary 550,440 → 593,640 bytes; resident memory to be re-measured and reflected in
-  the comparison once the device is back.
+- Binary 550,440 → 593,640 bytes.
+
+---
+
+## 0.1.6 — 2026-12-05
+
+### 修正
+- スリープ復帰直後のチャンク読み（デバイス名やメモリ-read）で機体が短い応答を
+  返すことがあり、従来は Rust の panic（range end index out of range）で
+  プロセスが落ちていた（実機で1回再現）。短い応答はエラーとして案内を返す
+  （「デバイスからの応答が短い（起動直後？もう一度実行）」）ようにした。
+
+### 数値
+- バイナリ 593,640 → 593,944 bytes。
+- 同日夜（19:50-20:15）にこのビルドで再測し、朝の実測と併記した（README比較表）。
+  夜間は機体の応答が遅くなる: monitor常駐 VmRSS 約3.0 MB、`watch` 2,856 kB、
+  ワンショット VmHWM 2,816 kB、プロセス起動のみ 0.445 ms、`status` 約207 ms
+  （スリープからの初回は約3.4秒）。同セッションで再測した `solaar show` は
+  約2.9秒で、倍率（約14倍）は朝・夕で変わらなかった。
+
+### English
+- Fixed: right after waking up the device sometimes answers chunked reads (device
+  name, memory) with short replies; that used to abort the process with a Rust panic
+  (reproduced once on real hardware). Short replies now return a plain error telling
+  you to run again.
+- Binary 593,640 → 593,944 bytes. Evening re-measure with this build (19:50-20:15)
+  is kept next to the morning run in the README tables: monitor VmRSS ~3.0 MB,
+  `watch` 2,856 kB, one-shot VmHWM 2,816 kB, startup 0.445 ms, `status` ~207 ms at
+  night (vs 112 ms in the morning — the device answers slower at night). `solaar show`
+  re-measured in the same session: ~2.9 s; the ~14x ratio is unchanged either way.
 
 ---
 

@@ -2,9 +2,9 @@
 
 Lightweight alternative to Logitech G HUB **for Linux** — DPI, polling rate,
 battery and onboard profiles. Written in Rust with **zero dependencies**
-(std only), single binary ~0.55 MB.
+(std only), single binary ~0.6 MB.
 
-依存ゼロ・単一ファイル約0.5MBの、Linux用 Logitech G HUB 代替CLI。
+依存ゼロ・単一ファイル約0.6MBの、Linux用 Logitech G HUB 代替CLI。
 DPI・ポーリングレート・バッテリー・オンボードプロファイルを扱えます。
 
 [English](#english) · [日本語](#日本語) · [更新内容 / Changelog](CHANGELOG.md)
@@ -170,12 +170,15 @@ read-back; `profile backup` first if unsure.
   (feature table + rejected writes; see CHANGELOG.md).
 - Tested on one device model. Expect rough edges on others; reports welcome.
 
-### Resource comparison (same machine, measured 2026-12-05 on 0.1.3 code; G HUB = user reports)
+### Resource comparison (same machine, measured 2026-12-05 on 0.1.6 code; G HUB = user reports)
+
+Two same-day runs are kept (morning / evening) because the device answers
+noticeably slower at night over the 2.4 GHz link — the ratio does not change.
 
 | Resident | RSS | Idle CPU |
 | --- | --- | --- |
-| liGhtHUB monitor | ~2.9 MB (measured, live service) | 0.00 s/45 s |
-| liGhtHUB watch | 2.7 MB | 0.00 s/45 s |
+| liGhtHUB monitor | ~3.0 MB (measured, live service, evening re-run; ~2.9 MB morning) | 0.00 s/45 s |
+| liGhtHUB watch | 2.8 MB (evening re-run; 2.7 MB morning) | 0.00 s/45 s |
 | ratbagd (libratbag) | 7.8 MB | ~0 |
 | pxmouse daemon (Python) | 24.0 MB | 0.07 s/45 s |
 | Solaar GUI | 119 MB | 0.36 s at start, then ~0 |
@@ -183,8 +186,10 @@ read-back; `profile backup` first if unsure.
 
 | One-shot | Duration | Peak RSS |
 | --- | --- | --- |
-| `liGhtHUB status` | ~112 ms with the device awake (first call after sleep takes a few seconds to wake it; process start alone is 0.59 ms) | 2.7 MB |
-| `solaar show` | ~1.6 s | ~100 MB |
+| `liGhtHUB status` | ~112 ms (morning) / ~207 ms (evening re-run, same code) — device awake; first call after sleep takes a few seconds to wake it; process start alone is 0.45 ms | 2.8 MB |
+| `solaar show` | ~1.6 s (morning) / ~2.9 s (evening re-run, same session as our evening number) | ~100 MB |
+
+In both sessions `solaar show` was ~14x slower than `liGhtHUB status`.
 
 G HUB figures come from user reports (HardForum, ghub-fix, Reddit); there is no
 Linux build to measure directly. Measurement scripts and raw data are in this
@@ -223,7 +228,7 @@ neither license affects the other. The two tools serve different roles:
 | goal | device setup across many brands | monitoring + CLI automation for one verified device |
 | where you use it | browser (Chromium only) + optional Bridge | terminal, scripts, cron/SSH, KDE panel |
 | battery/DPI always visible | while the browser page is open | always (resident service ~3 MB) |
-| resident cost | nothing resident; while open = browser-tab cost | ~3 MB resident, ~0.5 MB binary |
+| resident cost | nothing resident; while open = browser-tab cost | ~3 MB resident, ~0.6 MB binary |
 | device breadth | 269 devices / 40+ brands | 1 verified model (G PRO X SUPERLIGHT) |
 | onboard-flash writes | setup changes | CRC-verified profile/DPI writes, backup/restore/copy |
 | license | AGPL-3.0 | MIT (independent implementation) |
@@ -419,12 +424,15 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
   CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
   プロファイル有効化・切替・復元、電源再投入後のDPI自動復帰
 
-### リソース比較（同一マシン実測 2026-12-05 / 0.1.3時点のコード / G HUB のみ報告値）
+### リソース比較（同一マシン実測 2026-12-05 / 0.1.6時点のコード / G HUB のみ報告値）
+
+同日の朝・夕の2回分の実測を残す。夜間は2.4GHz経路の応答が遅くなり絶対値が上がるが、
+比較倍率は変わらなかった（朝: 1,624ms/112ms ≒ 14倍、夕: 2,893ms/207ms ≒ 14倍）。
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |
-| liGhtHUB monitor | 約2.9 MB（稼働中サービス実測） | 0.00 秒/45秒 |
-| liGhtHUB watch | 2.7 MB | 0.00 秒/45秒 |
+| liGhtHUB monitor | 約3.0 MB（稼働中サービス実測・夕再測。朝は約2.9 MB） | 0.00 秒/45秒 |
+| liGhtHUB watch | 2.8 MB（夕再測。朝は2.7 MB） | 0.00 秒/45秒 |
 | ratbagd (libratbag) | 7.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 24.0 MB | 0.07 秒/45秒 |
 | Solaar GUI | 119 MB | 起動0.36秒、以後ほぼ0 |
@@ -432,8 +440,8 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 
 | ワンショット | 経過時間 | ピークRSS |
 | --- | --- | --- |
-| `liGhtHUB status` | 約112 ms（実機起こし済み。スリープからの初回は起床待ちで数秒。プロセス起動だけなら0.59 ms） | 2.7 MB |
-| `solaar show` | 約1.6 秒 | 約100 MB |
+| `liGhtHUB status` | 約112 ms（朝）/ 約207 ms（夕再測・同一コード。実機起こし済み。スリープからの初回は起床待ちで約3.4秒。プロセス起動だけなら0.45 ms） | 2.8 MB |
+| `solaar show` | 約1.6 秒（朝）/ 約2.9 秒（夕再測・liGhtHUB夕値と同セッション） | 約100 MB |
 
 - G HUB の実測値は Windows ユーザーの報告（HardForum: 6プロセス計約700MB、
   ghub-fix: エージェント約100MB起動→200〜330MB/日リーク、Reddit: RAM約4GB・ディスク4GB超）。
@@ -465,7 +473,7 @@ Flashに保存されるため、PC側に何も常駐させなくても電源投�
 | 目的 | 多ブランドの機器セットアップ | 検証済み1機種向けの監視・CLI自動化 |
 | 使う場所 | ブラウザ（Chromium限定）+ 任意でBridge | ターミナル・スクリプト・cron/SSH・KDEパネル |
 | 電池/DPIの常時表示 | ブラウザを開いている間だけ | 常に（常駐サービス 約3MB） |
-| 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約3MB・バイナリ約0.5MB |
+| 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約3MB・バイナリ約0.6MB |
 | 対応の広さ | 269機種 / 40ブランド以上 | 1機種検証済み（G PRO X SUPERLIGHT） |
 | マウス内蔵Flashへの書き込み | セットアップ変更 | CRC検証付きプロファイル/DPI書き込み・バックアップ/復元/コピー |
 | ライセンス | AGPL-3.0 | MIT（独立実装） |
