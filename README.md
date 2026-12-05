@@ -155,13 +155,15 @@ glyph shows but numbers stay empty.
 Dev checkout (what a git clone gives you):
 
 ```sh
-bash scripts/update.sh          # git pull + cargo build/test + restart the monitor
+cd ~/projects/liGhtHUB        # clone の場所（違う場所ならそこへ）
+bash scripts/update.sh        # git pull + cargo build/test + restart the monitor
 ```
 
 Binary-only install (Release tar.gz, no checkout) — update automatically,
 referencing GitHub Releases:
 
 ```sh
+cd ~/path/to/liGhtHUB-clone   # scripts/ は clone 側にあります
 bash scripts/install-self-update.sh   # one daily check; one-shot, no resident process
 ```
 
@@ -420,13 +422,15 @@ bash install-tray.sh           # applet + systemd user service を導入
 git clone 済み（このマシンなど）:
 
 ```sh
-bash scripts/update.sh          # git pull + cargo build/test + monitor再起動 の一括
+cd ~/projects/liGhtHUB        # clone の場所（違う場所ならそこへ）
+bash scripts/update.sh        # git pull + cargo build/test + monitor再起動 の一括
 ```
 
 Release の tar.gz だけで入れた環境（チェックアウトなし）は、GitHub Releases を
 参照して自動更新できます:
 
 ```sh
+cd ~/path/to/liGhtHUB-clone   # scripts/ は clone 側にあります
 bash scripts/install-self-update.sh   # 1日1回のチェック。都度起動で常駐なし
 ```
 
