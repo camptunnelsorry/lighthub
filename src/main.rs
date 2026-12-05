@@ -49,6 +49,39 @@ fn feature_name_static(fid: u16) -> Option<&'static str> {
     FEATURE_NAMES.iter().find(|(f, _)| *f == fid).map(|(_, n)| *n)
 }
 
+/// Firmware quirks (the libratbag pattern): known per-feature behaviour kept
+/// as one data table instead of scattered error branches. When a listed
+/// feature rejects a query, the note below is reported as-is — never a fake
+/// value, never a silent omission. One row per confirmed device quirk.
+/// (feature id, row label, note when the query fails)
+const QUIRKS: &[(u16, &str, &str, &str, &str)] = &[
+    (
+        0x1D4B,
+        "link",
+        "リンク",
+        "not queryable on this unit (push events only)",
+        "この機体は照会非対応（プッシュ通知経由で検知）",
+    ),
+    (
+        0x8070,
+        "led",
+        "LED",
+        "firmware-driven (no query interface)",
+        "ファームウェア駆動（照会インターフェースなし）",
+    ),
+];
+
+/// Report a failed feature query through the quirk table: prints the row when
+/// the quirk is known (true); unknown failures stay silent for the caller.
+fn quirk_row(feature: u16) -> bool {
+    if let Some(&(_, le, lj, ne, nj)) = QUIRKS.iter().find(|(f, ..)| *f == feature) {
+        println!("{}: {}", t(le, lj), t(ne, nj));
+        true
+    } else {
+        false
+    }
+}
+
 fn describe_button(b: &[u8]) -> String {
     if b.len() < 4 {
         return t("unknown", "不明").into();
@@ -196,22 +229,18 @@ fn print_status_core(d: &mut Hidpp) -> Result<(), HidError> {
     }
     // Link / LED capabilities. Many firmwares only PUSH the wireless status and
     // keep the charge LED firmware-driven: that is reported, not faked.
+    // The fallback wording comes from the QUIRKS table, not from here.
     match d.link_status() {
         Ok(s) => println!("{}: {s}", t("link", "リンク")),
-        Err(_) => println!(
-            "{}: {} ({})",
-            t("link", "リンク"),
-            t("not queryable on this unit", "この機体は照会非対応"),
-            t("push events only", "プッシュ通知経由で検知")
-        ),
+        Err(_) => {
+            quirk_row(0x1D4B);
+        }
     }
     match d.led_info() {
         Ok((zones, caps)) => println!("{}: {zones} zones, caps 0x{caps:04X}", t("led", "LED")),
-        Err(_) => println!(
-            "{}: {}",
-            t("led", "LED"),
-            t("firmware-driven (no query interface)", "ファームウェア駆動（照会インターフェースなし）")
-        ),
+        Err(_) => {
+            quirk_row(0x8070);
+        }
     }
     Ok(())
 }
@@ -1196,6 +1225,91 @@ fn write_hist(path: &std::path::Path, hist: &[(u64, u8)]) {
     let _ = std::fs::write(path, s.join(" "));
 }
 
+/// Low-battery notice (the Solaar feature): the applet already shows the
+/// level, this covers the hours nobody is looking at the panel. One desktop
+/// notification when the charge crosses 20%, another at 10%.
+const BATTERY_WARN: [u8; 2] = [20, 10];
+
+/// Pure decision for the low-battery notice: given a reading and the threshold
+/// already notified, return (notice to fire now, new state). Unit-tested below
+/// because a real discharge to 10% cannot be produced on demand.
+fn battery_crossing(
+    pct: u8,
+    charging: bool,
+    notified: Option<u8>,
+) -> (Option<(u8, bool)>, Option<u8>) {
+    if pct == 0 || charging {
+        // pct==0 is "unknown", not data; charging raises the level by design
+        return (None, notified);
+    }
+    if pct <= BATTERY_WARN[1] && notified != Some(BATTERY_WARN[1]) {
+        (Some((BATTERY_WARN[1], true)), Some(BATTERY_WARN[1]))
+    } else if pct <= BATTERY_WARN[0] && notified.is_none() {
+        (Some((BATTERY_WARN[0], false)), Some(BATTERY_WARN[0]))
+    } else if pct >= BATTERY_WARN[0] + 5 {
+        (None, None) // recovered: re-arm the pair for the next discharge
+    } else {
+        (None, notified)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn notices_fire_once_per_crossing() {
+        assert_eq!(battery_crossing(21, false, None).0, None);
+        assert_eq!(battery_crossing(20, false, None).0, Some((20, false))); // warn
+        assert_eq!(battery_crossing(15, false, Some(20)).0, None); // no repeat
+        assert_eq!(battery_crossing(10, false, Some(20)).0, Some((10, true))); // critical
+        assert_eq!(battery_crossing(9, false, Some(10)).0, None);
+        assert_eq!(battery_crossing(8, true, None).0, None); // charging: suppressed
+        assert_eq!(battery_crossing(0, false, None).0, None); // unknown: not data
+        assert_eq!(battery_crossing(30, false, Some(10)).1, None); // re-arm
+        assert_eq!(battery_crossing(20, false, None).0, Some((20, false))); // fires again
+    }
+
+    #[test]
+    fn quirk_table_covers_the_confirmed_quirks() {
+        // the rows print through one println; the data must exist for both
+        // confirmed unit quirks, with non-empty text in both languages
+        for fid in [0x1D4Bu16, 0x8070] {
+            let q = QUIRKS.iter().find(|(f, ..)| *f == fid).expect("quirk row");
+            assert!(q.1.len() > 0 && q.2.len() > 0 && q.3.len() > 0 && q.4.len() > 0);
+        }
+    }
+}
+
+/// Desktop notification via notify-send (freedesktop Notifications). A spawned
+/// one-shot tool keeps the zero-dependency and single-resident design intact;
+/// a missing tool is reported once to stderr (the journal), monitoring goes on.
+fn notify_desktop(summary: &str, body: &str, critical: bool) -> bool {
+    let urgency = if critical { "critical" } else { "normal" };
+    std::process::Command::new("notify-send")
+        .args(["-a", "liGhtHUB", "-u", urgency, summary, body])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+fn cmd_notify_test() -> Result<(), HidError> {
+    if notify_desktop(
+        t("notification test", "通知テスト"),
+        t("the desktop-notification path works", "デスクトップ通知の経路は動作しています"),
+        false,
+    ) {
+        println!("{}", t("notification sent", "通知を送信しました"));
+    } else {
+        eprintln!(
+            "{}",
+            t("not sent: is notify-send installed?", "送信されません: notify-send はインストールされていますか?")
+        );
+    }
+    Ok(())
+}
+
 fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
     let interval = args
         .first()
@@ -1210,6 +1324,10 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
     let tmp = path.with_extension("json.tmp");
     let hpath = hist_file(&path);
     let mut hist = read_hist(&hpath);
+    // Low-battery notice state: the threshold already notified (edge-triggered,
+    // one notice per crossing), and whether the missing-tool warning was shown.
+    let mut battery_notice: Option<u8> = None;
+    let mut notify_warned = false;
     // One persistent device connection: enables push notifications
     // (config change / wake / battery state) instead of polling-only.
     let mut dev: Option<(Hidpp, String)> = None;
@@ -1247,6 +1365,36 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                     write_hist(&hpath, &hist);
                 }
                 let hist_json: Vec<String> = hist.iter().map(|(t, p)| format!("[{t},{p}]")).collect();
+                let (crossed, new_state) = battery_crossing(pct, charging, battery_notice);
+                battery_notice = new_state;
+                if let Some((_, critical)) = crossed {
+                    let (sum, body) = if critical {
+                        (
+                            t("battery critically low", "バッテリー残量が危険な水準です"),
+                            fmt(
+                                "current level: {pct}% — charge now",
+                                "現在 {pct}% です。今すぐ充電をおすすめします。",
+                                &[("{pct}", pct.to_string())],
+                            ),
+                        )
+                    } else {
+                        (
+                            t("battery low", "バッテリー残量が少なくなっています"),
+                            fmt(
+                                "current level: {pct}% — please charge soon",
+                                "現在 {pct}% です。そろそろ充電してください。",
+                                &[("{pct}", pct.to_string())],
+                            ),
+                        )
+                    };
+                    if !notify_desktop(sum, &body, critical) && !notify_warned {
+                        notify_warned = true;
+                        eprintln!(
+                            "{}",
+                            t("low-battery notice skipped: notify-send unavailable", "低バッテリー通知をスキップ: notify-send が利用できません")
+                        );
+                    }
+                }
                 format!(
                     "{{\"ok\":true,\"device\":\"{}\",\"battery\":{},\"charging\":{},\"state\":\"{st}\",\"dpi\":{},\"t\":{},\"hist\":[{}]}}",
                     name.replace('\\', "\\\\").replace('"', "\\\""),
@@ -1319,10 +1467,11 @@ fn usage() {
              使い方:\n\
              \x20 liGhtHUB status                    接続状況・バッテリー・DPI・ポーリング\n\
              \x20 liGhtHUB watch [秒]                状態を連続監視（デーモン用途）\n\
-             \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（Widget用。電池履歴も保存）\n\
+             \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（Widget用。電池履歴も保存。20%/10%で低バッテリー通知）\n\
              \x20 liGhtHUB ratemeter [秒]           実際に届いているレポートレートを実測\n\
              \x20 liGhtHUB listen [秒]              デバイスからの通知（設定変更/リンク）を表示\n\
              \x20 liGhtHUB buttons [秒]             ボタンスパイ（0x8110）で押下/離ンを表示\n\
+             \x20 liGhtHUB notify-test              デスクトップ通知の経路を確認（低バッテリー通知の動作確認）\n\
              \x20 liGhtHUB dpi [get|list|set <値>]\n\
              \x20 liGhtHUB rate [get|list|set <Hz>]\n\
              \x20 liGhtHUB profile list|show|show-all\n\
@@ -1344,10 +1493,11 @@ fn usage() {
              Usage:\n\
              \x20 liGhtHUB status                    connection, battery, DPI, polling rate\n\
              \x20 liGhtHUB watch [secs]              continuous status monitor (daemon-like)\n\
-             \x20 liGhtHUB monitor [secs]            write status JSON (for widgets; keeps battery history)\n\
+             \x20 liGhtHUB monitor [secs]            write status JSON (for widgets; keeps battery history, notices at 20%/10%)\n\
              \x20 liGhtHUB ratemeter [secs]          measure the report rate actually seen on the wire\n\
              \x20 liGhtHUB listen [secs]             print device push events (config change / link)\n\
              \x20 liGhtHUB buttons [secs]            button spy (0x8110): press/release events\n\
+             \x20 liGhtHUB notify-test               check the desktop-notification path (for the low-battery notice)\n\
              \x20 liGhtHUB dpi [get|list|set <value>]\n\
              \x20 liGhtHUB rate [get|list|set <Hz>]\n\
              \x20 liGhtHUB profile list|show|show-all\n\
@@ -1408,6 +1558,7 @@ fn main() {
         "ratemeter" => open_device().and_then(|d| cmd_ratemeter(&args[1..], d)),
         "listen" => open_device().and_then(|d| cmd_listen(&args[1..], d)),
         "buttons" => open_device().and_then(|d| cmd_buttons(&args[1..], d)),
+        "notify-test" => cmd_notify_test(),
         "raw" => {
             // debug: raw hex dump of a feature function response
             let fid = args.get(1).and_then(|s| u16::from_str_radix(s.trim_start_matches("0x"), 16).ok());

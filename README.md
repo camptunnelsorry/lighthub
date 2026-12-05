@@ -86,9 +86,11 @@ Other HID++ 2.0 gaming mice are likely to work but are **untested**.
 | Continuous monitor | `liGhtHUB watch 5` | Lightweight resident monitor |
 | Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet; keeps battery history and reacts to device pushes |
 | Battery history graph | (part of `monitor`) | Change-only samples, ~12 h at 60 s; drawn in the applet tooltip |
+| Low-battery desktop notice | (part of `monitor`) | Once at 20%, once critical at 10%; edge-triggered, charged-suppressed, re-arms at 25%. Sent via `notify-send` — no extra resident process |
 | Measure report rate | `liGhtHUB ratemeter 5` | Counts the reports actually on the wire; shows the device setting too |
 | Device push events | `liGhtHUB listen 30` | configChange / link / sleep notifications |
 | Button spy events | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110 (count read verified; pushes device-dependent) |
+| Notification path check | `liGhtHUB notify-test` | sends one test desktop notification (verifies the low-battery notice path on your desktop) |
 | Copy onboard profile | `liGhtHUB profile copy 1 2` | Verified write (exercised on real hardware) |
 | Raw HID++ request | `liGhtHUB raw 2201 2` | Debug; `--idx N` selects the device |
 | HID++ feature table | `liGhtHUB probe` | |
@@ -284,9 +286,11 @@ exists because they did the hard groundwork first. Official product pages:
 | 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
 | ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。電池履歴も保存し、デバイス通知では即座に再取得。パネルウィジェット用 |
 | 電池履歴グラフ | （`monitor` に内蔵） | 変化点のみ最大720点（約12時間）。アプリットのツールチップに表示 |
+| 低バッテリーのデスクトップ通知 | （`monitor` に内蔵） | 20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を跨いだ縁のみで発火、充電中は抑止、25%以上に復帰で再構え。送信は `notify-send`（追加常駐なし） |
 | レート実測 | `liGhtHUB ratemeter 5` | 実際に届いているレポートを計数。デバイスの設定値も併記 |
 | デバイス通知の表示 | `liGhtHUB listen 30` | 設定変更・リンク・スリープなどのプッシュ |
 | ボタンスパイ | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110（ボタン数読取は実機確認済み。通知配信は機体依存） |
+| 通知経路の確認 | `liGhtHUB notify-test` | テスト通知を1件送信（低バッテリー通知のデスクトップ経路を確認） |
 | プロファイルコピー | `liGhtHUB profile copy 1 2` | 読み戻し検証付き（実機でコピー→復元を確認） |
 | RAW HID++ リクエスト | `liGhtHUB raw 2201 2` | デバッグ用。`--idx N`で対象機指定 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
@@ -305,7 +309,7 @@ DPI: 現在 1800 (プロファイル既定 800)
 ポーリング: 1000 Hz (設定可能な値: 1000, 500, 250, 125)
 オンボードプロファイル: format 4, 数 5, ボタン数 5, sector 255B
 アクティブ: sector 1
-リンク: この機体は照会非対応 (プッシュ通知経由で検知)
+リンク: この機体は照会非対応（プッシュ通知経由で検知）
 LED: ファームウェア駆動（照会インターフェースなし）
 ```
 
