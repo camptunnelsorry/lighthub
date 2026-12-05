@@ -151,6 +151,28 @@ Note: Plasma 6 blocks `file://` XHR by default; the script installs a
 `QML_XHR_ALLOW_FILE_READ=1` systemd drop-in for plasmashell, otherwise the
 glyph shows but numbers stay empty.
 
+### Uninstall (if you do not like it)
+
+```sh
+cd ~/projects/liGhtHUB            # your clone
+bash uninstall.sh                 # removes the monitor service, applet, drop-in, status files
+systemctl --user restart plasma-plasmashell.service   # drops the panel placeholder too
+```
+
+The script is safe to re-run. Things you opted into separately are kept —
+remove them yourself if needed:
+
+```sh
+sudo rm /etc/udev/rules.d/99-liGhtHUB.rules
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+bash scripts/uninstall-self-update.sh    # if you enabled the self-update timer
+rm ~/.local/bin/liGhtHUB ~/.local/bin/liGhtHUB.old   # Release-binary installs only
+# source builds: deleting the clone folder is enough
+```
+
+Or just right-click the widget on the panel -> Remove from Panel, to drop
+only the widget.
+
 ### Updating
 
 Dev checkout (what a git clone gives you):
@@ -419,6 +441,27 @@ bash install-tray.sh           # applet + systemd user service を導入
 3. パネル右上などに電池アイコンが表示されます（左右端は % が切かれるため少し内側に）
 
 ログオフしてもパネル設定に残るので、次回以降は自動で表示されます。
+
+### 削除（気に入らなかった場合）
+
+```sh
+cd ~/projects/liGhtHUB        # clone の場所
+bash uninstall.sh             # monitorサービス・applet・drop-in・状態ファイルを一括削除
+systemctl --user restart plasma-plasmashell.service   # パネルのプレースホルダーも消える
+```
+
+スクリプトは何回実行しても安全です。別途オプトインしたものは消しません。
+必要なら自分で削除してください:
+
+```sh
+sudo rm /etc/udev/rules.d/99-liGhtHUB.rules
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+bash scripts/uninstall-self-update.sh    # 自動更新のtimerを入れた場合
+rm ~/.local/bin/liGhtHUB ~/.local/bin/liGhtHUB.old   # Releaseバイナリ導入の場合
+# ソースビルドは clone フォルダを消すだけで十分
+```
+
+ウィジェットだけ消したい場合は、パネルで右クリック → パネルから削除。
 
 ### 更新手順
 

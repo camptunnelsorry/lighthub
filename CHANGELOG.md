@@ -10,6 +10,21 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.9 — 2026-12-05
+
+追加 / Added
+- `uninstall.sh`（気に入らなかった場合の一括削除: monitorサービス・applet・
+  plasmashell drop-in・状態ファイル。再実行安全。udev rule・self-update timer・
+  バイナリは別オプトインなので案内して残す）とREADME「Uninstall / 削除」節（日英）
+- `uninstall.sh` (one-shot removal of everything install-tray.sh installed:
+  monitor service, applet, plasmashell drop-in, status files; re-runnable.
+  Opt-in extras — udev rule, self-update timer, binary — are reported, not
+  removed) plus README "Uninstall" sections in both languages
+
+数値 / Numbers
+- バイナリ不変 593,960 bytes（script・docsのみ）
+- binary unchanged 593,960 bytes (script + docs only)
+
 ## 0.1.8 — 2026-12-05
 
 追加 / Added
