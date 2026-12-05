@@ -1,0 +1,156 @@
+# liGhtHUB
+
+依存ゼロ（stdのみ）のRustで書いた、Linux用 Logitech G HUB 代替CLI。
+DPI・ポーリングレート・バッテリー・オンボードプロファイルを扱えます。
+単一バイナリ約0.6MB、常駐モニタは3MB未満、KDEパネルウィジェットは任意導入。
+
+**[English](README.md)** · [日本語](README.ja.md) ·
+[Releases](https://github.com/camptunnelsorry/lighthub/releases) ·
+[変更履歴](CHANGELOG.md)
+
+![build](https://github.com/camptunnelsorry/lighthub/actions/workflows/release.yml/badge.svg)
+![license](https://img.shields.io/badge/license-MIT-blue)
+![platform](https://img.shields.io/badge/platform-Linux-lightgrey)
+
+> **非公式**: Logitech公式ソフトウェア（国内ブランドはLogicool）のバイナリ・
+> アセット・文書は一切含まない、公開されているプロトコル情報に基づく独立実装です。
+
+---
+
+## 30秒で試す
+
+```sh
+git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
+cargo build --release
+sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+./target/release/liGhtHUB status
+```
+
+`status` 1回でバッテリー・DPI・ポーリング・オンボードプロファイルを一括表示。
+出力言語は `LANG` に追従します（実行ごとに切り替えるには `--lang en|ja`）。
+
+<details>
+<summary>出力例（LANG=ja）</summary>
+
+```text
+$ ./target/release/liGhtHUB status
+# ノード /dev/hidraw2 (product 0xC547) device-index 1
+デバイス名: PRO X Wireless
+ブートローダ: BL1 25.01 (build 0018)
+コンポーネント:  00.00 (build 00B6)
+ファームウェア: MPM 25.01 (build 0018)
+バッテリー: 89% (状態: discharging)
+DPI: 現在 1800 (プロファイル既定 800)
+ポーリング: 1000 Hz (設定可能な値: 1000, 500, 250, 125)
+オンボードプロファイル: format 4, 数 5, ボタン数 5, sector 255B
+アクティブ: sector 1
+リンク: この機体は照会非対応（プッシュ通知経由で検知）
+LED: ファームウェア駆動（照会インターフェースなし）
+```
+
+</details>
+
+任意でKDEパネルに電池%と現在DPIを表示（常駐ヘルパー3MB未満）。本マシン実機スクリーンショット:
+
+![KDEパネルに電池95%とDPI1800を表示](assets/panel_context.png)
+
+拡大: ![ウィジェット](assets/widget.png)
+
+## 資料
+
+| ページ | 内容 |
+| --- | --- |
+| [docs/install-linux.ja.md](docs/install-linux.ja.md) | ビルド、udevルール、更新、削除、トラブル対処 |
+| [docs/cli.ja.md](docs/cli.ja.md) | コマンド全一覧、出力言語、設定の永続化 |
+| [docs/panel.ja.md](docs/panel.ja.md) | KDEパネルappletと常駐monitorの構成 |
+| [docs/benchmarks.ja.md](docs/benchmarks.ja.md) | Solaar / ratbagd / pxmouse / G HUB との実測比較 |
+
+**Windows版は計画中**です（HID++層はOS非依存で、デバイスの発見とI/Oの差し替えが
+作業になります）。実装までの本リポジトリはLinux専用です。
+
+## 特徴
+
+- 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）。
+  他のHID++ 2.0ゲーミングマウスで動く可能性は高いですが**未検証**
+- DPI・ポーリング・オンボードプロファイル。マウスFlashへの書き込みは
+  CRC検証と読み戻し付きで、電源投入時にマウス側が復元するため
+  **PC側に何も常駐させなくても**設定が残ります
+- `monitor 60`: 常駐ステータス書き出し（実測 約3MB RSS、CPUほぼ0）。
+  電池履歴の記録と低バッテリー通知（20%/10%、縁トリガー1回ずつ）付き
+- KDE Plasma 6 applet（そのJSONを読むだけ）。ツールチップはシステム言語に追従
+- `status` の応答は 約0.1〜0.2秒。同一マシン実測で `solaar show` の約14倍速
+  （[数値と比較手法](docs/benchmarks.ja.md)）
+
+## 制限・注意
+
+- Linux専用（Windows移植はI/O層の書き直しが必要。プロトコルスタックはそのまま使えます）
+- マクロの詳細編集、lighting制御（本機の 0x8070 は全照会が error 0x05）、
+  ホスト側ボタン再定義（この機種は 0x1B04 非搭載）は対象外
+- リフトオフ距離・軸別DPIはこの機種に機能なし／書き込み拒否
+- 実機検証は1機種のみ。他機種での動作報告やIssueを歓迎します
+
+<details>
+<summary>OpenMouse との役割の違い（競合ではなく補完）</summary>
+
+[OpenMouse](https://openmouse.app)（AGPL-3.0）はブラウザ（Chromium系/WebHID）で
+動かす対応範囲の広いセットアップツールです（公開カタログで787機種中269機種、
+40ブランド以上）。liGhtHUB は OpenMouse のコードを一切流用していない独立実装で、
+依存でもコピーでもなく、ライセンスも互いに影響しません。
+
+| | OpenMouse | liGhtHUB |
+| --- | --- | --- |
+| 目的 | 多ブランドの機器セットアップ | 検証済み1機種向けの監視・CLI自動化 |
+| 使う場所 | ブラウザ（Chromium限定）+ 任意でBridge | ターミナル・スクリプト・cron/SSH・KDEパネル |
+| 電池/DPIの常時表示 | ブラウザを開いている間だけ | 常に（常駐サービス 約3MB） |
+| 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約3MB・バイナリ約0.6MB |
+| 対応の広さ | 269機種 / 40ブランド以上 | 1機種検証済み（G PRO X SUPERLIGHT） |
+| マウス内蔵Flashへの書き込み | セットアップ変更 | CRC検証付きプロファイル/DPI書き込み・バックアップ/復元/コピー |
+| ライセンス | AGPL-3.0 | MIT（独立実装） |
+
+実用的な組み合わせは、幅広い機器のセットアップは OpenMouse（や Solaar）に任せ、
+常に可视化する電池・DPI表示と自分の一機体のスクリプト制御は liGhtHUB、です。
+
+</details>
+
+<details>
+<summary>参考にしたプロジェクト（コードの流用なし。依存クレートは空です）</summary>
+
+プロトコル・機種の情報源:
+
+- OpenLogi（HID++ feature・機種ID表） — <https://openlogi.org/hidpp>
+- Linux hidraw カーネルドキュメント — <https://docs.kernel.org/hid/hidraw.html>
+- usb.ids（ベンダー/製品ID） — <http://www.linux-usb.org/usb.ids>
+
+設計の参考・比較対象としたLinuxでの実装（コードは流用していません）:
+
+- Solaar (GPL-2.0) — <https://github.com/pwr-Solaar/Solaar>
+- libratbag / ratbagd (MIT) — <https://github.com/libratbag/libratbag>
+- Piper (GPL-2.0) — <https://github.com/libratbag/piper>
+- logiops (GPL-3.0) — <https://github.com/PixlOne/logiops>
+- pxmouse (MIT) — <https://github.com/Gianlz/pxmouse>
+- OpenMouse (AGPL-3.0; ブラウザ型セットアップツール。比較対象として参照。
+  コードの共有なし) — <https://openmouse.app> /
+  <https://github.com/OpenMouse-Project/openmouse>
+- device-hub (WindowsのGPUIアプリ。ライセンスはリポジトリ参照) — <https://github.com/pity-zxcv/device-hub>
+
+それぞれのメンテナーに感謝します。先人たちが基盤を作ってくれたからこそ、
+LinuxでLogitechデバイスが使えます。公式製品ページ:
+<https://www.logitech.com> / <https://www.logicool.co.jp/>
+
+</details>
+
+## 免責
+
+本プロジェクトは非公式のコミュニティプロジェクトで、Logitech とは一切関係が
+ありません。Logitech・Logicool・G HUB・G PRO X SUPERLIGHT などの名称は各社の
+商標です。ツールが表示する「PRO X Wireless」等はデバイス自体が返す識別名です。
+マウス内蔵Flashへの書き込み（プロファイル・DPI・ボタン割当）はデバイス側に
+状態を変えます。すべての書き込みはCRC検証と読み戻し付きですが、機器の挙動も
+このツールも完璧ではありません。本ソフトウェアは保証なし（AS-IS）で提供され、
+利用は自己責任です。
+
+## ライセンス
+
+MIT（[LICENSE](LICENSE)）。Logitechのバイナリ・アセット・文書の文言は一切
+使っておらず、公開仕様からの独立実装です。

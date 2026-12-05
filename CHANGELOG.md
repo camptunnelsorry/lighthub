@@ -10,6 +10,19 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## Docs-only — 2026-12-06 (版本号なし: 資料のみの変更)
+
+README をランドページ化（参考: readme-checklist, GitHub Docs「セクションを折りたたむ」,
+Documentation 101 の分割指針）。613行の日英1ファイル →
+- README.md / README.ja.md（各 ~160行、うち折りたたみ済み。言語リンクで分岐）
+- docs/install-linux.md / .ja.md（ビルド・udev・更新・削除・トラブル）
+- docs/cli.md / cli.ja.md（コマンド全表・出力言語・ボタンシンボル・永続化・機体固有挙動）
+- docs/panel.md / panel.ja.md（applet+monitor構成）
+- docs/benchmarks.md / benchmarks.ja.md（実測比較・再現手順）
+内容は削除せず移動。折衷: OS別分割は「運用資料(install)のみOS単位」。CLI表と実測は
+OS非依存なので1組に統一し、Windows実装時に docs/install-windows.md を追加する枠を用意。
+実在しないコマンド表記1件を修正（`profile buttons` → `profile show` が現在の割当を表示）。
+
 ## 0.1.9 — 2026-12-05
 
 追加 / Added

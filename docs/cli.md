@@ -1,0 +1,78 @@
+# CLI reference
+
+Back to [README](../README.md) · Japanese: [cli.ja.md](cli.ja.md) ·
+Install/updates: [install-linux.md](install-linux.md)
+
+Verified device: **Logitech G PRO X SUPERLIGHT** (the global product name).
+In Japan the same mouse is sold by **Logicool** (Logitech's Japanese brand)
+as "PRO X SUPERLIGHT ワイヤレス ゲーミングマウス", model G-PPD-003WL.
+The mouse self-reports the internal codename "PRO X Wireless" via the HID++
+`deviceName` feature (usb.ids lists the mouse itself, `046d:c094`, under that
+same name); its LIGHTSPEED receiver enumerates as `046d:c547`. Other HID++ 2.0
+gaming mice are likely to work but are **untested**.
+
+Verified on real hardware: status, battery, DPI read; all 5 onboard profiles
+match CRC-16/CCITT-FALSE; DPI-stage write → read-back match; profile
+enable/switch/restore; DPI auto-restore after power cycle. Test environment:
+CachyOS, kernel 7.3, Wayland.
+
+## Commands
+
+| Feature | Command | Notes |
+| --- | --- | --- |
+| Status (device/FW/battery/DPI/rate) | `liGhtHUB status` | |
+| DPI (temporary) | `liGhtHUB dpi set 1600` | Volatile; resets to the onboard profile value after sleep |
+| List settable DPI values | `liGhtHUB dpi list` | |
+| Polling rate get/set | `liGhtHUB rate get` / `set 1000` | Volatile |
+| List/show onboard profiles | `liGhtHUB profile show / show-all` | Reads what G HUB wrote, as-is |
+| Persist DPI stages | `liGhtHUB profile set-dpi active 400,800,1600` | Written to mouse flash, read-back verified + CRC |
+| Default DPI stage | `liGhtHUB profile set-default active 1` | |
+| Current DPI stage | `liGhtHUB profile dpi-index` | |
+| Button remap | `liGhtHUB profile set-button active 3 none` | e.g. disable back button |
+| Switch/enable profiles | `liGhtHUB profile select 2` / `enable` / `disable` | |
+| Backup / restore a profile | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
+| Copy onboard profile | `liGhtHUB profile copy 1 2` | Read-back verified (exercised on real hardware) |
+| Continuous monitor | `liGhtHUB watch 5` | Lightweight resident monitor |
+| Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet; keeps battery history and reacts to device pushes (manual runs default to 5 s) |
+| Battery history graph | (part of `monitor`) | Change-only samples, ~12 h at 60 s; drawn in the applet tooltip |
+| Low-battery desktop notice | (part of `monitor`) | Once at 20%, once critical at 10%; edge-triggered, charged-suppressed, re-arms at 25%. Sent via `notify-send` — no extra resident process |
+| Measure report rate | `liGhtHUB ratemeter 5` | Counts the reports actually on the wire; shows the device setting too |
+| Device push events | `liGhtHUB listen 30` | configChange / link / sleep notifications |
+| Button spy events | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110 (count read verified; pushes device-dependent) |
+| Notification path check | `liGhtHUB notify-test` | sends one test desktop notification |
+| Raw HID++ request | `liGhtHUB raw 2201 2` | Debug; `--idx N` selects the device |
+| HID++ feature table | `liGhtHUB probe` | |
+| Version | `liGhtHUB --version` / `-V` | |
+
+## Output language
+
+Output follows `LANG`/`LC_ALL` (ja → Japanese, anything else → English);
+`--lang en|ja` overrides per run. The two languages never mix inside one run.
+The panel applet tooltips follow the system locale the same way.
+
+`--peak-rss` prints the process peak RSS at exit (for benchmarking).
+
+## Button symbols
+
+`profile set-button` rewrites what is inside the onboard profile. Symbols such
+as `back`, `copy`, `volume_up`, `left_click`, `key:<hex>`, `none` are
+accepted; `profile show` prints the current assignments. Mouse actions,
+media, volume and scrolling are self-contained on the mouse; key codes work
+only while connected to a PC that receives the key.
+
+## Persistence note
+
+`dpi set` / `rate set` are volatile (device-side until sleep). To persist DPI
+surviving reboots and power cycles, write the **onboard profile** instead
+(`profile set-dpi` + `profile set-default`) — the mouse reloads it on power-up,
+so no software needs to run on the PC at all. Writes are always verified by
+read-back; `profile backup` first if unsure.
+
+## Device quirks (why some lines read "not queryable")
+
+- link (0x1D4B): not queryable on this unit — link/sleep arrive as push
+  events (`listen`)
+- LED (0x8070): firmware-driven; every query answers HID++ error 0x05
+- host-side button remap (0x1B04): not present on this device
+- lift-off distance, per-axis DPI: not present / writes rejected
+  (evidence in CHANGELOG.md)

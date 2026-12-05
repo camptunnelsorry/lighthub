@@ -1,0 +1,78 @@
+# コマンドリファレンス
+
+[README](../README.ja.md) へ戻る · English: [cli.md](cli.md) ·
+インストール・更新: [install-linux.ja.md](install-linux.ja.md)
+
+検証機: **Logitech G PRO X SUPERLIGHT**（海外での製品名）。国内では
+**Logicool（ロジクール）**が「PRO X SUPERLIGHT ワイヤレス ゲーミングマウス」
+として販売（型番 G-PPD-003WL）。マウス自身が HID++ の `deviceName` で
+報告する「PRO X Wireless」は内部コードネームです（USB ID台帳でもマウス
+本体 `046d:c094` の名称はこの名。LIGHTSPEED レシーバーは `046d:c547`）。
+他の HID++ 2.0 ゲーミングマウスで動く可能性は高いですが**未検証**です。
+
+実機で確認済み: ステータス、バッテリー、DPI読取、プロファイル5件すべての
+CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
+プロファイル有効化・切替・復元、電源再投入後のDPI自動復帰。
+検証環境: CachyOS, kernel 7.3, Wayland。
+
+## コマンド一覧
+
+| 機能 | コマンド | 備考 |
+| --- | --- | --- |
+| 状態表示（デバイス/FW/バッテリー/DPI/ポーリング） | `liGhtHUB status` | |
+| DPI の一時変更 | `liGhtHUB dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る |
+| 設定可能なDPI一覧 | `liGhtHUB dpi list` | |
+| ポーリングレート表示・一時変更 | `liGhtHUB rate get/set 1000` | 揮発性 |
+| オンボードプロファイル一覧・中身の表示 | `liGhtHUB profile show / show-all` | G HUBで設定した内容がそのまま読める |
+| DPIステージの永続保存 | `liGhtHUB profile set-dpi active 400,800,1600` | 書き込み後に読み戻し検証+CRC |
+| 既定DPIステージ | `liGhtHUB profile set-default active 1` | |
+| 現在のDPIステージ表示 | `liGhtHUB profile dpi-index` | |
+| ボタン割当 | `liGhtHUB profile set-button active 3 none` | 例: バックボタン無効化 |
+| プロファイル切替/有効化 | `liGhtHUB profile select 2` / `enable` / `disable` | |
+| プロファイルのバックアップ/復元 | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
+| プロファイルコピー | `liGhtHUB profile copy 1 2` | 読み戻し検証付き（実機でコピー→復元を確認） |
+| 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
+| ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。電池履歴も保存し、デバイス通知では即座に再取得。パネルウィジェット用 |
+| 電池履歴グラフ | （`monitor` に内蔵） | 変化点のみ最大720点（約12時間）。アプリットのツールチップに表示 |
+| 低バッテリーのデスクトップ通知 | （`monitor` に内蔵） | 20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を跨いだ縁のみで発火、充電中は抑止、25%以上に復帰で再構え。送信は `notify-send`（追加常駐なし） |
+| レート実測 | `liGhtHUB ratemeter 5` | 実際に届いているレポートを計数。デバイスの設定値も併記 |
+| デバイス通知の表示 | `liGhtHUB listen 30` | 設定変更・リンク・スリープなどのプッシュ |
+| ボタンスパイ | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110（ボタン数読取は実機確認済み。通知配信は機体依存） |
+| 通知経路の確認 | `liGhtHUB notify-test` | テスト通知を1件送信（低バッテリー通知のデスクトップ経路を確認） |
+| RAW HID++ リクエスト | `liGhtHUB raw 2201 2` | デバッグ用。`--idx N`で対象機指定 |
+| HID++ 機能テーブル | `liGhtHUB probe` | |
+| バージョン表示 | `liGhtHUB --version` / `-V` | |
+
+## 出力言語
+
+出力は LANG/LC_ALL に追従します（ja なら日本語、それ以外は英語）。
+実行ごとに切り替えるには `--lang en|ja` を指定します。日本語/英語が一度の
+出力の中で混ざることはありません。パネルappletのツールチップも同じ仕組みで
+切り替わります。
+
+`--peak-rss` を付けると終了時に自プロセスのピークRSSを表示します（比較用）。
+
+## ボタン割当のシンボル
+
+`profile set-button` はオンボードプロファイル内の記述を書き換えます。
+`back`, `copy`, `volume_up`, `left_click`, `key:<16進>`, `none` などの
+シンボルで指定でき、現在の割当は `profile show` で表示されます。
+マウス操作・メディア・音量・スクロールはオンボードで完結しますが、
+キーコード系はPC接続中にそのPCがキーを受け取る前提の割当です。
+
+## 設定の永続化
+
+`dpi set` / `rate set` は揮発的です（再起動・スリープ復帰で消える）。
+PCを再起動しても維持したい設定（DPIなど）は、**オンボードプロファイル側**
+（`profile set-dpi` + `profile set-default`）に書き込みます。マウス自身の
+Flashに保存されるため、PC側に何も常駐させなくても電源投入時に復帰します。
+書き込みは必ず読み戻し+CRC検証を行いますが、不安な場合は先に
+`profile backup` をおすすめします。
+
+## 機体固有の挙動（「照会非対応」と出る行の理由）
+
+- リンク (0x1D4B): この機体は照会非対応。リンク・スリープはプッシュ通知で
+  届く（`listen` で確認）
+- LED (0x8070): ファームウェア駆動。すべての照会が error 0x05 を返す
+- ホスト側ボタン再定義 (0x1B04): この機種は非搭載
+- リフトオフ距離・軸別DPI: 機能なし／書き込み拒否（根拠は CHANGELOG.md）
