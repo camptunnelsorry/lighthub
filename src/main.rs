@@ -1387,6 +1387,12 @@ fn main() {
     }
     lang::init(lang_arg.as_deref());
     let cmd = args.first().map(|s| s.as_str()).unwrap_or("");
+    if cmd == "--version" || cmd == "-V" {
+        // the tag and the binary's self-reported version must agree
+        // (this was the whole point of the 0.1.x renumbering)
+        println!("liGhtHUB {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     if cmd.is_empty() {
         usage();
         return;

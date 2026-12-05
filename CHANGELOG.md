@@ -10,6 +10,21 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.4 — 2026-12-05
+
+- パッケージ修正: AUR PKGBUILD の pkgver が 0.2.0 のままだった(参照先 v0.2.0 タグは
+  削除済みのため取得が壊れていた)。0.1.4 に更新。
+- アプレット metadata.json の Version が "1.0" だったのをリリース版本号(0.1.4)に統一
+  (デプロイ済みコピーの版確認を可能にするため)。
+- `--version` / `-V` を追加(Cargo.toml の版本号をそのまま表示。タグとバイナリの
+  自己申告を一致させる運用のため)。
+- プロトコル処理(src/hidpp.rs)は 0.1.3 と同一。
+- Packaging + version UX only: PKGBUILD pkgver was stale at 0.2.0 (its source tag no
+  longer exists), applet metadata Version was "1.0" — both aligned to 0.1.4. Added
+  `--version`/`-V`. Protocol handling unchanged.
+
+---
+
 ## 0.1.3 — 2026-12-05（旧タグ名 v1.1.0。方針変更で 0.1.3 に改番）
 
 monitor（常駐）側の強化版です。依存クレートは引き続きゼロ。
