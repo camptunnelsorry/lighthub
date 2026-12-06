@@ -14,7 +14,7 @@ Prebuilt binaries: see GitHub Releases (`liGhtHUB-<ver>-linux-x86_64.tar.gz`,
 built against glibc 2.35 → runs on glibc ≥ 2.35). Arch-based distros:
 `packaging/aur/PKGBUILD` builds from source with zero runtime deps.
 
-A Windows build is planned; until then there is no Windows binary.
+Windows builds ship since 0.1.10 — see [install-windows.md](install-windows.md).
 
 ## Device access (udev, one rule)
 

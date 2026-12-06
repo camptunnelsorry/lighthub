@@ -1,9 +1,9 @@
 # liGhtHUB
 
-Lightweight alternative to Logitech G HUB **for Linux** — DPI, polling rate,
-battery and onboard profiles. Written in Rust with **zero dependencies**
-(std only): one ~0.6 MB binary, a resident monitor under 3 MB, and an optional
-KDE panel widget.
+Lightweight alternative to Logitech G HUB **for Linux and Windows** — DPI,
+polling rate, battery and onboard profiles. Written in Rust with **zero
+dependencies** (std only): one ~0.6 MB binary, a resident monitor under
+3 MB RSS (Linux), and an optional KDE panel widget.
 
 [English](README.md) · **[日本語](README.ja.md)** ·
 [Releases](https://github.com/camptunnelsorry/lighthub/releases) ·
@@ -11,7 +11,7 @@ KDE panel widget.
 
 ![build](https://github.com/camptunnelsorry/lighthub/actions/workflows/release.yml/badge.svg)
 ![license](https://img.shields.io/badge/license-MIT-blue)
-![platform](https://img.shields.io/badge/platform-Linux-lightgrey)
+![platform](https://img.shields.io/badge/platform-Linux_%26_Windows-lightgrey)
 
 > **Unofficial**: not affiliated with Logitech. Logitech and G HUB are
 > trademarks of Logitech. Independent implementation based solely on publicly
@@ -21,6 +21,9 @@ KDE panel widget.
 ---
 
 ## Try it in 30 seconds
+
+Linux (Windows: [docs/install-windows.md](docs/install-windows.md) — same
+build command, no udev step).
 
 ```sh
 git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
@@ -67,12 +70,15 @@ Close-up: ![the widget](assets/widget.png)
 | --- | --- |
 | [docs/install-linux.md](docs/install-linux.md) | build, udev rule, updating, uninstall, troubleshooting |
 | [docs/cli.md](docs/cli.md) | full command reference, output language, persistence |
+| [docs/install-windows.md](docs/install-windows.md) | Install / update / uninstall (Windows) |
 | [docs/panel.md](docs/panel.md) | KDE panel applet + resident monitor design |
 | [docs/benchmarks.md](docs/benchmarks.md) | measured comparison vs Solaar / ratbagd / pxmouse / G HUB |
 
-A **Windows version is planned** (the HID++ layer is OS-independent; only
-device discovery/IO must be re-implemented). Until it ships, this repo is
-Linux-only.
+**Windows builds ship since 0.1.10** — the protocol layer carried over
+untouched, only device discovery/IO was swapped (SetupAPI + HID API, still
+zero dependency crates). Verified on the same single device via the USB
+receiver on Windows 11; see [docs/install-windows.md](docs/install-windows.md).
+The KDE panel widget stays Linux-only.
 
 ## Highlights
 
@@ -88,8 +94,7 @@ Linux-only.
 
 ## Limitations
 
-- Linux only (Windows port needs a new device-discovery/IO layer, not a new
-  protocol stack)
+- Windows: CLI + monitor verified on Windows 11 via the USB receiver. The KDE panel widget is Linux-only; Bluetooth-direct connections untested
 - No macro editor, no lighting control (0x8070 answers error 0x05 to every
   query on the verified device), no host-side button remap (device lacks 0x1B04)
 - Lift-off distance and per-axis DPI: not present/accepted by this device

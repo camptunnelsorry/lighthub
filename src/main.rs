@@ -194,7 +194,7 @@ fn print_status_core(d: &mut Hidpp) -> Result<(), HidError> {
         ),
     }
     match (d.dpi_get(), d.rate_get_ms(), d.rate_list()) {
-        (Ok((cur, def)), Ok(ms), Ok(rates)) => {
+        (Ok((cur, def)), Ok(ms), Ok(rates)) if ms > 0 => {
             println!(
                 "DPI: {} {cur} ({} {def})",
                 t("current", "現在"),
@@ -1165,15 +1165,25 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
 }
 
 /// Daemon mode for desktop widgets: writes a small status JSON periodically.
-/// Path: $LIGHTHUB_STATUS_FILE, else $XDG_RUNTIME_DIR/liGhtHUB/status.json,
-/// else $XDG_DATA_HOME|~/.local/share/liGhtHUB/status.json. Written via a
-/// temp file + rename so readers never see partial content.
+/// Path: $LIGHTHUB_STATUS_FILE, else the per-user data dir + liGhtHUB/
+/// status.json (unix: $XDG_RUNTIME_DIR, else $XDG_DATA_HOME|~/.local/share;
+/// Windows: %LOCALAPPDATA%). Written via a temp file + rename so readers
+/// never see partial content.
 fn status_json_path() -> std::path::PathBuf {
     if let Ok(p) = std::env::var("LIGHTHUB_STATUS_FILE") {
         if !p.is_empty() {
             return p.into();
         }
     }
+    #[cfg(windows)]
+    let dir = {
+        let data = std::env::var("LOCALAPPDATA")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| std::env::temp_dir().display().to_string());
+        format!("{data}\\liGhtHUB")
+    };
+    #[cfg(not(windows))]
     let dir = match std::env::var("XDG_RUNTIME_DIR").ok().filter(|s| !s.is_empty()) {
         Some(r) => format!("{r}/liGhtHUB"),
         None => {
@@ -1283,10 +1293,43 @@ mod tests {
 /// Desktop notification via notify-send (freedesktop Notifications). A spawned
 /// one-shot tool keeps the zero-dependency and single-resident design intact;
 /// a missing tool is reported once to stderr (the journal), monitoring goes on.
+#[cfg(unix)]
 fn notify_desktop(summary: &str, body: &str, critical: bool) -> bool {
     let urgency = if critical { "critical" } else { "normal" };
     std::process::Command::new("notify-send")
         .args(["-a", "liGhtHUB", "-u", urgency, summary, body])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+/// Windows toast, same one-shot shape: spawn powershell.exe once, one bool
+/// back, no new resident process. Measured on real hardware 2026-12-06: the
+/// in-box PowerShell reaches ToastNotificationManager::CreateToastNotifier;
+/// ToastCreatorForCurrentApplication is not available there. Windows toasts
+/// carry no urgency levels, so `critical` only drives the unix path.
+#[cfg(windows)]
+fn notify_desktop(summary: &str, body: &str, _critical: bool) -> bool {
+    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let xml = format!(
+        "<toast><visual><binding template='ToastGeneric'><text>{}</text><text>{}</text></binding></visual></toast>",
+        esc(summary),
+        esc(body)
+    );
+    // The script uses only single-quoted literals, so doubling ' is enough to
+    // keep the payload inside its string and Command's argv quoting clean.
+    let ps = format!(
+        "[void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];\
+         [void][Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime];\
+         $x=[Windows.Data.Xml.Dom.XmlDocument]::new();\
+         $x.LoadXml('{}');\
+         [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('liGhtHUB').Show($x)",
+        xml.replace('\'', "''")
+    );
+    std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
@@ -1302,6 +1345,12 @@ fn cmd_notify_test() -> Result<(), HidError> {
     ) {
         println!("{}", t("notification sent", "通知を送信しました"));
     } else {
+        #[cfg(windows)]
+        eprintln!(
+            "{}",
+            t("not sent: is powershell.exe available?", "送信されません: powershell.exe が利用できません")
+        );
+        #[cfg(not(windows))]
         eprintln!(
             "{}",
             t("not sent: is notify-send installed?", "送信されません: notify-send はインストールされていますか?")
@@ -1389,6 +1438,12 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                     };
                     if !notify_desktop(sum, &body, critical) && !notify_warned {
                         notify_warned = true;
+                        #[cfg(windows)]
+                        eprintln!(
+                            "{}",
+                            t("low-battery notice skipped: toast unavailable", "低バッテリー通知をスキップ: トースト表示が利用できません")
+                        );
+                        #[cfg(not(windows))]
                         eprintln!(
                             "{}",
                             t("low-battery notice skipped: notify-send unavailable", "低バッテリー通知をスキップ: notify-send が利用できません")
@@ -1452,6 +1507,7 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
 }
 
 /// Print this process's peak RSS (for comparing with GUI suites).
+#[cfg(unix)]
 fn print_peak_rss() {
     if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
         for line in status.lines() {
@@ -1462,7 +1518,75 @@ fn print_peak_rss() {
     }
 }
 
+/// Windows counterpart: PeakWorkingSetSize is the closest in-box measure to
+/// VmHWM (both peak resident set), labeled under its own name so the two are
+/// never mistaken for one another. Self-declared FFI, GetCurrentProcess is the
+/// pseudo-handle -1; a failed call prints nothing rather than aborting exit.
+/// Measured on real hardware 2026-12-06: this call only accepts the *extended*
+/// struct size (72 bytes on x64); the 64-byte base size fails with
+/// ERROR_INSUFFICIENT_BUFFER, hence the private_usage field.
+#[cfg(windows)]
+fn print_peak_rss() {
+    #[repr(C)]
+    struct Pmc {
+        cb: u32,
+        page_fault_count: u32,
+        peak_working_set_size: usize,
+        working_set_size: usize,
+        quota_peak_paged_pool_usage: usize,
+        quota_paged_pool_usage: usize,
+        quota_peak_pagefile_usage: usize,
+        quota_pagefile_usage: usize,
+        pagefile_usage: usize,
+        private_usage: usize,
+    }
+    extern "system" {
+        fn K32GetProcessMemoryInfo(process: *mut u8, ppsmem_counters: *mut Pmc, cb: u32) -> i32;
+    }
+    let mut pmc = Pmc {
+        cb: std::mem::size_of::<Pmc>() as u32,
+        page_fault_count: 0,
+        peak_working_set_size: 0,
+        working_set_size: 0,
+        quota_peak_paged_pool_usage: 0,
+        quota_paged_pool_usage: 0,
+        quota_peak_pagefile_usage: 0,
+        quota_pagefile_usage: 0,
+        pagefile_usage: 0,
+        private_usage: 0,
+    };
+    let current_process = -1isize as *mut u8;
+    if unsafe { K32GetProcessMemoryInfo(current_process, &mut pmc, pmc.cb) } != 0 {
+        println!("PeakWorkingSetSize: {} kB", pmc.peak_working_set_size / 1024);
+        println!("WorkingSetSize: {} kB", pmc.working_set_size / 1024);
+    }
+}
+
 fn usage() {
+    // One usage text per language; the device-access note differs by OS
+    // (Windows reaches the HID interface with normal user rights, no udev).
+    let (lang_note_ja, foot_ja) = if cfg!(windows) {
+        (
+            "LANG環境変数、無ければOSのUI言語",
+            "デバイスには通常のユーザー権限でアクセスできます（管理者権限は不要）。",
+        )
+    } else {
+        (
+            "LANG環境変数に追従",
+            "/dev/hidraw へのアクセスには udev ルールまたは root 権限が必要です。",
+        )
+    };
+    let (lang_note_en, foot_en) = if cfg!(windows) {
+        (
+            "LANG, else the installed UI language",
+            "Devices are reachable with normal user rights (no administrator required).",
+        )
+    } else {
+        (
+            "follow LANG",
+            "Access to /dev/hidraw needs a udev rule or root privileges.",
+        )
+    };
     if lang() == Lang::Ja {
         println!(
             "liGhtHUB — Logitech G (HID++ 2.0) コンフィギュレーター\n\
@@ -1485,10 +1609,10 @@ fn usage() {
              \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
              \x20 liGhtHUB probe                     HID++機能テーブル\n\
              \n\
-             オプション: --lang en|ja で出力言語（既定はLANG環境変数に追従）\n\
+             オプション: --lang en|ja で出力言語（既定は{lang_note_ja}）\n\
              オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
-             /dev/hidraw へのアクセスには udev ルールまたは root 権限が必要です。"
-        );
+             {foot_ja}"
+             );
     } else {
         println!(
             "liGhtHUB — Logitech G (HID++ 2.0) configurator\n\
@@ -1511,10 +1635,10 @@ fn usage() {
              \x20 liGhtHUB profile backup|restore <number|active> <file>\n\
              \x20 liGhtHUB probe                     HID++ feature table\n\
              \n\
-             Options: --lang en|ja sets the output language (default: follow LANG)\n\
+             Options: --lang en|ja sets the output language (default: {lang_note_en})\n\
              Options: --peak-rss prints this process's peak RSS at exit\n\
-             Access to /dev/hidraw needs a udev rule or root privileges."
-        );
+             {foot_en}"
+             );
     }
 }
 

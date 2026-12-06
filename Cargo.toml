@@ -1,8 +1,8 @@
 [package]
 name = "lighthub"
-version = "0.1.9"
+version = "0.1.10"
 edition = "2021"
-description = "Lightweight G HUB-style config tool for the Logitech PRO X Superlight on Linux (HID++ 2.0 over hidraw, zero dependencies)"
+description = "Lightweight G HUB-style config tool for the Logitech PRO X Superlight on Linux and Windows (HID++ 2.0, zero dependencies)"
 license = "MIT"
 
 # Brand binary name; package id stays lowercase per cargo naming rules.

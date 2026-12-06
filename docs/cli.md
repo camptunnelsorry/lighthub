@@ -35,7 +35,7 @@ CachyOS, kernel 7.3, Wayland.
 | Continuous monitor | `liGhtHUB watch 5` | Lightweight resident monitor |
 | Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet; keeps battery history and reacts to device pushes (manual runs default to 5 s) |
 | Battery history graph | (part of `monitor`) | Change-only samples, ~12 h at 60 s; drawn in the applet tooltip |
-| Low-battery desktop notice | (part of `monitor`) | Once at 20%, once critical at 10%; edge-triggered, charged-suppressed, re-arms at 25%. Sent via `notify-send` — no extra resident process |
+| Low-battery desktop notice | (part of `monitor`) | Once at 20%, once critical at 10%; edge-triggered, charged-suppressed, re-arms at 25%. Sent via `notify-send` (Linux) or a Windows toast — one-shot spawn, no extra resident process |
 | Measure report rate | `liGhtHUB ratemeter 5` | Counts the reports actually on the wire; shows the device setting too |
 | Device push events | `liGhtHUB listen 30` | configChange / link / sleep notifications |
 | Button spy events | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110 (count read verified; pushes device-dependent) |
@@ -49,8 +49,11 @@ CachyOS, kernel 7.3, Wayland.
 Output follows `LANG`/`LC_ALL` (ja → Japanese, anything else → English);
 `--lang en|ja` overrides per run. The two languages never mix inside one run.
 The panel applet tooltips follow the system locale the same way.
+On Windows, when no locale variable is set (cmd.exe, scheduled tasks), the
+installed system UI language is used instead.
 
-`--peak-rss` prints the process peak RSS at exit (for benchmarking).
+`--peak-rss` prints the process peak resident set at exit: VmHWM on Linux,
+PeakWorkingSetSize on Windows (labeled under its own name; for benchmarking).
 
 ## Button symbols
 

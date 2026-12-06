@@ -27,3 +27,25 @@ jobs:
             Prebuilt x86_64 binary + udev rule. Built on Ubuntu 22.04
             (glibc 2.35): runs on glibc >= 2.35. Arch-based distros should
             build from source (zero dependencies).
+
+  windows-x86_64:
+    needs: linux-x86_64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pkg | Out-Null
+          Copy-Item target/release/liGhtHUB.exe, install-monitor.ps1, uninstall.ps1 pkg/
+          Compress-Archive -Path pkg/* `
+            -DestinationPath "liGhtHUB-$env:GITHUB_REF_NAME-windows-x86_64.zip"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: liGhtHUB-*.zip
+          body: |
+            Windows x86_64 binary + logon-task scripts (install-monitor.ps1 /
+            uninstall.ps1). No admin rights, no driver, no udev. The KDE panel
+            widget is Linux-only; Bluetooth-direct connections are untested.

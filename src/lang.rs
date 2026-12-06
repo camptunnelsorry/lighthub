@@ -30,6 +30,24 @@ pub fn init(explicit: Option<&str>) {
                 .to_ascii_lowercase();
             if loc.starts_with("ja") {
                 Lang::Ja
+            } else if loc.is_empty() {
+                // A scheduled task or cmd.exe session on Windows carries no
+                // locale variables; the installed UI language is the signal.
+                #[cfg(windows)]
+                {
+                    extern "system" {
+                        fn GetUserDefaultUILanguage() -> u16;
+                    }
+                    if unsafe { GetUserDefaultUILanguage() & 0x3FF } == 0x11 {
+                        Lang::Ja
+                    } else {
+                        Lang::En
+                    }
+                }
+                #[cfg(not(windows))]
+                {
+                    Lang::En
+                }
             } else {
                 Lang::En
             }

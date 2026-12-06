@@ -1,8 +1,8 @@
 # liGhtHUB
 
-依存ゼロ（stdのみ）のRustで書いた、Linux用 Logitech G HUB 代替CLI。
+依存ゼロ（stdのみ）のRustで書いた、Linux・Windows対応の Logitech G HUB 代替CLI。
 DPI・ポーリングレート・バッテリー・オンボードプロファイルを扱えます。
-単一バイナリ約0.6MB、常駐モニタは3MB未満、KDEパネルウィジェットは任意導入。
+単一バイナリ約0.6MB、常駐モニタは約3MB（Linux RSS。Windows の実測 WorkingSet は [docs/install-windows.ja.md](docs/install-windows.ja.md) 記載）、KDEパネルウィジェットは任意導入。
 
 **[English](README.md)** · [日本語](README.ja.md) ·
 [Releases](https://github.com/camptunnelsorry/lighthub/releases) ·
@@ -10,7 +10,7 @@ DPI・ポーリングレート・バッテリー・オンボードプロファ�
 
 ![build](https://github.com/camptunnelsorry/lighthub/actions/workflows/release.yml/badge.svg)
 ![license](https://img.shields.io/badge/license-MIT-blue)
-![platform](https://img.shields.io/badge/platform-Linux-lightgrey)
+![platform](https://img.shields.io/badge/platform-Linux_%26_Windows-lightgrey)
 
 > **非公式**: Logitech公式ソフトウェア（国内ブランドはLogicool）のバイナリ・
 > アセット・文書は一切含まない、公開されているプロトコル情報に基づく独立実装です。
@@ -18,6 +18,9 @@ DPI・ポーリングレート・バッテリー・オンボードプロファ�
 ---
 
 ## 30秒で試す
+
+Linux用です。Windowsは [docs/install-windows.ja.md](docs/install-windows.ja.md)
+（ビルドコマンドは同じで、udev手順がありません）。
 
 ```sh
 git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
@@ -63,11 +66,14 @@ LED: ファームウェア駆動（照会インターフェースなし）
 | --- | --- |
 | [docs/install-linux.ja.md](docs/install-linux.ja.md) | ビルド、udevルール、更新、削除、トラブル対処 |
 | [docs/cli.ja.md](docs/cli.ja.md) | コマンド全一覧、出力言語、設定の永続化 |
+| [docs/install-windows.ja.md](docs/install-windows.ja.md) | ビルド、ログオンタスク、更新、削除、トラブル対処 |
 | [docs/panel.ja.md](docs/panel.ja.md) | KDEパネルappletと常駐monitorの構成 |
 | [docs/benchmarks.ja.md](docs/benchmarks.ja.md) | Solaar / ratbagd / pxmouse / G HUB との実測比較 |
 
-**Windows版は計画中**です（HID++層はOS非依存で、デバイスの発見とI/Oの差し替えが
-作業になります）。実装までの本リポジトリはLinux専用です。
+**Windowsビルドは0.1.10から提供**しています。HID++層はそのまま、デバイスの発見と
+I/OだけをSetupAPI/HID APIに差し替えました（依存クレートゼロは維持）。
+Windows 11実機（同一機体・USBレシーバー）で実測済み。詳しくは
+[docs/install-windows.ja.md](docs/install-windows.ja.md)。KDEパネルウィジェットはLinux専用です。
 
 ## 特徴
 
@@ -84,7 +90,7 @@ LED: ファームウェア駆動（照会インターフェースなし）
 
 ## 制限・注意
 
-- Linux専用（Windows移植はI/O層の書き直しが必要。プロトコルスタックはそのまま使えます）
+- Windows対応済み（I/O層のみSetupAPI/HID APIに差し替え、プロトコルスタック不変。USBレシーバー経由を同一機体で実測。KDEパネルウィジェットはLinux専用）
 - マクロの詳細編集、lighting制御（本機の 0x8070 は全照会が error 0x05）、
   ホスト側ボタン再定義（この機種は 0x1B04 非搭載）は対象外
 - リフトオフ距離・軸別DPIはこの機種に機能なし／書き込み拒否

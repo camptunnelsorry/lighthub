@@ -10,6 +10,38 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.10 — 2026-12-06 (Windowsビルド追加)
+
+- 追加: Windows対応。HID++ 2.0のプロトコル層は不変で、デバイスの発見とI/Oだけを
+  cfgで分離してSetupAPI/HID APIに差し替えた。Win32呼び出しはすべてソース内で
+  自己宣言（extern "system"）し、依存クレートゼロを維持。読み取りは
+  OVERLAPPED+WaitForSingleObject。他アプリがエミュレートする仮想機器
+  （パスに "lghubdevice" を含むもの）には通信しない。
+- 実機確認（Windows 11、Linuxと同じ機体: PRO X Wireless / レシーバー046D:C547）:
+  status（英語/日本語）、バッテリー83%（discharging）、DPI現在1800、
+  ポーリング1000Hz、オンボードプロファイル5件。exe 578,560 bytes（0.1.10）。
+  udevルール・ドライバ導入・管理者権限は不要（通常ユーザーで動作）。
+- 追加: `install-monitor.ps1`（タスクスケジューラのログオントリガーで
+  `liGhtHUB monitor 60` を常駐。systemdユーザーサービスのWindows相当。
+  非管理者・単一インスタンス・実行時間制限なし）と `uninstall.ps1`
+  （タスク・起動中プロセス・%LOCALAPPDATA%\liGhtHUB を削除。再実行可）。
+- 実測: monitor常駐 WorkingSet 5.42MB（ピーク5.61MB、CPU 0.02秒、起動約4秒後、
+  1試行）。WorkingSetは共有ページを含む指標なのでLinuxのRSS（VmRSS 2.9MBなど）と
+  直接比較しないこと（docs/install-windows に指標名を併記）。
+- 変更: WindowsでLANG/LC_ALLが空（cmd.exeやタスクスケジューラのセッション）の
+  とき、システムUI言語（GetUserDefaultUILanguage、ja=0x11）にフォールバック。
+  日本語Windowsで日本語出力をRC=0で実測。
+- 変更: `--peak-rss` はWindowsでK32GetProcessMemoryInfoのPeakWorkingSetSizeを
+  表示（実測5764 kB。LinuxのVmHWMと混同しないよう指標名を明示）。
+- 変更: Windowsのstatus既定ファイルは %LOCALAPPDATA%\liGhtHUB\status.json
+  （LIGHTHUB_STATUS_FILE で上書き可。temp+rename挙動はそのまま）。
+- 変更: デスクトップ通知はWindowsでトースト。unixと同じone-shot方式
+  （powershell.exe を1回だけ起動。新常駐なし）。`notify-test` はRC=0で
+  「通知を送信しました」を印字（トーストの画面表示そのものは目視確認遺留）。
+- 追加: CI release に windows-x86_64 ジョブ（windows-latest既定のMSVCターゲット、
+  exe+ps1 2本のzip。既存 linux-x86_64 ジョブは不変）。
+  *このCIジョブ自体は未実行。tag更新時の初回Actionsで確認が必要。
+
 ## Docs-only — 2026-12-06 (版本号なし: 資料のみの変更)
 
 README をランドページ化（参考: readme-checklist, GitHub Docs「セクションを折りたたむ」,

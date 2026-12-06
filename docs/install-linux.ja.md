@@ -14,7 +14,7 @@ Rust stable のみでビルドできます（外部クレートなし）。
 → glibc ≥ 2.35 で動作）。Arch系は `packaging/aur/PKGBUILD` がソースから
 ビルドします（実行時依存ゼロ）。
 
-Windows版は計画中で、まだ Windows用バイナリはありません。
+Windowsビルドは0.1.10から提供（[install-windows.ja.md](install-windows.ja.md)参照）。
 
 ## /dev/hidraw へのアクセス
 
