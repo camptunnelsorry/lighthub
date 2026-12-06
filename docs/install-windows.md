@@ -89,7 +89,8 @@ Files unzipped from a downloaded zip keep a zone mark (Zone.Identifier), and
 the default PowerShell policy (RemoteSigned) refuses marked unsigned scripts:
 
 ```text
-File ... cannot be run because running scripts is disabled on this system
+File C:\...\install-monitor.ps1 cannot be run because it was loaded from the
+internet and would not run by all network users
 UnauthorizedAccess / about_Execution_Policies
 ```
 
