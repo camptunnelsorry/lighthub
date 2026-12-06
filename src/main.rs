@@ -1562,6 +1562,184 @@ fn print_peak_rss() {
     }
 }
 
+// ---- self-update (Windows) ------------------------------------------------
+//
+// Windows counterpart of scripts/self-update.sh: one-shot, never resident, and
+// it reuses the tools Windows 10+ already ships (curl.exe, tar.exe,
+// schtasks.exe) as subprocesses instead of embedding a TLS stack, so the
+// binary stays small. The 60 s monitor loop never touches the network; only
+// this command does.
+#[cfg(any(windows, test))]
+fn json_str_after<'a>(json: &'a str, key: &str) -> Option<&'a str> {
+    let i = json.find(key)? + key.len();
+    let rest = &json[i..];
+    let open = rest.find('"')?;
+    let v = &rest[open + 1..];
+    let end = v.find('"')?;
+    if end == 0 {
+        None
+    } else {
+        Some(&v[..end])
+    }
+}
+
+#[cfg(any(windows, test))]
+fn release_tag_and_url(json: &str) -> Option<(String, String)> {
+    let tag = json_str_after(json, "\"tag_name\"")?.to_string();
+    let url = json
+        .split("\"browser_download_url\"")
+        .skip(1)
+        .filter_map(|chunk| json_str_after(chunk, ""))
+        .find(|u| u.contains("windows-x86_64.zip"))?
+        .to_string();
+    Some((tag, url))
+}
+
+#[cfg(windows)]
+fn run_cmd(prog: &str, args: &[&str]) -> Result<std::process::Output, HidError> {
+    std::process::Command::new(prog)
+        .args(args)
+        .output()
+        .map_err(|e| HidError::Io(format!("{prog}: {e}")))
+}
+
+#[cfg(windows)]
+fn cmd_update(args: &[String]) -> Result<(), HidError> {
+    let has = |f: &str| args.iter().any(|a| a == f);
+    let exe = std::env::current_exe()
+        .map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+
+    // opt-in daily check (mirrors install-self-update.sh + the systemd timer)
+    if has("--uninstall-autoupdate") {
+        let _ = run_cmd("schtasks.exe", &["/Delete", "/F", "/TN", "liGhtHUB-update"]);
+        println!("auto-update check removed (the liGhtHUB binary itself is untouched)");
+        return Ok(());
+    }
+    if has("--install-autoupdate") {
+        let tr = format!("\"{}\" update", exe.display());
+        let o = run_cmd(
+            "schtasks.exe",
+            &["/Create", "/F", "/SC", "DAILY", "/ST", "06:30", "/TN", "liGhtHUB-update", "/TR", &tr],
+        )?;
+        if !o.status.success() {
+            return Err(HidError::Io(format!(
+                "schtasks /Create failed: {}",
+                String::from_utf8_lossy(&o.stderr).trim()
+            )));
+        }
+        println!("enabled: checks the latest GitHub Release daily around 06:30 (one-shot, no resident process)");
+        println!("manual run: \"{}\" update --check", exe.display());
+        return Ok(());
+    }
+
+    let api = "https://api.github.com/repos/camptunnelsorry/lighthub/releases/latest";
+    let o = run_cmd("curl.exe", &["-fsSL", "--max-time", "30", "-A", "liGhtHUB", api])?;
+    if !o.status.success() {
+        println!("note: GitHub API unreachable, keeping {}", exe.display());
+        return Ok(());
+    }
+    let json = String::from_utf8_lossy(&o.stdout).to_string();
+    let (tag, url) = release_tag_and_url(&json)
+        .ok_or_else(|| HidError::Io("no windows-x86_64 asset in the latest release".into()))?;
+    let latest = tag.trim_start_matches('v');
+    let cur = env!("CARGO_PKG_VERSION");
+    if cur == latest {
+        println!("up to date ({cur})");
+        return Ok(());
+    }
+    if has("--check") {
+        println!("current: {cur} / latest: {latest}");
+        return Ok(());
+    }
+
+    let dir = std::env::temp_dir().join("liGhtHUB-update");
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
+    let zip = dir.join("pkg.zip");
+    let zip_s = zip.to_string_lossy().to_string();
+    let o = run_cmd("curl.exe", &["-fsSL", "--max-time", "120", "-o", &zip_s, &url])?;
+    if !o.status.success() {
+        return Err(HidError::Io(format!(
+            "download failed: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )));
+    }
+    // Windows' built-in tar (bsdtar) unpacks zips; the git-bash tar does not,
+    // so call it by full path.
+    let o = run_cmd(
+        r"C:\Windows\System32\tar.exe",
+        &["-xf", &zip_s, "-C", &dir.to_string_lossy()],
+    )?;
+    if !o.status.success() {
+        return Err(HidError::Io(format!(
+            "unpack failed: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )));
+    }
+    let new_exe = dir.join("liGhtHUB.exe");
+    if !new_exe.exists() {
+        return Err(HidError::Io("release asset has no liGhtHUB.exe".into()));
+    }
+    // verify the new image reports the expected version BEFORE swapping,
+    // so a bad asset never replaces a working binary (stronger than the
+    // Linux script's post-swap rollback)
+    let vo = std::process::Command::new(&new_exe)
+        .arg("--version")
+        .output()
+        .map_err(|e| HidError::Io(format!("new binary: {e}")))?;
+    let got = String::from_utf8_lossy(&vo.stdout).trim().to_string();
+    if got != format!("liGhtHUB {latest}") {
+        return Err(HidError::Io(format!(
+            "new binary reports '{got}', expected 'liGhtHUB {latest}' — nothing swapped"
+        )));
+    }
+
+    // Swap: Windows allows renaming a running exe, so move the old image aside
+    // and put the new one at the same path (task shortcuts stay valid).
+    let old = exe.with_file_name(format!(
+        "{}.old",
+        exe.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+    ));
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&exe, &old)
+        .map_err(|e| HidError::Io(format!("rename {}: {e}", exe.display())))?;
+    if let Err(e) = std::fs::copy(&new_exe, &exe) {
+        let _ = std::fs::rename(&old, &exe); // roll back
+        return Err(HidError::Io(format!("copy new image: {e}")));
+    }
+
+    // Restart the monitor so it runs the new image. /End is a deliberate stop,
+    // so the RestartOnFailure settings do not fight it.
+    let q = run_cmd("schtasks.exe", &["/Query", "/TN", "liGhtHUB-monitor"]);
+    if q.is_ok() && q.as_ref().unwrap().status.success() {
+        let _ = run_cmd("schtasks.exe", &["/End", "/TN", "liGhtHUB-monitor"]);
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let r = run_cmd("schtasks.exe", &["/Run", "/TN", "liGhtHUB-monitor"]);
+        if !r.as_ref().map(|o| o.status.success()).unwrap_or(false) {
+            println!("note: monitor restart via schtasks failed; sign out/in to restart it");
+        }
+    } else {
+        println!("note: no liGhtHUB-monitor task (skipped)");
+    }
+    let _ = std::fs::remove_file(&old);
+    let _ = std::fs::remove_dir_all(&dir);
+    println!("updated {cur} -> {latest}");
+    println!("note: install-monitor.ps1 in the downloaded zip is not re-run; re-run it if you want the latest task settings");
+    Ok(())
+}
+
+#[cfg(windows)]
+fn update_entry(args: &[String]) -> Result<(), HidError> {
+    cmd_update(args)
+}
+
+#[cfg(not(windows))]
+fn update_entry(_args: &[String]) -> Result<(), HidError> {
+    Err(HidError::Io(
+        "self-update here is scripts/self-update.sh (this build predates a native updater)".into(),
+    ))
+}
+
 fn usage() {
     // One usage text per language; the device-access note differs by OS
     // (Windows reaches the HID interface with normal user rights, no udev).
@@ -1587,6 +1765,16 @@ fn usage() {
             "Access to /dev/hidraw needs a udev rule or root privileges.",
         )
     };
+    let upd_ja = if cfg!(windows) {
+        "  liGhtHUB update [--check]     最新GitHubリリースへ自己更新（--install-autoupdate/--uninstall-autoupdate で日次自動チェック登録/解除）\n"
+    } else {
+        ""
+    };
+    let upd_en = if cfg!(windows) {
+        "  liGhtHUB update [--check]     self-update from the latest GitHub Release (--install-autoupdate / --uninstall-autoupdate manage a daily check)\n"
+    } else {
+        ""
+    };
     if lang() == Lang::Ja {
         println!(
             "liGhtHUB — Logitech G (HID++ 2.0) コンフィギュレーター\n\
@@ -1608,6 +1796,7 @@ fn usage() {
              \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
              \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
              \x20 liGhtHUB probe                     HID++機能テーブル\n\
+             {upd_ja}\
              \n\
              オプション: --lang en|ja で出力言語（既定は{lang_note_ja}）\n\
              オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
@@ -1634,6 +1823,7 @@ fn usage() {
              \x20 liGhtHUB profile set-button <number|active> <b> <binding>   button remap\n\
              \x20 liGhtHUB profile backup|restore <number|active> <file>\n\
              \x20 liGhtHUB probe                     HID++ feature table\n\
+             {upd_en}\
              \n\
              Options: --lang en|ja sets the output language (default: {lang_note_en})\n\
              Options: --peak-rss prints this process's peak RSS at exit\n\
@@ -1686,6 +1876,7 @@ fn main() {
         "listen" => open_device().and_then(|d| cmd_listen(&args[1..], d)),
         "buttons" => open_device().and_then(|d| cmd_buttons(&args[1..], d)),
         "notify-test" => cmd_notify_test(),
+        "update" => update_entry(&args[1..]),
         "raw" => {
             // debug: raw hex dump of a feature function response
             let fid = args.get(1).and_then(|s| u16::from_str_radix(s.trim_start_matches("0x"), 16).ok());
@@ -1739,4 +1930,31 @@ fn main() {
         print_peak_rss();
     }
     std::process::exit(code);
+}
+
+#[cfg(test)]
+mod self_update_tests {
+    use super::{json_str_after, release_tag_and_url};
+
+    #[test]
+    fn parses_compact_release_json() {
+        let json = r#"{"tag_name":"v0.1.11","name":"v0.1.11","assets":[{"name":"liGhtHUB-v0.1.11-linux-x86_64.tar.gz","browser_download_url":"https://example/linux.tar.gz"},{"name":"liGhtHUB-v0.1.11-windows-x86_64.zip","browser_download_url":"https://example/liGhtHUB-v0.1.11-windows-x86_64.zip"}]}"#;
+        let (tag, url) = release_tag_and_url(json).expect("tag+url");
+        assert_eq!(tag, "v0.1.11");
+        assert!(url.ends_with("liGhtHUB-v0.1.11-windows-x86_64.zip"));
+    }
+
+    #[test]
+    fn missing_windows_asset_is_none() {
+        let json = r#"{"tag_name":"v0.1.11","assets":[{"browser_download_url":"https://example/linux.tar.gz"}]}"#;
+        assert!(release_tag_and_url(json).is_none());
+    }
+
+    #[test]
+    fn json_str_after_tolerates_spaces() {
+        assert_eq!(
+            json_str_after(r#"{ "tag_name" : "v1.2.3" }"#, "\"tag_name\""),
+            Some("v1.2.3")
+        );
+    }
 }

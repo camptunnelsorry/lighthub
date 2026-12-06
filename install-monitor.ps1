@@ -22,7 +22,8 @@ $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAM
 # ended from outside (Task Manager / taskkill, exit 0xC000013A) stayed dead
 # forever because the only trigger is logon. uninstall.ps1 unregisters the
 # task before killing the process, so a deliberate removal stays removed.
-$settings = New-ScheduledTaskSettingsSet -Hidden -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+# deliberately NOT -Hidden: the task stays visible in Task Scheduler by default
+$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Settings $settings `
     -Description 'liGhtHUB battery monitor (writes status.json for tools and notifications)' -Force | Out-Null
 Start-ScheduledTask -TaskName $task
