@@ -75,8 +75,19 @@ cargo build --release   # -> target\release\liGhtHUB.exe
 ```
 
 管理者権限・ドライバ導入・udevは不要です。常駐モニタ（タスクスケジューラの
-ログオントリガー）を入れるなら `.\install-monitor.ps1`、削除は
-`.\uninstall.ps1`。詳細: [docs/install-windows.ja.md](docs/install-windows.ja.md)。
+ログオントリガー）を入れるなら、展開したフォルダで:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+```
+
+ダウンロードしたファイルにはWindowsのマーク（Zone.Identifier）が付き、
+既定のポリシーでは`.ps1`が`UnauthorizedAccess`で拒されることがあります。
+上の`Bypass`はそれを避ける書き方です（マークを外すなら
+`Get-ChildItem | Unblock-File`）。exeをダブルクリックすると使い方表示だけで
+終了します（コンソールアプリの仕様）。PowerShellでは先頭に`.\`を付けて
+`.\liGhtHUB.exe status`のように実行します。削除は`.\uninstall.ps1`。
+詳細: [docs/install-windows.ja.md](docs/install-windows.ja.md)。
 
 マウスがスリープしていると実行は
 `error: no HID++ device response (asleep? nudge the mouse)` で終わります。

@@ -83,6 +83,34 @@ Removes the scheduled task, the running monitor and
 `%LOCALAPPDATA%\liGhtHUB`. Safe to re-run. The binary itself is only
 reported, never deleted — remove the folder yourself if wanted.
 
+## Nothing launches? (Windows marks downloaded files)
+
+Files unzipped from a downloaded zip keep a zone mark (Zone.Identifier), and
+the default PowerShell policy (RemoteSigned) refuses marked unsigned scripts:
+
+```text
+File ... cannot be run because running scripts is disabled on this system
+UnauthorizedAccess / about_Execution_Policies
+```
+
+Fix — clear the marks, or run with a one-shot policy bypass:
+
+```powershell
+Get-ChildItem | Unblock-File                       # clear the mark
+powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+```
+
+- `liGhtHUB.exe` itself is not affected by script policy. If SmartScreen shows
+  "Windows protected your PC", choose More info → Run anyway, or right-click
+  the file → Properties → Unblock.
+- Double-clicking `liGhtHUB.exe` prints the usage text and exits — by design
+  for a console app. Run it in a terminal: `.\liGhtHUB.exe status` (PowerShell
+  needs the leading `.\`).
+- Verified 2026-12-06: the block reproduces on a freshly downloaded copy
+  (`UnauthorizedAccess`); after `Unblock-File` / `-ExecutionPolicy Bypass` the
+  script exits 0, the task registers and the monitor runs from the Downloads
+  folder (`status.json` ver 0.1.10, battery 82).
+
 ## Limitations (Windows)
 
 - The KDE panel widget is Linux-only.

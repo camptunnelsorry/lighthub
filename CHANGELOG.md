@@ -46,6 +46,13 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ## Docs-only — 2026-12-06 (版本号なし: 資料のみの変更)
 
+- Windows実機での「起動しない」を再現・原因特定・対処を文書化（バージョンは0.1.10のまま）。
+  - 原因1: GitHubからダウンロードしたzipの解凍ファイルに残るゾーンマーク（Zone.Identifier、ZoneId=3、HostUrl=github.com）+既定の実行ポリシーRemoteSignedにより、`install-monitor.ps1`が`UnauthorizedAccess`（about_Execution_Policies）で実行不可。本機で再現。
+  - 対処: `Get-ChildItem | Unblock-File`、または`powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1`。対処後はRC=0、タスク登録、monitor常駐（status.json ver 0.1.10・battery 82）を実測。exe自体はポリシーの影響を受けず、同じDownloads経路で`--version`/`status`がRC=0（クラッシュレポート0件、Defender検疫なし）。
+  - 原因2: exeのダブルクリックは使い方表示だけで終了する（コンソールアプリの仕様）。「起動しない」に見える。PowerShellでは先頭`.\`付きで実行する旨をREADME（日英）とdocs/install-windows（日英）に追記。
+- README（日英）のWindows節: monitor導入コマンドを`powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1`に変更し、マーク（Zone.Identifier）と`.\`前置の説明を追加。
+- docs/install-windows（日英）に「起動しないとき」セクションを追加（上記の実測値つき）。
+
 - README（日/英）をトップページとして再構成: 冒頭にアプリ説明と依存ゼロ・
   サイズの実数値、「すぐ試す」をLinux/Windowsの節に分割（WindowsはReleasesの
   zipとビルド併記、スリープ時のエラー文言を追加）、Linux/Windows対応早見表を

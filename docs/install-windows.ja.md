@@ -80,6 +80,36 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 再実行しても安全です。実行ファイル自体は表示するだけで削除しないので、
 必要ならフォルダごと消してください。
 
+## 起動しないときは（ダウンロードしたファイルはマークされる）
+
+ダウンロードしたzipを解凍するとファイルにゾーンマーク (Zone.Identifier) が
+残り、既定のPowerShellポリシー (RemoteSigned) ではマーク付きの未署名スクリプト
+は実行を拒否されます:
+
+```text
+このプログラムは実行によってシステムに負担をかける操作を行うよう
+認められていないため、ファイル ... を実行できません
+UnauthorizedAccess / about_Execution_Policies
+```
+
+対処は、マークを外すか、1回だけポリシーを回避して実行します:
+
+```powershell
+Get-ChildItem | Unblock-File                       # マークを外す
+powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+```
+
+- `liGhtHUB.exe` 自体はスクリプトポリシーの影響を受けません。SmartScreenが
+  「WindowsがPCを保護しました」と出す場合は「詳細情報」→「実行」、または
+  右クリック→プロパティ→許可。
+- `liGhtHUB.exe` をダブルクリックすると使い方表示だけで終了します
+  （コンソールアプリの仕様）。ターミナルで `.\liGhtHUB.exe status` のように
+  実行してください（PowerShellでは先頭の `.\` が必要です）。
+- 2026-12-06実測: ダウンロード直後のコピーで `UnauthorizedAccess` を再現。
+  `Unblock-File` または `-ExecutionPolicy Bypass` 後はスクリプトがRC=0で
+  完了し、タスク登録とmonitor常駐（`status.json` ver 0.1.10・battery 82）を
+  確認しました。
+
 ## 制限（Windows）
 
 - KDEパネルウィジェットは Linux 専用です。

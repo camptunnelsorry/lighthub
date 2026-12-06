@@ -78,7 +78,17 @@ cargo build --release   # -> target\release\liGhtHUB.exe
 ```
 
 No admin rights, no driver, no udev. For an always-on monitor (Task Scheduler
-logon task): `.\install-monitor.ps1`; remove everything again with
+logon task), from inside the unzipped folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+```
+
+Windows marks downloaded files (Zone.Identifier) and the default script policy
+can reject `.ps1` files (`UnauthorizedAccess`); the `Bypass` above avoids that,
+or clear the marks with `Get-ChildItem | Unblock-File`. Double-clicking
+`liGhtHUB.exe` only prints usage and exits (console-app design) — run it in a
+terminal as `.\liGhtHUB.exe status`. Remove everything again with
 `.\uninstall.ps1`. Full guide: [docs/install-windows.md](docs/install-windows.md).
 
 If the mouse has gone to sleep, a run ends with
