@@ -18,8 +18,11 @@ $action  = New-ScheduledTaskAction -Execute $Bin -Argument 'monitor 60' -Working
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 # TimeSpan.Zero = no time limit; the default 3-day cap would stop the monitor.
 # IgnoreNew keeps exactly one instance; the loop itself survives device sleep
-# and unplug, so no crash-restart settings are configured on purpose.
-$settings = New-ScheduledTaskSettingsSet -Hidden -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
+# and unplug. Restart x3 (1 min apart) covers the measured kill case: a process
+# ended from outside (Task Manager / taskkill, exit 0xC000013A) stayed dead
+# forever because the only trigger is logon. uninstall.ps1 unregisters the
+# task before killing the process, so a deliberate removal stays removed.
+$settings = New-ScheduledTaskSettingsSet -Hidden -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Settings $settings `
     -Description 'liGhtHUB battery monitor (writes status.json for tools and notifications)' -Force | Out-Null
 Start-ScheduledTask -TaskName $task
