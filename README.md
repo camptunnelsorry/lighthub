@@ -8,7 +8,8 @@ No GUI suite, and no daemon unless you opt in.
 
 Written in Rust with **zero dependencies** (std only):
 
-- one binary, ~0.6 MB (578 KB Windows / 594 KB Linux)
+- one binary: 594 KB (Linux release) / 440 KB (Windows release zip; the local
+  build on this machine is 578 KB — toolchain difference)
 - optional resident monitor: ~3 MB RSS (Linux) / 5.4 MB WorkingSet at start
   (Windows, 1 sample; [numbers](docs/install-windows.md))
 - verified on one device: **Logitech G PRO X SUPERLIGHT** (Japan: Logicool
@@ -167,7 +168,7 @@ different roles:
 | goal | device setup across many brands | monitoring + CLI automation for one verified device |
 | where you use it | browser (Chromium only) + optional Bridge | terminal, scripts, cron/SSH, KDE panel |
 | battery/DPI always visible | while the browser page is open | always (resident service ~3 MB) |
-| resident cost | nothing resident; while open = browser-tab cost | ~3 MB resident, ~0.6 MB binary |
+| resident cost | nothing resident; while open = browser-tab cost | ~3 MB resident, ~0.4–0.6 MB binary |
 | device breadth | 269 devices / 40+ brands | 1 verified model (G PRO X SUPERLIGHT) |
 | onboard-flash writes | setup changes | CRC-verified profile/DPI writes, backup/restore/copy |
 | license | AGPL-3.0 | MIT (independent implementation) |

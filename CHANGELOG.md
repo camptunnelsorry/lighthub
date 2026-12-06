@@ -49,6 +49,10 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   zipとビルド併記、スリープ時のエラー文言を追加）、Linux/Windows対応早見表を
   新設、資料表に対象OSの列を追加、スリープ注意とKDEセクション（Linux限定明示）
   を移動。削除した事実はなく、移動と再配置のみ。
+  - v0.1.10のRelease生成後、READMEのサイズ表記を実測値に修正:
+    zip内のexeは439,808 bytes（CIのMSVCビルド。本機ローカルビルドは578,560
+    bytesでツールチェーン差）、Linux tar.gz内は593,960 bytes。zip展開して
+    `liGhtHUB.exe --version` = liGhtHUB 0.1.10 を実測（2026-12-06）。
 
 README をランドページ化（参考: readme-checklist, GitHub Docs「セクションを折りたたむ」,
 Documentation 101 の分割指針）。613行の日英1ファイル →
