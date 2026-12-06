@@ -44,6 +44,12 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ## Docs-only — 2026-12-06 (版本号なし: 資料のみの変更)
 
+- README（日/英）をトップページとして再構成: 冒頭にアプリ説明と依存ゼロ・
+  サイズの実数値、「すぐ試す」をLinux/Windowsの節に分割（WindowsはReleasesの
+  zipとビルド併記、スリープ時のエラー文言を追加）、Linux/Windows対応早見表を
+  新設、資料表に対象OSの列を追加、スリープ注意とKDEセクション（Linux限定明示）
+  を移動。削除した事実はなく、移動と再配置のみ。
+
 README をランドページ化（参考: readme-checklist, GitHub Docs「セクションを折りたたむ」,
 Documentation 101 の分割指針）。613行の日英1ファイル →
 - README.md / README.ja.md（各 ~160行、うち折りたたみ済み。言語リンクで分岐）

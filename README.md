@@ -1,9 +1,18 @@
 # liGhtHUB
 
-Lightweight alternative to Logitech G HUB **for Linux and Windows** — DPI,
-polling rate, battery and onboard profiles. Written in Rust with **zero
-dependencies** (std only): one ~0.6 MB binary, a resident monitor under
-3 MB RSS (Linux), and an optional KDE panel widget.
+**A lightweight, unofficial alternative to Logitech G HUB — for Linux and Windows.**
+
+One small command-line tool to read and change DPI, polling rate and onboard
+profiles of a HID++ 2.0 gaming mouse, and to keep battery / DPI always visible.
+No GUI suite, and no daemon unless you opt in.
+
+Written in Rust with **zero dependencies** (std only):
+
+- one binary, ~0.6 MB (578 KB Windows / 594 KB Linux)
+- optional resident monitor: ~3 MB RSS (Linux) / 5.4 MB WorkingSet at start
+  (Windows, 1 sample; [numbers](docs/install-windows.md))
+- verified on one device: **Logitech G PRO X SUPERLIGHT** (Japan: Logicool
+  G-PPD-003WL) via its LIGHTSPEED USB receiver, on Linux and on Windows 11
 
 [English](README.md) · **[日本語](README.ja.md)** ·
 [Releases](https://github.com/camptunnelsorry/lighthub/releases) ·
@@ -20,10 +29,23 @@ dependencies** (std only): one ~0.6 MB binary, a resident monitor under
 
 ---
 
-## Try it in 30 seconds
+## What it does
 
-Linux (Windows: [docs/install-windows.md](docs/install-windows.md) — same
-build command, no udev step).
+- `status` in one shot: battery, DPI, polling rate, firmware versions, onboard
+  profiles — answers in ~0.1–0.2 s (measured ~14x faster than `solaar show` on
+  the same machine, [numbers](docs/benchmarks.md))
+- change DPI (`dpi set 1600`), polling rate (`rate set 1000`), select, edit,
+  back up and restore onboard profiles — writes go to the mouse's own flash,
+  CRC-checked and read back, so settings survive power cycles with **nothing
+  running on the PC**
+- `monitor 60`: tiny resident process keeping `status.json` fresh, with
+  battery history and low-battery desktop notices (20% / 10%, edge-triggered)
+- script-friendly: plain CLI for terminal, cron, SSH; output language follows
+  `LANG`, override per run with `--lang en|ja`; stable exit codes
+
+## Quick start
+
+### Linux
 
 ```sh
 git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
@@ -33,11 +55,37 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ./target/release/liGhtHUB status
 ```
 
-`status` prints battery, DPI, polling rate and onboard profiles in one shot.
-Output language follows `LANG` (override per run with `--lang en|ja`).
+The udev rule is the only setup step (non-root access to `hidraw`). An AUR
+PKGBUILD is provided in `packaging/aur/`. Full guide — updating, uninstall,
+troubleshooting: [docs/install-linux.md](docs/install-linux.md).
+
+### Windows
+
+Download `liGhtHUB-<tag>-windows-x86_64.zip` from
+[Releases](https://github.com/camptunnelsorry/lighthub/releases) (since 0.1.10),
+unzip, and run:
+
+```powershell
+.\liGhtHUB.exe status
+```
+
+Or build it yourself — the command is the same as on Linux:
+
+```powershell
+git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
+cargo build --release   # -> target\release\liGhtHUB.exe
+```
+
+No admin rights, no driver, no udev. For an always-on monitor (Task Scheduler
+logon task): `.\install-monitor.ps1`; remove everything again with
+`.\uninstall.ps1`. Full guide: [docs/install-windows.md](docs/install-windows.md).
+
+If the mouse has gone to sleep, a run ends with
+`error: no HID++ device response (asleep? nudge the mouse)` — move the mouse
+and run again.
 
 <details>
-<summary>example output</summary>
+<summary>example output (Linux; on Windows only the node line differs)</summary>
 
 ```text
 $ ./target/release/liGhtHUB status
@@ -57,48 +105,53 @@ led: firmware-driven (no query interface)
 
 </details>
 
-Optional KDE panel readout (battery % + current DPI, resident helper < 3 MB) —
-real screenshot from this machine:
+## Linux and Windows side by side
+
+| | Linux | Windows |
+| --- | --- | --- |
+| CLI: status / dpi / rate / profiles / watch | yes | yes (since 0.1.10) |
+| onboard-flash writes (CRC + read back) | yes | yes |
+| always-on `monitor` | yes (needs the udev rule) | yes (Task Scheduler logon task) |
+| low-battery notice | `notify-send` | toast notification |
+| setup step | one udev rule | none (no admin, no driver) |
+| KDE panel widget | optional add-on | not available |
+| self-update script + timer | yes | no |
+| verified transport | LIGHTSPEED receiver | LIGHTSPEED receiver |
+| Bluetooth-direct | untested | untested |
+
+The HID++ 2.0 protocol layer is the same code on both systems; only device
+discovery and I/O differ (`/dev/hidraw*` vs SetupAPI + HID API, self-declared
+FFI on Windows). Zero dependency crates on both.
+
+## KDE panel readout (Linux, optional)
+
+Battery % and current DPI in the Plasma 6 panel, fed by the resident monitor
+(< 3 MB). Real screenshot from this machine:
 
 ![KDE panel showing battery 95% and DPI 1800](assets/panel_context.png)
 
 Close-up: ![the widget](assets/widget.png)
 
+Design and install: [docs/panel.md](docs/panel.md).
+
 ## Documentation
 
-| Page | Contents |
-| --- | --- |
-| [docs/install-linux.md](docs/install-linux.md) | build, udev rule, updating, uninstall, troubleshooting |
-| [docs/cli.md](docs/cli.md) | full command reference, output language, persistence |
-| [docs/install-windows.md](docs/install-windows.md) | Install / update / uninstall (Windows) |
-| [docs/panel.md](docs/panel.md) | KDE panel applet + resident monitor design |
-| [docs/benchmarks.md](docs/benchmarks.md) | measured comparison vs Solaar / ratbagd / pxmouse / G HUB |
-
-**Windows builds ship since 0.1.10** — the protocol layer carried over
-untouched, only device discovery/IO was swapped (SetupAPI + HID API, still
-zero dependency crates). Verified on the same single device via the USB
-receiver on Windows 11; see [docs/install-windows.md](docs/install-windows.md).
-The KDE panel widget stays Linux-only.
-
-## Highlights
-
-- Verified on **Logitech G PRO X SUPERLIGHT** (Japan: Logicool G-PPD-003WL);
-  other HID++ 2.0 gaming mice are likely to work but untested
-- DPI / polling / onboard profiles — writes to mouse flash are CRC-checked and
-  read back, so settings survive power cycles with **nothing running on the PC**
-- `monitor 60`: resident status writer (~3 MB RSS, ~0 CPU) with battery
-  history and low-battery desktop notices (20% / 10%, edge-triggered)
-- KDE Plasma 6 applet reading that status file; tooltips follow the system locale
-- `status` answers in ~0.1–0.2 s — measured ~14x faster than `solaar show` on
-  the same machine ([numbers](docs/benchmarks.md))
+| Page | Platform | Contents |
+| --- | --- | --- |
+| [docs/install-linux.md](docs/install-linux.md) | Linux | build, udev rule, updating, uninstall, troubleshooting |
+| [docs/install-windows.md](docs/install-windows.md) | Windows | zip or build, logon task, updating, uninstall, troubleshooting |
+| [docs/cli.md](docs/cli.md) | both | full command reference, output language, persistence |
+| [docs/panel.md](docs/panel.md) | Linux | KDE applet + resident monitor design |
+| [docs/benchmarks.md](docs/benchmarks.md) | Linux (measured) | comparison vs Solaar / ratbagd / pxmouse / G HUB |
 
 ## Limitations
 
-- Windows: CLI + monitor verified on Windows 11 via the USB receiver. The KDE panel widget is Linux-only; Bluetooth-direct connections untested
+- Tested on one device model. Expect rough edges on others; reports welcome.
+- Bluetooth-direct connections untested on both OSes (LIGHTSPEED receiver
+  verified on Linux and Windows).
 - No macro editor, no lighting control (0x8070 answers error 0x05 to every
   query on the verified device), no host-side button remap (device lacks 0x1B04)
 - Lift-off distance and per-axis DPI: not present/accepted by this device
-- Tested on one device model. Expect rough edges on others; reports welcome.
 
 <details>
 <summary>How this differs from OpenMouse (complementary, not competing)</summary>

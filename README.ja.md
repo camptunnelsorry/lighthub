@@ -1,8 +1,18 @@
 # liGhtHUB
 
-依存ゼロ（stdのみ）のRustで書いた、Linux・Windows対応の Logitech G HUB 代替CLI。
-DPI・ポーリングレート・バッテリー・オンボードプロファイルを扱えます。
-単一バイナリ約0.6MB、常駐モニタは約3MB（Linux RSS。Windows の実測 WorkingSet は [docs/install-windows.ja.md](docs/install-windows.ja.md) 記載）、KDEパネルウィジェットは任意導入。
+**Logitech G HUB の非公式な軽量代替 — Linux・Windows 対応。**
+
+HID++ 2.0 ゲーミングマウスの DPI・ポーリングレート・オンボードプロファイルを
+1本のコマンドラインツールで確認・変更でき、バッテリーとDPIの常時表示もできます。
+GUIスイート不要、常駐は自分で入れたときだけ動きます。
+
+Rust製・**依存クレートゼロ**（stdのみ）:
+
+- 単一バイナリ 約0.6MB（Windows 578KB / Linux 594KB）
+- 任意の常駐モニタ: Linux で約3MB RSS / Windows で起動時 5.4MB WorkingSet
+  （1試行。[数値と指標名](docs/install-windows.ja.md)）
+- 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）、
+  LIGHTSPEED USBレシーバー経由で Linux・Windows 11 とも実機実測済み
 
 **[English](README.md)** · [日本語](README.ja.md) ·
 [Releases](https://github.com/camptunnelsorry/lighthub/releases) ·
@@ -17,10 +27,23 @@ DPI・ポーリングレート・バッテリー・オンボードプロファ�
 
 ---
 
-## 30秒で試す
+## 何ができるか
 
-Linux用です。Windowsは [docs/install-windows.ja.md](docs/install-windows.ja.md)
-（ビルドコマンドは同じで、udev手順がありません）。
+- `status` 1回でバッテリー・DPI・ポーリング・ファームウェア・オンボード
+  プロファイルを一括表示。応答は約0.1〜0.2秒（同一マシン実測で `solaar show`
+  の約14倍速、[数値と比較手法](docs/benchmarks.ja.md)）
+- DPI変更（`dpi set 1600`）・ポーリング変更（`rate set 1000`）・
+  オンボードプロファイルの選択/編集/バックアップ/復元。書き込みはマウス内蔵
+  Flashへ CRC検証と読み戻し付きで行われ、電源投入時にマウス側が復元するため
+  **PC側に何も常駐させなくても**設定が残ります
+- `monitor 60`: 小さな常駐プロセスが `status.json` を常に更新。電池履歴の記録と
+  低バッテリー通知（20%/10%、縁トリガー1回ずつ）付き
+- スクリプト友好: ターミナル・cron・SSHから同じCLI、出力言語は `LANG` に追従し
+  実行ごとに `--lang en|ja` で上書き、終了コードは安定
+
+## すぐ試す
+
+### Linux
 
 ```sh
 git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
@@ -30,11 +53,36 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ./target/release/liGhtHUB status
 ```
 
-`status` 1回でバッテリー・DPI・ポーリング・オンボードプロファイルを一括表示。
-出力言語は `LANG` に追従します（実行ごとに切り替えるには `--lang en|ja`）。
+udevルールの導入が唯一のセットアップ手順（非rootで `hidraw` を使うため）。
+AUR向けPKGBUILDは `packaging/aur/` にあります。更新・削除・トラブル対処まで
+含めた詳細: [docs/install-linux.ja.md](docs/install-linux.ja.md)。
+
+### Windows
+
+[Releases](https://github.com/camptunnelsorry/lighthub/releases) の
+`liGhtHUB-<tag>-windows-x86_64.zip`（0.1.10から提供）を解凍して実行:
+
+```powershell
+.\liGhtHUB.exe status
+```
+
+ビルドもできます（コマンドはLinuxと同じ）:
+
+```powershell
+git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
+cargo build --release   # -> target\release\liGhtHUB.exe
+```
+
+管理者権限・ドライバ導入・udevは不要です。常駐モニタ（タスクスケジューラの
+ログオントリガー）を入れるなら `.\install-monitor.ps1`、削除は
+`.\uninstall.ps1`。詳細: [docs/install-windows.ja.md](docs/install-windows.ja.md)。
+
+マウスがスリープしていると実行は
+`error: no HID++ device response (asleep? nudge the mouse)` で終わります。
+マウスを動かしてから再実行してください。
 
 <details>
-<summary>出力例（LANG=ja）</summary>
+<summary>出力例（Linux。Windowsはノード行の違いのみ）</summary>
 
 ```text
 $ ./target/release/liGhtHUB status
@@ -54,47 +102,52 @@ LED: ファームウェア駆動（照会インターフェースなし）
 
 </details>
 
-任意でKDEパネルに電池%と現在DPIを表示（常駐ヘルパー3MB未満）。本マシン実機スクリーンショット:
+## Linux と Windows の対応早見
+
+| | Linux | Windows |
+| --- | --- | --- |
+| CLI: status / dpi / rate / プロファイル / watch | 可 | 可（0.1.10から） |
+| マウス内蔵Flashへの書き込み（CRC+読み戻し） | 可 | 可 |
+| 常駐 `monitor` | 可（udevルールが必要） | 可（タスクスケジューラのログオントリガー） |
+| 低バッテリー通知 | `notify-send` | トースト通知 |
+| セットアップ手順 | udevルール1つ | なし（非管理者・ドライバ不要） |
+| KDEパネルウィジェット | 任意導入 | 対象外 |
+| 自動更新スクリプト+timer | 有 | 無 |
+| 検証済み接続 | LIGHTSPEEDレシーバー | LIGHTSPEEDレシーバー |
+| Bluetooth直結 | 未検証 | 未検証 |
+
+HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデバイスの発見とI/Oだけ
+（`/dev/hidraw*` と SetupAPI + HID API、Windows側はソース内自己宣言FFI）。
+依存クレートゼロは両OSで維持しています。
+
+## KDEパネル表示（Linux・任意）
+
+常駐モニタ（3MB未満）がPlasma 6パネルへ電池%と現在DPIを表示します。
+本マシン実機スクリーンショット:
 
 ![KDEパネルに電池95%とDPI1800を表示](assets/panel_context.png)
 
 拡大: ![ウィジェット](assets/widget.png)
 
+設計と導入: [docs/panel.ja.md](docs/panel.ja.md)。
+
 ## 資料
 
-| ページ | 内容 |
-| --- | --- |
-| [docs/install-linux.ja.md](docs/install-linux.ja.md) | ビルド、udevルール、更新、削除、トラブル対処 |
-| [docs/cli.ja.md](docs/cli.ja.md) | コマンド全一覧、出力言語、設定の永続化 |
-| [docs/install-windows.ja.md](docs/install-windows.ja.md) | ビルド、ログオンタスク、更新、削除、トラブル対処 |
-| [docs/panel.ja.md](docs/panel.ja.md) | KDEパネルappletと常駐monitorの構成 |
-| [docs/benchmarks.ja.md](docs/benchmarks.ja.md) | Solaar / ratbagd / pxmouse / G HUB との実測比較 |
-
-**Windowsビルドは0.1.10から提供**しています。HID++層はそのまま、デバイスの発見と
-I/OだけをSetupAPI/HID APIに差し替えました（依存クレートゼロは維持）。
-Windows 11実機（同一機体・USBレシーバー）で実測済み。詳しくは
-[docs/install-windows.ja.md](docs/install-windows.ja.md)。KDEパネルウィジェットはLinux専用です。
-
-## 特徴
-
-- 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）。
-  他のHID++ 2.0ゲーミングマウスで動く可能性は高いですが**未検証**
-- DPI・ポーリング・オンボードプロファイル。マウスFlashへの書き込みは
-  CRC検証と読み戻し付きで、電源投入時にマウス側が復元するため
-  **PC側に何も常駐させなくても**設定が残ります
-- `monitor 60`: 常駐ステータス書き出し（実測 約3MB RSS、CPUほぼ0）。
-  電池履歴の記録と低バッテリー通知（20%/10%、縁トリガー1回ずつ）付き
-- KDE Plasma 6 applet（そのJSONを読むだけ）。ツールチップはシステム言語に追従
-- `status` の応答は 約0.1〜0.2秒。同一マシン実測で `solaar show` の約14倍速
-  （[数値と比較手法](docs/benchmarks.ja.md)）
+| ページ | 対象 | 内容 |
+| --- | --- | --- |
+| [docs/install-linux.ja.md](docs/install-linux.ja.md) | Linux | ビルド、udevルール、更新、削除、トラブル対処 |
+| [docs/install-windows.ja.md](docs/install-windows.ja.md) | Windows | zip/ビルド、ログオンタスク、更新、削除、トラブル対処 |
+| [docs/cli.ja.md](docs/cli.ja.md) | 両OS | コマンド全一覧、出力言語、設定の永続化 |
+| [docs/panel.ja.md](docs/panel.ja.md) | Linux | KDEパネルappletと常駐monitorの構成 |
+| [docs/benchmarks.ja.md](docs/benchmarks.ja.md) | Linux実測 | Solaar / ratbagd / pxmouse / G HUB との比較 |
 
 ## 制限・注意
 
-- Windows対応済み（I/O層のみSetupAPI/HID APIに差し替え、プロトコルスタック不変。USBレシーバー経由を同一機体で実測。KDEパネルウィジェットはLinux専用）
+- 実機検証は1機種のみ。他機種での動作報告やIssueを歓迎します
+- Bluetooth直結は両OSとも未検証（LIGHTSPEEDレシーバー経由はLinux・Windowsで実測済み）
 - マクロの詳細編集、lighting制御（本機の 0x8070 は全照会が error 0x05）、
   ホスト側ボタン再定義（この機種は 0x1B04 非搭載）は対象外
 - リフトオフ距離・軸別DPIはこの機種に機能なし／書き込み拒否
-- 実機検証は1機種のみ。他機種での動作報告やIssueを歓迎します
 
 <details>
 <summary>OpenMouse との役割の違い（競合ではなく補完）</summary>
