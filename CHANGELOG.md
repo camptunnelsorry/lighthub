@@ -40,7 +40,9 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   「通知を送信しました」を印字（トーストの画面表示そのものは目視確認遺留）。
 - 追加: CI release に windows-x86_64 ジョブ（windows-latest既定のMSVCターゲット、
   exe+ps1 2本のzip。既存 linux-x86_64 ジョブは不変）。
-  *このCIジョブ自体は未実行。tag更新時の初回Actionsで確認が必要。
+  *CI実行済み・確認完了（2026-12-06、run #12 / tag v0.1.10）: linux-x86_64・
+  windows-x86_64 とも success。zip内exe 439,808 bytesをダウンロードして
+  `liGhtHUB.exe --version` = liGhtHUB 0.1.10 を実測。
 
 ## Docs-only — 2026-12-06 (版本号なし: 資料のみの変更)
 
