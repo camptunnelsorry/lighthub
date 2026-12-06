@@ -39,6 +39,7 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 | デバイス通知の表示 | `liGhtHUB listen 30` | 設定変更・リンク・スリープなどのプッシュ |
 | ボタンスパイ | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110（ボタン数読取は実機確認済み。通知配信は機体依存） |
 | 通知経路の確認 | `liGhtHUB notify-test` | テスト通知を1件送信（低バッテリー通知のデスクトップ経路を確認） |
+| 自己更新（Windows） | `liGhtHUB update [--check]` | 最新GitHubリリースと比較してexeを同一パスで差し替え（monitorタスクも自動再開）。`--install-autoupdate` / `--uninstall-autoupdate` で日次チェックの登録/解除（任意） |
 | RAW HID++ リクエスト | `liGhtHUB raw 2201 2` | デバッグ用。`--idx N`で対象機指定 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
 | バージョン表示 | `liGhtHUB --version` / `-V` | |

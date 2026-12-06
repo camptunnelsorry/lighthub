@@ -126,7 +126,7 @@ led: firmware-driven (no query interface)
 | low-battery notice | `notify-send` | toast notification |
 | setup step | one udev rule | none (no admin, no driver) |
 | KDE panel widget | optional add-on | not available |
-| self-update script + timer | yes | no |
+| self-update | script + systemd timer | built-in `update` command (+ optional daily task) |
 | verified transport | LIGHTSPEED receiver | LIGHTSPEED receiver |
 | Bluetooth-direct | untested | untested |
 

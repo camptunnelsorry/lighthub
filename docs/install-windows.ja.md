@@ -114,4 +114,8 @@ powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
 
 - KDEパネルウィジェットは Linux 専用です。
 - Bluetooth直結は未検証（USBレシーバー経由のみ実測）。
-- 自動更新スクリプト（`scripts/update.sh`）は Linux 専用です。
+- 自動更新スクリプト（`scripts/update.sh`）は Linux 専用です。Windows では組み込みの
+  `.\liGhtHUB.exe update` が同じ役割を果たします（最新 GitHub リリースと比較、新しい
+  exe は `--version` を検証してから同一パスへ差し替え、monitor タスクも自動再開）。
+  日次チェックは `.\liGhtHUB.exe update --install-autoupdate` で任意登録（06:30 の
+  一発起動タスク、常駐プロセスなし）。

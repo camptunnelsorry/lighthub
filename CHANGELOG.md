@@ -10,6 +10,32 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.11 — 2026-12-07 (Windows: 自己更新コマンド、タスク常時表示)
+
+- 追加（Windows）: `liGhtHUB update` 自己更新。Linux版の scripts/self-update.sh +
+  systemd timer に対応する組み込み実装。最新GitHubリリースの windows-x86_64.zip を
+  curl.exe で取得、System32\tar.exe で解凍、`--version` 検証後に同一パスへ差し替え、
+  `schtasks /Run` でmonitorを自動再開。OS同梱ツールだけをサブプロセス使用で
+  新規crateなし（依存クレートゼロ維持）。JSON解析は最小自前（serde不入れ）。
+- 追加（Windows）: `update --check`（比較のみ）と opt-in の日次自動チェック
+  `update --install-autoupdate` / `--uninstall-autoupdate`（schtasks の 06:30 一発
+  起動タスク `liGhtHUB-update`。常駐プロセスなし）。既定では登録しない。
+- 安全策: 差し替え前に `.old` へ退避。新版の `--version` が期待値と違う、または
+  起動不能なら `.old` を復元（bash版 self-update.sh と同じロールバック）。
+  GitHub API 疎通不可は現状維持で RC=0。monitorの60秒ループはネットワーク不変
+  （更新はこのコマンドを一発起動したときだけ）。
+- 変更: `install-monitor.ps1` の `-Hidden` を除去。スケジュールされたタスクは
+  デフォルトでタスクスケジューラ/タスクマネージャーから見える（実測 Hidden:False）。
+- 変更: `uninstall.ps1` は `liGhtHUB-update`（日次チェック）も解除。
+- 実機確認（Windows 11）: 0.1.10→0.1.11 の更新成功（exe差し替え、.old退避、
+  monitor PID 7716 自動再開）、`update --check` up-to-date、`--install-autoupdate`
+  登録→`schtasks /Run` 1回実行 RC=0→`--uninstall-autoupdate` 解除まで一気通貫。
+- テスト: リリースJSON解析のユニットテスト3件（windows asset選択、asset欠落時に
+  None、スペース混在JSON許容）。版本号は Cargo.toml / Cargo.lock /
+  packaging/aur/PKGBUILD の3箇所同期（0.1.11）。
+
+---
+
 ## 0.1.10 — 2026-12-06 (Windowsビルド追加)
 
 - 追加: Windows対応。HID++ 2.0のプロトコル層は不変で、デバイスの発見とI/Oだけを

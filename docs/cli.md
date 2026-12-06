@@ -40,6 +40,7 @@ CachyOS, kernel 7.3, Wayland.
 | Device push events | `liGhtHUB listen 30` | configChange / link / sleep notifications |
 | Button spy events | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110 (count read verified; pushes device-dependent) |
 | Notification path check | `liGhtHUB notify-test` | sends one test desktop notification |
+| Self-update (Windows) | `liGhtHUB update [--check]` | compares with the latest GitHub Release and swaps the binary in place (monitor task restarts); `--install-autoupdate` / `--uninstall-autoupdate` manage an optional daily check |
 | Raw HID++ request | `liGhtHUB raw 2201 2` | Debug; `--idx N` selects the device |
 | HID++ feature table | `liGhtHUB probe` | |
 | Version | `liGhtHUB --version` / `-V` | |

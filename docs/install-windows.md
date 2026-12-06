@@ -117,4 +117,10 @@ powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
 - The KDE panel widget is Linux-only.
 - Bluetooth-direct connections are untested; only the LIGHTSPEED receiver path
   is verified.
-- The self-update script (`scripts/update.sh`) is Linux-only.
+- The self-update script (`scripts/update.sh`) is Linux-only; on Windows the
+  built-in `.\liGhtHUB.exe update` covers the same job: it compares against the
+  latest GitHub Release, downloads the zip, verifies the new binary reports the
+  expected `--version` before swapping it in at the same path, and restarts the
+  monitor task. An optional daily check can be registered with
+  `.\liGhtHUB.exe update --install-autoupdate` (around 06:30, one-shot
+  scheduled task, no resident process; `--uninstall-autoupdate` removes it).
