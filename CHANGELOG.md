@@ -10,6 +10,21 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.13 — 2026-12-07 (Windows: ダブルクリックで消せる uninstall.bat)
+
+- 追加: `uninstall.bat`。ダブルクリックで 1) `uninstall.ps1`（タスク登録解除→
+  プロセス停止→`%LOCALAPPDATA%\liGhtHUB` 削除）を実行、2) キー入力後に
+  フォルダごと自己削除。実行中の .bat は自分の入ったフォルダを直接消せないため、
+  %TEMP% に 3秒遅延のクリーンアップスクリプトを書いて切り離し実行する。
+- CI の Windows zip は exe / install-monitor.ps1 / uninstall.ps1 / uninstall.bat
+  の4点入り。`install-monitor.ps1` の完了メッセージも uninstall.bat 案内に変更。
+- 補足: .ps1 はダブルクリックでメモ帳が開くだけ（実行されない）が、.bat は実行される。
+  ダウンロード由来で SmartScreen 警告が出たら「詳細情報」→「実行」。
+  Defender の除外設定はスクリプトでは解除しない（管理者が必要なので手動）。
+- 版本号は Cargo.toml / Cargo.lock / packaging/aur/PKGBUILD の3箇所同期（0.1.13）。
+
+---
+
 ## 0.1.12 — 2026-12-07 (Windows: モニターがkillで止まり続ける問題の修正)
 
 - 原因（実測）: 0.1.11 の `-Hidden` 除去でコンソール窓が見えるようになり、その窓を

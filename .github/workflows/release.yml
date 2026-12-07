@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory pkg | Out-Null
-          Copy-Item target/release/liGhtHUB.exe, install-monitor.ps1, uninstall.ps1 pkg/
+          Copy-Item target/release/liGhtHUB.exe, install-monitor.ps1, uninstall.ps1, uninstall.bat pkg/
           Compress-Archive -Path pkg/* `
             -DestinationPath "liGhtHUB-$env:GITHUB_REF_NAME-windows-x86_64.zip"
       - uses: softprops/action-gh-release@v2
@@ -47,5 +47,6 @@ jobs:
           files: liGhtHUB-*.zip
           body: |
             Windows x86_64 binary + logon-task scripts (install-monitor.ps1 /
-            uninstall.ps1). No admin rights, no driver, no udev. The KDE panel
-            widget is Linux-only; Bluetooth-direct connections are untested.
+            uninstall.ps1 / double-click uninstall.bat). No admin rights, no
+            driver, no udev. The KDE panel widget is Linux-only;
+            Bluetooth-direct connections are untested.

@@ -51,4 +51,4 @@ if (Test-Path $status) {
     Write-Host "status file: $status (not written yet: device asleep? wake it and wait one interval)"
 }
 Write-Host
-Write-Host "remove later: uninstall.ps1"
+Write-Host "remove later: double-click uninstall.bat (or run uninstall.ps1)"
