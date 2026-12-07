@@ -147,7 +147,8 @@ different roles:
 | license | AGPL-3.0 | MIT (independent implementation) |
 
 Practical combination: OpenMouse (or Solaar) for broad device setup; liGhtHUB
-for the always-on panel readout and scripted control of the one mouse you own.
+for the always-on readout (KDE panel on Linux) and scripted control of the one
+mouse you own.
 
 </details>
 
