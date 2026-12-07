@@ -15,16 +15,30 @@ if (-not $Bin -or -not (Test-Path $Bin)) {
 }
 $task = 'liGhtHUB-monitor'
 $action  = New-ScheduledTaskAction -Execute $Bin -Argument 'monitor 60' -WorkingDirectory (Split-Path -Parent $Bin)
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+# Two triggers. (1) Logon: monitor is up at every session start. (2) Once at
+# install time, repeating every 5 min forever: the self-heal net. A killed
+# monitor is revived within one interval no matter how it died (measured
+# 2026-12-07: console window closed -> exit 0xC000013A). Notes from that
+# measurement: RestartOnFailure did NOT fire for an externally killed process,
+# and a Repetition attached to the LOGON trigger never schedules while the
+# session is already running — a separate Once trigger carries the repetition.
+# TimeSpan.Zero for the duration serializes as PT0S and is rejected for
+# triggers (0x80041318); 9999 days is the practical "no end date".
+# MultipleInstances=IgnoreNew keeps exactly one instance across ticks.
+$triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+$triggerRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date) `
+    -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 9999)
+$triggers = @($triggerLogon, $triggerRepeat)
 # TimeSpan.Zero = no time limit; the default 3-day cap would stop the monitor.
-# IgnoreNew keeps exactly one instance; the loop itself survives device sleep
-# and unplug. Restart x3 (1 min apart) covers the measured kill case: a process
-# ended from outside (Task Manager / taskkill, exit 0xC000013A) stayed dead
-# forever because the only trigger is logon. uninstall.ps1 unregisters the
-# task before killing the process, so a deliberate removal stays removed.
-# deliberately NOT -Hidden: the task stays visible in Task Scheduler by default
-$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Settings $settings `
+# The loop itself survives device sleep and unplug. uninstall.ps1 unregisters
+# the task before killing the process, so a deliberate removal stays removed.
+# -Hidden hides ONLY the console window. The 0.1.11 experiment without it made
+# the black window closable and one accidental click killed the monitor
+# (0xC000013A = STATUS_CONTROL_C_EXIT). Hidden does not hide the process:
+# Task Manager > Details still lists liGhtHUB.exe and the task stays visible
+# in Task Scheduler.
+$settings = New-ScheduledTaskSettingsSet -Hidden -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName $task -Action $action -Trigger $triggers -Settings $settings `
     -Description 'liGhtHUB battery monitor (writes status.json for tools and notifications)' -Force | Out-Null
 Start-ScheduledTask -TaskName $task
 Start-Sleep -Seconds 5

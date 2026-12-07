@@ -10,6 +10,26 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.12 — 2026-12-07 (Windows: モニターがkillで止まり続ける問題の修正)
+
+- 原因（実測）: 0.1.11 の `-Hidden` 除去でコンソール窓が見えるようになり、その窓を
+  × で閉じると exit 0xC000013A (STATUS_CONTROL_C_EXIT) で monitor が死ぬ。トリガーが
+  ログオン単発だけのタスクは RestartCount 3 回を消費すると NextRun 空で次実行なし
+  → 「起動してもすぐ消える」「タスクマネージャーに映らない」の実体（Defender は無罪:
+  検出/遮断イベント 0件、WER クラッシュ 0件、exeハッシュはCI公開版と一致）。
+- 変更: `install-monitor.ps1` を `-Hidden` に戻す。Hidden は窓だけを隠す。プロセスは
+  タスクマネージャー（詳細タブ）に以前から表示される（2026-12-07 の要望も満たす）。
+- 変更: ログオントリガーに加え、登録時刻起点の「5分間隔×9999日」再現実行トリガーを追加
+  （ログオントリガーに付けたRepetitionは稼働中セッションでは次実行を作らない、という
+  実測に基づく）。外部kill・クラッシュ後も遅くとも5分で自動復活。
+- 実機確認（Windows 11 build 26300）: 再登録後 Hidden:True / Onceトリガー rep=PT5M
+  dur=P9999D、20:06:00 に実プロセスをkill → 20:10:51（次の5分tick）に自動復活を計測、
+  NextRun 継続・インスタンス1つ。注意2つ: RestartOnFailure(3回/分)は外部killでは
+  発火しなかった。トリガーのDurationに PT0S は不可（0x80041318）→ 9999日采用。
+- 版本号は Cargo.toml / Cargo.lock / packaging/aur/PKGBUILD の3箇所同期（0.1.12）。
+
+---
+
 ## 0.1.11 — 2026-12-07 (Windows: 自己更新コマンド、タスク常時表示)
 
 - 追加（Windows）: `liGhtHUB update` 自己更新。Linux版の scripts/self-update.sh +
