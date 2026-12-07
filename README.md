@@ -11,7 +11,7 @@ Written in Rust with **zero dependencies** (std only):
 - one binary: 594 KB (Linux release) / 440 KB (Windows release zip; the local
   build on this machine is 578 KB — toolchain difference)
 - optional resident monitor: ~3 MB RSS (Linux) / 5.4 MB WorkingSet at start
-  (Windows, 1 sample; [numbers](docs/install-windows.md))
+  (Windows, 1 sample; [numbers](docs/windows.md))
 - verified on one device: **Logitech G PRO X SUPERLIGHT** (Japan: Logicool
   G-PPD-003WL) via its LIGHTSPEED USB receiver, on Linux and on Windows 11
 
@@ -44,52 +44,26 @@ Written in Rust with **zero dependencies** (std only):
 - script-friendly: plain CLI for terminal, cron, SSH; output language follows
   `LANG`, override per run with `--lang en|ja`; stable exit codes
 
-## Quick start
+## Start here: pick your platform
 
-### Linux
+Docs are split **platform first, then language**. Each platform page is
+self-contained and covers install, update, uninstall and troubleshooting for
+that platform only — you never have to skip the other platform's parts.
 
-```sh
-git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
-cargo build --release
-sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/
-sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
-./target/release/liGhtHUB status
-```
+| Platform | English | 日本語 |
+| --- | --- | --- |
+| **Linux** | [docs/linux.md](docs/linux.md) | [docs/linux.ja.md](docs/linux.ja.md) |
+| **Windows** | [docs/windows.md](docs/windows.md) | [docs/windows.ja.md](docs/windows.ja.md) |
 
-The udev rule is the only setup step (non-root access to `hidraw`). An AUR
-PKGBUILD is provided in `packaging/aur/`. Full guide — updating, uninstall,
-troubleshooting: [docs/install-linux.md](docs/install-linux.md).
+One-line version:
 
-### Windows
-
-Download `liGhtHUB-<tag>-windows-x86_64.zip` from
-[Releases](https://github.com/camptunnelsorry/lighthub/releases) (since 0.1.10),
-unzip, and run:
-
-```powershell
-.\liGhtHUB.exe status
-```
-
-Or build it yourself — the command is the same as on Linux:
-
-```powershell
-git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
-cargo build --release   # -> target\release\liGhtHUB.exe
-```
-
-No admin rights, no driver, no udev. For an always-on monitor (Task Scheduler
-logon task), from inside the unzipped folder:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
-```
-
-Windows marks downloaded files (Zone.Identifier) and the default script policy
-can reject `.ps1` files (`UnauthorizedAccess`); the `Bypass` above avoids that,
-or clear the marks with `Get-ChildItem | Unblock-File`. Double-clicking
-`liGhtHUB.exe` only prints usage and exits (console-app design) — run it in a
-terminal as `.\liGhtHUB.exe status`. Remove everything again with
-`.\uninstall.ps1`. Full guide: [docs/install-windows.md](docs/install-windows.md).
+- **Linux**: `git clone` + `cargo build --release`, one udev rule
+  (`sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/` + `udevadm` reload), then
+  `./target/release/liGhtHUB status`. AUR PKGBUILD in `packaging/aur/`.
+- **Windows**: download `liGhtHUB-<tag>-windows-x86_64.zip` from
+  [Releases](https://github.com/camptunnelsorry/lighthub/releases) (since
+  0.1.10), unzip, run `.\liGhtHUB.exe status` in PowerShell. No admin rights,
+  no driver, no udev.
 
 If the mouse has gone to sleep, a run ends with
 `error: no HID++ device response (asleep? nudge the mouse)` — move the mouse
@@ -149,8 +123,8 @@ Design and install: [docs/panel.md](docs/panel.md).
 
 | Page | Platform | Contents |
 | --- | --- | --- |
-| [docs/install-linux.md](docs/install-linux.md) | Linux | build, udev rule, updating, uninstall, troubleshooting |
-| [docs/install-windows.md](docs/install-windows.md) | Windows | zip or build, logon task, updating, uninstall, troubleshooting |
+| [docs/linux.md](docs/linux.md) | Linux | build, udev rule, updating, uninstall, troubleshooting |
+| [docs/windows.md](docs/windows.md) | Windows | zip or build, logon task, updating, uninstall, troubleshooting |
 | [docs/cli.md](docs/cli.md) | both | full command reference, output language, persistence |
 | [docs/panel.md](docs/panel.md) | Linux | KDE applet + resident monitor design |
 | [docs/benchmarks.md](docs/benchmarks.md) | Linux (measured) | comparison vs Solaar / ratbagd / pxmouse / G HUB |

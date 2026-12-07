@@ -1,7 +1,7 @@
 # CLI reference
 
 Back to [README](../README.md) · Japanese: [cli.ja.md](cli.ja.md) ·
-Install/updates: [install-linux.md](install-linux.md)
+Install/updates: [linux.md](linux.md)
 
 Verified device: **Logitech G PRO X SUPERLIGHT** (the global product name).
 In Japan the same mouse is sold by **Logicool** (Logitech's Japanese brand)

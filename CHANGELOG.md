@@ -10,6 +10,23 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## ドキュメント再編 — 2026-12-07 (版本号なし: docs・CI文面のみの変更)
+
+- ドキュメントを OS別→日英で完全分離: `docs/install-linux.(md|ja.md)` /
+  `docs/install-windows.(md|ja.md)` → `docs/linux.md` / `docs/linux.ja.md` /
+  `docs/windows.md` / `docs/windows.ja.md`。各ページはそのOSの内容だけで完結し、
+  WinとLinuxが同一ページに混在しない。README（日英）は「OS → 言語」で分岐する
+  ランディングに変更。docs/cli・docs/panel 内の相互リンクも新名前に追従。
+- GitHub Releases の本文をバージョン別（更新内容・追加機能・修正バグ）に変更:
+  `scripts/release-notes.py` が CHANGELOG.md の該当バージョン節から生成し、CI
+  （`release.yml`）が `body_path` で渡す。これまで全リリースに同一文面が繰り返されていた
+  定型文を撤去。CHANGELOG が薄い v0.1.1 / v0.1.2 は git 差分から
+  `docs/release-notes/<tag>.md` で補足（v0.1.0→v0.1.1 は src 変更なしの
+  8 files +158/−6・commit 71f715b。v0.1.1→v0.1.2 は日英二言語出力・
+  10 files +710/−183）。既存13リリース（v0.1.1〜v0.1.13）の本文も同方式で書き換え。
+
+---
+
 ## 0.1.13 — 2026-12-07 (Windows: ダブルクリックで消せる uninstall.bat)
 
 - 追加: `uninstall.bat`。ダブルクリックで 1) `uninstall.ps1`（タスク登録解除→

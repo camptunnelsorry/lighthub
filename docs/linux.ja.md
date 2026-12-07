@@ -1,6 +1,25 @@
-# インストール・更新・削除（Linux）
+# liGhtHUB Linux版
 
-[README](../README.ja.md) へ戻る · English: [install-linux.md](install-linux.md)
+このページは **Linux のみ** の内容です。他ページ:
+[README.ja.md](../README.ja.md) · English: [linux.md](linux.md) ·
+Windows版: [windows.ja.md](windows.ja.md)
+
+検証機: Logicool G PRO X SUPERLIGHT（自己申告名 "PRO X Wireless"）、
+LIGHTSPEED USBレシーバー（`046d:c547`）経由。他の HID++ マウスは未検証です。
+liGhtHUB は HID++ 2.0 でマウスを直接読み書きします（バッテリー、DPI、
+ポーリングレート、ボタン割当、DPIシフト）。設定はすべてマウスのオンボード
+メモリに保存され、アプリ終了後や別のOSでもそのまま効きます。バイナリは
+約0.55 MB・依存クレートゼロ、常駐monitorは RSS 1 MB 未満です。
+
+## まず試す
+
+```sh
+liGhtHUB status      # バッテリー・DPI・レート・profile — 約0.1秒
+liGhtHUB watch       # リアルタイム: バッテリー + DPIシフト + ボタンイベント (Ctrl-Cで終了)
+```
+
+コマンド一覧・オプション・出力例は [cli.ja.md](cli.ja.md)。出力言語は
+LANG/LC_ALL に追従し、`--lang en|ja` で実行ごとに上書きできます。
 
 ## ビルド（ソースから）
 
@@ -14,7 +33,7 @@ Rust stable のみでビルドできます（外部クレートなし）。
 → glibc ≥ 2.35 で動作）。Arch系は `packaging/aur/PKGBUILD` がソースから
 ビルドします（実行時依存ゼロ）。
 
-Windowsビルドは0.1.10から提供（[install-windows.ja.md](install-windows.ja.md)参照）。
+Windowsビルドは0.1.10から提供（[windows.ja.md](windows.ja.md)参照）。
 
 ## /dev/hidraw へのアクセス
 
@@ -35,7 +54,8 @@ bash install-tray.sh           # applet + systemd user service を導入
 ```
 
 何を入れるスクリプトで、どう動く構造なのか、パネルへの追加手順は
-[docs/panel.ja.md](panel.ja.md) にまとめました。
+[panel.ja.md](panel.ja.md) にまとめました。マウススリープ後の最初の取得だけ
+数秒かかることがあります（起床後1秒以内に数値は復旧します）。
 
 ## 更新手順
 
@@ -96,3 +116,12 @@ rm ~/.local/bin/liGhtHUB ~/.local/bin/liGhtHUB.old   # Releaseバイナリ導入
   以降は 約0.1〜0.2秒 で応答します。
 - **ウィジェットにアイコンだけ出て数値が出ない** → Plasma 6の `file://`
   制限。`bash install-tray.sh` を再実行（drop-inを配置します）。
+
+## 関連ドキュメント
+
+- コマンド一覧: [cli.ja.md](cli.ja.md)
+- KDEパネルウィジェット詳細: [panel.ja.md](panel.ja.md)
+- メモリ・CPU・遅延実測: [benchmarks.ja.md](benchmarks.ja.md)
+- 非公式である旨・免責: [README.ja.md](../README.ja.md)
+
+ライセンス: MIT

@@ -1,7 +1,7 @@
 # KDE panel widget (battery + DPI)
 
 Back to [README](../README.md) · Japanese: [panel.ja.md](panel.ja.md) ·
-Install script details: [install-linux.md](install-linux.md)
+Install script details: [linux.md](linux.md)
 
 ## How it is built (two halves)
 
@@ -52,5 +52,5 @@ The panel configuration survives logout, so it reappears automatically.
 ## Removing
 
 `bash uninstall.sh` (from the clone) removes service, applet, drop-in and
-status files — see [install-linux.md](install-linux.md#uninstall-if-you-do-not-like-it).
+status files — see [linux.md](linux.md#uninstall-if-you-do-not-like-it).
 To remove only the widget: right-click it → Remove from Panel.

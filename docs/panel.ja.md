@@ -1,7 +1,7 @@
 # KDEパネルウィジェット（バッテリー+DPI）
 
 [README](../README.ja.md) へ戻る · English: [panel.md](panel.md) ·
-スクリプトの導入手順: [install-linux.ja.md](install-linux.ja.md)
+スクリプトの導入手順: [linux.ja.md](linux.ja.md)
 
 ## 構成（2つの部品）
 
@@ -50,5 +50,5 @@ bash install-tray.sh           # applet + systemd user service を導入
 ## 削除
 
 `bash uninstall.sh`（clone 内で実行）でサービス・applet・drop-in・状態ファイルを
-一括削除します（[install-linux.ja.md](install-linux.ja.md#削除気に入らなかった場合)）。
+一括削除します（[linux.ja.md](linux.ja.md#削除気に入らなかった場合)）。
 ウィジェットだけ消す場合は、パネルで右クリック → パネルから削除。

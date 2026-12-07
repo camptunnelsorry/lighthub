@@ -11,7 +11,7 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 - 単一バイナリ: Linuxリリース 594KB / Windowsリリースzip 440KB
   （本機のローカルビルドは578KB。ツールチェーンの差）
 - 任意の常駐モニタ: Linux で約3MB RSS / Windows で起動時 5.4MB WorkingSet
-  （1試行。[数値と指標名](docs/install-windows.ja.md)）
+  （1試行。[数値と指標名](docs/windows.ja.md)）
 - 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）、
   LIGHTSPEED USBレシーバー経由で Linux・Windows 11 とも実機実測済み
 
@@ -42,52 +42,24 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 - スクリプト友好: ターミナル・cron・SSHから同じCLI、出力言語は `LANG` に追従し
   実行ごとに `--lang en|ja` で上書き、終了コードは安定
 
-## すぐ試す
+## まずここ: 環境を選んでください
 
-### Linux
+ドキュメントは **OS別に完全分離**、そこから日英に分かれます。各ページは
+そのOSの手順だけで完結し、他OSの部分を飛ばしながら読む必要はありません。
 
-```sh
-git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
-cargo build --release
-sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/
-sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
-./target/release/liGhtHUB status
-```
+| 環境 | 日本語 | English |
+| --- | --- | --- |
+| **Linux** | [docs/linux.ja.md](docs/linux.ja.md) | [docs/linux.md](docs/linux.md) |
+| **Windows** | [docs/windows.ja.md](docs/windows.ja.md) | [docs/windows.md](docs/windows.md) |
 
-udevルールの導入が唯一のセットアップ手順（非rootで `hidraw` を使うため）。
-AUR向けPKGBUILDは `packaging/aur/` にあります。更新・削除・トラブル対処まで
-含めた詳細: [docs/install-linux.ja.md](docs/install-linux.ja.md)。
+1行版:
 
-### Windows
-
-[Releases](https://github.com/camptunnelsorry/lighthub/releases) の
-`liGhtHUB-<tag>-windows-x86_64.zip`（0.1.10から提供）を解凍して実行:
-
-```powershell
-.\liGhtHUB.exe status
-```
-
-ビルドもできます（コマンドはLinuxと同じ）:
-
-```powershell
-git clone https://github.com/camptunnelsorry/lighthub && cd lighthub
-cargo build --release   # -> target\release\liGhtHUB.exe
-```
-
-管理者権限・ドライバ導入・udevは不要です。常駐モニタ（タスクスケジューラの
-ログオントリガー）を入れるなら、展開したフォルダで:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
-```
-
-ダウンロードしたファイルにはWindowsのマーク（Zone.Identifier）が付き、
-既定のポリシーでは`.ps1`が`UnauthorizedAccess`で拒されることがあります。
-上の`Bypass`はそれを避ける書き方です（マークを外すなら
-`Get-ChildItem | Unblock-File`）。exeをダブルクリックすると使い方表示だけで
-終了します（コンソールアプリの仕様）。PowerShellでは先頭に`.\`を付けて
-`.\liGhtHUB.exe status`のように実行します。削除は`.\uninstall.ps1`。
-詳細: [docs/install-windows.ja.md](docs/install-windows.ja.md)。
+- **Linux**: `git clone` + `cargo build --release`、udevルール1つ
+  （`sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/` + `udevadm` 再読込）で
+  `./target/release/liGhtHUB status`。AUR向けPKGBUILDは `packaging/aur/`。
+- **Windows**: [Releases](https://github.com/camptunnelsorry/lighthub/releases) の
+  `liGhtHUB-<tag>-windows-x86_64.zip`（0.1.10から）を解凍して PowerShell で
+  `.\liGhtHUB.exe status`。管理者権限・ドライバ・udevは不要。
 
 マウスがスリープしていると実行は
 `error: no HID++ device response (asleep? nudge the mouse)` で終わります。
@@ -147,8 +119,8 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 
 | ページ | 対象 | 内容 |
 | --- | --- | --- |
-| [docs/install-linux.ja.md](docs/install-linux.ja.md) | Linux | ビルド、udevルール、更新、削除、トラブル対処 |
-| [docs/install-windows.ja.md](docs/install-windows.ja.md) | Windows | zip/ビルド、ログオンタスク、更新、削除、トラブル対処 |
+| [docs/linux.ja.md](docs/linux.ja.md) | Linux | ビルド、udevルール、更新、削除、トラブル対処 |
+| [docs/windows.ja.md](docs/windows.ja.md) | Windows | zip/ビルド、ログオンタスク、更新、削除、トラブル対処 |
 | [docs/cli.ja.md](docs/cli.ja.md) | 両OS | コマンド全一覧、出力言語、設定の永続化 |
 | [docs/panel.ja.md](docs/panel.ja.md) | Linux | KDEパネルappletと常駐monitorの構成 |
 | [docs/benchmarks.ja.md](docs/benchmarks.ja.md) | Linux実測 | Solaar / ratbagd / pxmouse / G HUB との比較 |
