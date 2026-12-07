@@ -10,6 +10,47 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.13 追記 — 2026-12-08 (Windows: monitor を本体に統合・デフォルトON)
+
+版本号は 0.1.13 のまま（再配布 zip は同名で差し替え）。
+
+**日本語**
+- 変更: monitor を `liGhtHUB.exe` 本体に統合。`liGhtHUB.exe monitor on|off|status`
+  で ON/OFF と状態確認。`install-monitor.ps1` は不要化（deprecated、手動再登録用に残置）
+- 追加: インストール後の初回デバイス操作（`status` 等）でタスク
+  `liGhtHUB-monitor` を自動登録し即起動（**デフォルトON**）。
+  ON/OFF は `%LOCALAPPDATA%\liGhtHUB\config.toml` の `monitor = on|off` に保存
+- 変更: `monitor on` は常に登録し直し（exe の場所が変わってもタスクが
+  古い exe を指し続けない）。Windows のセキュリティ方針がログオン
+  トリガーの登録を拒否する環境では 5分ごと単独のトリガーに自動フォールバック
+- 変更: `uninstall.ps1` はタスクを cmdlet + Task Scheduler COM の二重で削除
+  （解除後に残留する ghost も消す）。`uninstall.bat` 経由でプログラム
+  フォルダごと削除されるため、monitor も本体も完全に消える
+- 実測（Windows 10.0.26300.9974）: 初期状態（config.toml 無し）で
+  `status` 1回実行 → タスク Ready→Running、`config.toml` に `monitor = on`。
+  `monitor off` でプロセス停止・タスク Disabled・`monitor = off`。
+  隔離フォルダでの `uninstall.ps1` でタスク・残留エントリ・プロセス・
+  状態ファイル・プログラムフォルダがすべて消えることを確認
+
+**English**
+- Changed: the monitor is built into `liGhtHUB.exe` — `monitor on|off|status`.
+  `install-monitor.ps1` is deprecated (kept for manual re-registration only)
+- Added: the first device command after install registers the
+  `liGhtHUB-monitor` task and starts it (**default ON**); the switch is kept
+  as `monitor = on|off` in `%LOCALAPPDATA%\liGhtHUB\config.toml`
+- Changed: `monitor on` always re-registers, so the task never points at an
+  old exe location; where group policy rejects the logon trigger the
+  registration falls back to a 5-minute repetition only
+- Changed: `uninstall.ps1` deletes the tasks via cmdlet **and** the
+  Task Scheduler COM API (removes ghost entries left behind by
+  `Unregister-ScheduledTask`); `uninstall.bat` also deletes the program
+  folder, so monitor and app both disappear
+- Measured (Windows 10.0.26300.9974): first `status` on a clean install
+  registers the task (Ready→Running) and writes `monitor = on`;
+  `monitor off` stops the process, disables the task, writes `monitor = off`;
+  `uninstall.ps1` in an isolated folder removed task, ghost, process,
+  state files and program folder
+
 ## ドキュメント再編 — 2026-12-07 (版本号なし: docs・CI文面のみの変更)
 
 - ドキュメントを OS別→日英で完全分離: `docs/install-linux.(md|ja.md)` /

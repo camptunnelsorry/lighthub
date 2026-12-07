@@ -1214,6 +1214,82 @@ fn hist_file(path: &std::path::Path) -> std::path::PathBuf {
 
 const HIST_MAX: usize = 720; // 12h at the 60s default
 
+// ---- resident-monitor switch (lives inside this exe) ----
+// `key = value` lines, next to status.json, so the uninstaller (which deletes
+// that folder) also removes the setting. `monitor = on|off`, default on:
+// the monitor loop is compiled into liGhtHUB.exe; the setting only decides
+// whether it runs. On Windows `liGhtHUB monitor on|off` also enables or
+// disables the logon task that starts it — no separate script required.
+const MONITOR_TASK: &str = "liGhtHUB-monitor";
+
+fn settings_path() -> std::path::PathBuf {
+    status_json_path().with_file_name("config.toml")
+}
+
+fn parse_settings(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim())
+        .filter(|l| !l.is_empty())
+        .filter_map(|l| {
+            l.split_once('=')
+                .map(|(k, v)| (k.trim().to_lowercase(), v.trim().to_lowercase()))
+        })
+        .collect()
+}
+
+fn setting(key: &str, default: &str) -> String {
+    std::fs::read_to_string(settings_path())
+        .ok()
+        .and_then(|text| {
+            parse_settings(&text)
+                .into_iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v)
+        })
+        .unwrap_or_else(|| default.to_string())
+}
+
+fn set_setting(key: &str, value: &str) -> Result<(), HidError> {
+    let path = settings_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| HidError::Io(e.to_string()))?;
+    }
+    // rewrite in place: keep other lines, drop any old row for this key
+    let mut lines: Vec<String> = std::fs::read_to_string(&path)
+        .unwrap_or_default()
+        .lines()
+        .map(|l| l.to_string())
+        .filter(|l| !l.trim().starts_with('#'))
+        .filter(|l| l.split_once('=').map_or(true, |(k, _)| k.trim().to_lowercase() != key))
+        .collect();
+    lines.push(format!("{key} = {value}"));
+    std::fs::write(&path, lines.join("\n") + "\n").map_err(|e| HidError::Io(e.to_string()))
+}
+
+fn monitor_enabled() -> bool {
+    setting("monitor", "on") != "off"
+}
+
+/// true while config.toml has no `monitor` line at all (= the user never
+/// touched the switch; drives the first-run auto-registration).
+fn monitor_setting_unset() -> bool {
+    std::fs::read_to_string(settings_path())
+        .ok()
+        .map_or(true, |text| {
+            !parse_settings(&text).iter().any(|(k, _)| k == "monitor")
+        })
+}
+
+/// Windows: the resident task is not in the Task Scheduler store. This
+/// machine's store has been observed to drop registered tasks silently, so
+/// the ON state self-heals: a later device command re-registers.
+#[cfg(windows)]
+fn monitor_task_missing() -> bool {
+    !run_cmd("schtasks.exe", &["/Query", "/TN", MONITOR_TASK])
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 fn read_hist(path: &std::path::Path) -> Vec<(u64, u8)> {
     std::fs::read_to_string(path)
         .unwrap_or_default()
@@ -1288,6 +1364,20 @@ mod tests {
             assert!(q.1.len() > 0 && q.2.len() > 0 && q.3.len() > 0 && q.4.len() > 0);
         }
     }
+
+    #[test]
+    fn settings_parse_tolerates_comments_and_spacing() {
+        let s = parse_settings("# comment\nmonitor = OFF\nother = keep me\n\nbroken line\n");
+        assert_eq!(
+            s.iter().find(|(k, _)| k == "monitor").map(|(_, v)| v.as_str()),
+            Some("off")
+        );
+        assert_eq!(
+            s.iter().find(|(k, _)| k == "other").map(|(_, v)| v.as_str()),
+            Some("keep me")
+        );
+        assert!(!s.iter().any(|(k, _)| k == "broken line"));
+    }
 }
 
 /// Desktop notification via notify-send (freedesktop Notifications). A spawned
@@ -1359,7 +1449,236 @@ fn cmd_notify_test() -> Result<(), HidError> {
     Ok(())
 }
 
+/// `liGhtHUB monitor on|off|status` — the resident-monitor switch inside the
+/// exe (default: on). Windows: the logon task is created/enabled here too.
+/// off = stop the running monitor and DISABLE the task (definition kept, so
+/// `on` brings it back instantly and the 5-min self-heal tick cannot revive
+/// a disabled task). on = enable the task — registering it with the same
+/// settings install-monitor.ps1 uses if it is missing — then start it now.
+#[cfg(windows)]
+fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
+    if sub == "status" {
+        println!(
+            "monitor: {}  (setting: {})",
+            if monitor_enabled() { "ON" } else { "OFF" },
+            settings_path().display()
+        );
+        // State (Ready/Disabled) is locale-independent, unlike schtasks text
+        match run_cmd(
+            "powershell.exe",
+            &[
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &format!("(Get-ScheduledTask -TaskName '{MONITOR_TASK}').State"),
+            ],
+        ) {
+            Ok(o) if o.status.success() => {
+                let st = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                if st.is_empty() {
+                    println!("task {MONITOR_TASK}: not registered");
+                } else {
+                    let st = if st.eq_ignore_ascii_case("disabled") { "disabled" } else { "enabled" };
+                    println!("task {MONITOR_TASK}: {st}");
+                }
+            }
+            _ => println!("task {MONITOR_TASK}: not registered"),
+        }
+        return Ok(());
+    }
+    let on = sub == "on";
+    set_setting("monitor", if on { "on" } else { "off" })?;
+    if on {
+        // always (re-)register: the task may be missing, or point at an old
+        // exe location — register deletes and recreates cleanly
+        register_monitor_task()?;
+        let _ = run_cmd("schtasks.exe", &["/Change", "/TN", MONITOR_TASK, "/ENABLE"]);
+        let _ = run_cmd("schtasks.exe", &["/Run", "/TN", MONITOR_TASK]);
+        println!(
+            "{}",
+            t(
+                "monitor: ON — resident monitor started; it also starts at every logon",
+                "monitor: ON — monitor を開始しました。今後のログオンでも自動的に始まります"
+            )
+        );
+    } else {
+        let _ = run_cmd("schtasks.exe", &["/End", "/TN", MONITOR_TASK]);
+        let _ = run_cmd("schtasks.exe", &["/Change", "/TN", MONITOR_TASK, "/DISABLE"]);
+        println!(
+            "{}",
+            t(
+                "monitor: OFF — running monitor stopped, logon autostart disabled",
+                "monitor: OFF — 起動中の monitor を停止し、ログオン時の自動起動を無効化しました"
+            )
+        );
+    }
+    Ok(())
+}
+
+/// Windows: register `liGhtHUB-monitor` for the current user (no admin):
+/// logon trigger + a 5-min self-heal repetition (a repetition does not
+/// schedule inside the running logon session, hence the separate Once
+/// trigger; the repetition also re-arms itself after a reboot), hidden
+/// window (a visible console gets closed by accident: exit 0xC000013A),
+/// single instance, long execution limit ([TimeSpan]::Zero is rejected
+/// with 0x80041318 -> 9999 days).
+///
+/// Some machines/policies reject the AtLogOn trigger outright: the CIM
+/// layer answers PermissionDenied (0x80070005) for ANY logon-triggered
+/// registration, sometimes even while the task is created anyway. So the
+/// PowerShell exit code is never trusted — success is decided by asking
+/// schtasks whether the task exists, and a second attempt without the
+/// logon trigger keeps persistence through the repetition alone.
+#[cfg(windows)]
+fn register_monitor_task() -> Result<(), HidError> {
+    let exe = std::env::current_exe().map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+    let dir = exe.parent().unwrap_or(std::path::Path::new(".")).to_path_buf();
+    let q = |s: &str| s.replace('\'', "''");
+    let head = format!(
+        "$exe='{}';$dir='{}';$t='{}';\
+         $a=New-ScheduledTaskAction -Execute $exe -Argument 'monitor 60' -WorkingDirectory $dir;\
+         $t2=New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 9999);\
+         $s=New-ScheduledTaskSettingsSet -Hidden -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Days 9999) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1);",
+        q(&exe.display().to_string()),
+        q(&dir.display().to_string()),
+        MONITOR_TASK
+    );
+    // replace an existing registration cleanly: `-Force` overwrite is
+    // silently ignored by the flaky Task Scheduler store on this machine
+    // (observed: re-register kept the old action), so delete first.
+    let del = run_cmd("schtasks.exe", &["/Delete", "/TN", MONITOR_TASK, "/F"]);
+    if std::env::var("LIGHTHUB_DEBUG").is_ok() {
+        eprintln!(
+            "[dbg] delete ok={} err={}",
+            del.as_ref().map(|o| o.status.success()).unwrap_or(false),
+            String::from_utf8_lossy(&del.as_ref().map(|o| &o.stderr[..]).unwrap_or(&b""[..])).trim()
+        );
+    }
+    let _ = run_cmd(
+        "powershell.exe",
+        &[
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            &format!(
+                "$s = New-Object -ComObject Schedule.Service; $s.Connect(); \
+                 try {{ $s.GetFolder('\\').DeleteTask('{}', 0) | Out-Null }} catch {{}}",
+                MONITOR_TASK
+            ),
+        ],
+    );
+    // attempt 1: logon + repetition, attempt 2: repetition only
+    let attempts = [
+        format!(
+            "{head}$t1=New-ScheduledTaskTrigger -AtLogOn;\
+             Register-ScheduledTask -TaskName $t -Action $a -Trigger $t1,$t2 -Settings $s -Description 'liGhtHUB battery monitor (writes status.json, low-battery notices)' -Force | Out-Null"
+        ),
+        format!(
+            "{head}Register-ScheduledTask -TaskName $t -Action $a -Trigger $t2 -Settings $s -Description 'liGhtHUB battery monitor (writes status.json, low-battery notices)' -Force | Out-Null"
+        ),
+    ];
+    let mut last_stderr = String::new();
+    for script in attempts {
+        let out = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script])
+            .output()
+            .map_err(|e| HidError::Io(format!("powershell.exe: {e}")))?;
+        last_stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        // existence check is the only reliable success signal (see doc
+        // comment: the CIM layer both throws errors on success and stays
+        // silent on failure)
+        let exists = run_cmd("schtasks.exe", &["/Query", "/TN", MONITOR_TASK])
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+        if std::env::var("LIGHTHUB_DEBUG").is_ok() {
+            eprintln!(
+                "[dbg] attempt exists={} err={}",
+                exists,
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+        }
+        if exists {
+            return Ok(());
+        }
+    }
+    Err(HidError::Io(format!(
+        "task registration did not stick: {last_stderr}"
+    )))
+}
+
+/// Non-Windows: if the systemd user service was installed, keep it in step
+/// with the switch (`systemctl --user` is per-user, no admin needed).
+#[cfg(not(windows))]
+fn monitor_sync_service(on: bool) {
+    let unit = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+        .join(".config/systemd/user/liGhtHUB-monitor.service");
+    if !unit.exists() {
+        return;
+    }
+    let verb = if on { "enable" } else { "disable" };
+    std::process::Command::new("systemctl")
+        .args(["--user", verb, "--now", "liGhtHUB-monitor.service"])
+        .status()
+        .ok();
+}
+
+/// `liGhtHUB monitor on|off|status` on non-Windows: save the setting and,
+/// when the user service exists, enable/disable it the same way.
+#[cfg(not(windows))]
+fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
+    if sub == "status" {
+        println!(
+            "monitor: {}  (setting: {})",
+            if monitor_enabled() { "ON" } else { "OFF" },
+            settings_path().display()
+        );
+        return Ok(());
+    }
+    let on = sub == "on";
+    set_setting("monitor", if on { "on" } else { "off" })?;
+    monitor_sync_service(on);
+    println!(
+        "{}",
+        fmt(
+            "monitor: {s} — setting saved{suf}",
+            "monitor: {s} — 設定を保存しました{suf}",
+            &[
+                ("{s}", if on { "ON".into() } else { "OFF".into() }),
+                (
+                    "{suf}",
+                    if on {
+                        String::new()
+                    } else {
+                        t(
+                            " (running monitor processes stop at their next check)",
+                            "（起動中の monitor は次回チェックで停止します）",
+                        )
+                        .into()
+                    }
+                ),
+            ]
+        )
+    );
+    Ok(())
+}
+
 fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
+    // the switch subcommands work without a device attached
+    if let Some(sub) = args.first().map(|s| s.as_str()) {
+        if matches!(sub, "on" | "off" | "status") {
+            return cmd_monitor_toggle(sub);
+        }
+    }
+    if !monitor_enabled() {
+        println!(
+            "{}",
+            t(
+                "monitor is OFF (settings): enable with `liGhtHUB monitor on`",
+                "monitor は OFF（設定で無効）。有効化: `liGhtHUB monitor on`"
+            )
+        );
+        return Ok(());
+    }
     let interval = args
         .first()
         .and_then(|s| s.parse::<u64>().ok())
@@ -1783,6 +2102,7 @@ fn usage() {
              \x20 liGhtHUB status                    接続状況・バッテリー・DPI・ポーリング\n\
              \x20 liGhtHUB watch [秒]                状態を連続監視（デーモン用途）\n\
              \x20 liGhtHUB monitor [秒]             状態をJSONファイルへ書き出し（Widget用。電池履歴も保存。20%/10%で低バッテリー通知）\n\
+             \x20 liGhtHUB monitor on|off|status   モニター常駐のON/OFF切替（既定ON。設定ファイルに保存。on はログオン時の自動起動も有効化）\n\
              \x20 liGhtHUB ratemeter [秒]           実際に届いているレポートレートを実測\n\
              \x20 liGhtHUB listen [秒]              デバイスからの通知（設定変更/リンク）を表示\n\
              \x20 liGhtHUB buttons [秒]             ボタンスパイ（0x8110）で押下/離ンを表示\n\
@@ -1810,6 +2130,7 @@ fn usage() {
              \x20 liGhtHUB status                    connection, battery, DPI, polling rate\n\
              \x20 liGhtHUB watch [secs]              continuous status monitor (daemon-like)\n\
              \x20 liGhtHUB monitor [secs]            write status JSON (for widgets; keeps battery history, notices at 20%/10%)\n\
+             \x20 liGhtHUB monitor on|off|status     resident-monitor switch (default on; saved to config.toml; on also enables logon autostart)\n\
              \x20 liGhtHUB ratemeter [secs]          measure the report rate actually seen on the wire\n\
              \x20 liGhtHUB listen [secs]             print device push events (config change / link)\n\
              \x20 liGhtHUB buttons [secs]            button spy (0x8110): press/release events\n\
@@ -1854,6 +2175,24 @@ fn main() {
     }
     lang::init(lang_arg.as_deref());
     let cmd = args.first().map(|s| s.as_str()).unwrap_or("");
+    #[cfg(windows)]
+    // default ON: on first run (config.toml carries no `monitor` line yet)
+    // quietly register the resident task, so the monitor starts without the
+    // user ever typing `monitor on`. Skipped once the switch has been
+    // touched. Only device commands trigger it: utility paths (--version,
+    // help, raw, update, the monitor's own `monitor <sec>`) must not
+    // register whatever copy happens to be running.
+    if matches!(
+        cmd,
+        "status" | "battery" | "dpi" | "rate" | "profile" | "watch" | "ratemeter" | "listen" | "buttons"
+    ) && monitor_enabled()
+        && (monitor_setting_unset() || monitor_task_missing())
+    {
+        let _ = register_monitor_task();
+        // start now; without this the task waits for its first 5-min tick
+        let _ = run_cmd("schtasks.exe", &["/Run", "/TN", MONITOR_TASK]);
+        let _ = set_setting("monitor", "on"); // one attempt per install
+    }
     if cmd == "--version" || cmd == "-V" {
         // the tag and the binary's self-reported version must agree
         // (this was the whole point of the 0.1.x renumbering)

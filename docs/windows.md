@@ -26,7 +26,8 @@ never touched.
   `profile buttons/copy`, `buttons`, `listen`, `raw`
 - `monitor` — battery monitor with low-battery **toasts** (no extra service)
 - `update` — self-update from GitHub Releases (since 0.1.11)
-- optional always-on monitor registered as a Task Scheduler task
+- the monitor is **resident ON by default** (no registration script needed,
+  since the 0.1.13 addendum); toggle with `.\liGhtHUB.exe monitor off|on`
 - not on Windows: the KDE panel widget (Linux only), `scripts/update.sh`
   (the built-in `liGhtHUB update` does the same job)
 
@@ -39,7 +40,7 @@ Download the zip from
 | File | What it is |
 |---|---|
 | `liGhtHUB.exe` | the app (~0.44 MB, zero dependency crates) |
-| `install-monitor.ps1` | optional: register the always-on monitor |
+| `install-monitor.ps1` | old registration script (deprecated, not needed since the 0.1.13 addendum) |
 | `uninstall.ps1` / `uninstall.bat` | remove everything (bat = double-click) |
 
 Open PowerShell in the unzipped folder and run:
@@ -59,22 +60,30 @@ If the mouse is asleep the run reports
 `error: no HID++ device response (asleep? nudge the mouse)` and exits 1
 (observed 2026-12-06): move the mouse and retry.
 
-## Keep the monitor running (optional)
+## The resident monitor (default: ON)
+
+Since the 0.1.13 addendum the monitor lives inside `liGhtHUB.exe` itself.
+Your first device command (`status` etc.) quietly registers the Task
+Scheduler task `liGhtHUB-monitor` for the current user (no admin rights) and
+starts it. `install-monitor.ps1` is no longer needed.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+.\liGhtHUB.exe monitor status   # show ON/OFF and registration state
+.\liGhtHUB.exe monitor off      # stop the resident run + disable the task
+.\liGhtHUB.exe monitor on       # re-register and start now
 ```
 
-- Registers a Task Scheduler task `liGhtHUB-monitor` for the current user
-  (no admin rights) running `liGhtHUB monitor 60`. The trigger fires at
-  logon **and** every 5 minutes, so an accidental kill or crash self-heals
-  within 5 minutes (since 0.1.12; measured: killed at 20:06, back at 20:10).
+- The switch is stored as `monitor = on|off` in
+  `%LOCALAPPDATA%\liGhtHUB\config.toml`. **No key = ON (default)**; once set
+  to `off`, later first runs do not auto-register.
+- Triggers: logon **and** every 5 minutes (where group policy blocks the
+  logon trigger the registration falls back to the 5-minute repetition, so
+  startup is at worst 5 minutes after logon). An accidental kill or crash
+  self-heals within 5 minutes (measured: killed at 20:06, back at 20:10).
 - The run window stays hidden; the `liGhtHUB.exe` process itself is always
   visible in Task Manager (Details tab). To inspect the task:
   `schtasks /query /tn liGhtHUB-monitor /v /fo LIST`, or Task Scheduler
   (`taskschd.msc`) → Task Scheduler Library → `liGhtHUB-monitor`.
-- Binary: `liGhtHUB.exe` next to the script, else `target\release\liGhtHUB.exe`;
-  override with `-Bin C:\path\liGhtHUB.exe`.
 - Single instance (a second start is skipped — by design), no
   execution-time limit.
 - Status file: `%LOCALAPPDATA%\liGhtHUB\status.json` (override with
@@ -110,10 +119,12 @@ replace the exe, `Get-Process liGhtHUB | Stop-Process -Force`, re-run
 ## Uninstall
 
 **Double-click `uninstall.bat`.** It runs `uninstall.ps1` (removes the
-scheduled task, stops the running monitor, deletes
+`liGhtHUB-monitor` and `liGhtHUB-update` scheduled tasks — including ghost
+entries via the Task Scheduler COM API —, stops the running monitor, deletes
 `%LOCALAPPDATA%\liGhtHUB`), then — after you press Enter — deletes the whole
-folder it sits in. A `.ps1` alone does not run on double-click (Notepad
-opens); a `.bat` does (since 0.1.13). Safe to re-run.
+folder it sits in. So a resident monitor and the app itself both disappear
+(since 0.1.13). Safe to re-run. A `.ps1` alone does not run on double-click
+(Notepad opens); a `.bat` does.
 
 Zips from 0.1.10–0.1.12 have no `uninstall.bat`: run
 `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`, then delete the

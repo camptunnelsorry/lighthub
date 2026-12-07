@@ -1,3 +1,8 @@
+# DEPRECATED (v0.1.13 addendum): liGhtHUB.exe now registers the resident
+# monitor itself — on first run (default ON) or with `liGhtHUB.exe monitor
+# on`. Uninstall (uninstall.bat / uninstall.ps1) removes the task and the
+# program. This script is kept only for reference / manual re-registration.
+#
 # Installs the liGhtHUB battery monitor as a per-user logon task.
 # The Windows counterpart of the systemd user service: Task Scheduler starts
 # "liGhtHUB monitor 60" at each logon for the current user. No service, no

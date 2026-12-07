@@ -24,7 +24,8 @@ udevルール・ドライバ導入・管理者権限は不要で、通常ユー�
   `profile buttons/copy`、`buttons`、`listen`、`raw`
 - `monitor` — バテリー監視 + 低バッテリー**トースト通知**（追加常駐なし）
 - `update` — GitHub Releases から自己更新（0.1.11〜）
-- 任意で monitor をタスクスケジューラに常駐登録
+- monitor は**デフォルトで常駐 ON**（スクリプトでの登録不要、0.1.13 追補〜）。
+  `.\liGhtHUB.exe monitor off|on` で切替
 - Windows に無いもの: KDEパネルウィジェット（Linux専用）、
   `scripts/update.sh`（同じ役割は組み込みの `liGhtHUB update`）
 
@@ -36,7 +37,7 @@ udevルール・ドライバ導入・管理者権限は不要で、通常ユー�
 | ファイル | 内容 |
 |---|---|
 | `liGhtHUB.exe` | 本体（約0.44 MB、依存クレートゼロ） |
-| `install-monitor.ps1` | 任意: monitor常駐の登録 |
+| `install-monitor.ps1` | 旧常駐登録スクリプト（0.1.13 追補〜は不要・deprecated） |
 | `uninstall.ps1` / `uninstall.bat` | 削除（bat はダブルクリックで実行） |
 
 解凍フォルダで PowerShell を開いて実行:
@@ -56,23 +57,30 @@ udevルール・ドライバ導入・管理者権限は不要で、通常ユー�
 `error: no HID++ device response (asleep? nudge the mouse)`
 で終了コード1になります（2026-12-06 実測）。マウスを動かして再実行してください。
 
-## monitor を常駐させる（任意）
+## 常駐 monitor（デフォルト: ON）
+
+0.1.13 追補から monitor は `liGhtHUB.exe` 本体に統合されました。初回の
+デバイス操作（`status` 等）でタスクスケジューラに `liGhtHUB-monitor`
+（現在のユーザー、非管理者）を**自動登録**し、そのまま起動します。
+`install-monitor.ps1` は不要になりました（残してあっても無視されます）。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+.\liGhtHUB.exe monitor status   # ON/OFF と登録状態を表示
+.\liGhtHUB.exe monitor off      # OFF: 常駐停止+タスク無効化（設定は off に）
+.\liGhtHUB.exe monitor on       # ON: 登録し直し即起動
 ```
 
-- タスクスケジューラに `liGhtHUB-monitor`（現在のユーザー、非管理者）を登録し、
-  `liGhtHUB monitor 60` を起動します。トリガーは**ログオン時 + 5分ごと**で、
-  誤って kill してもクラッシュしても遅くとも5分で自動復活します
-  （0.1.12〜。実測: 20:06 にkill → 20:10 に復活）。
+- ON/OFF は `%LOCALAPPDATA%\liGhtHUB\config.toml` の `monitor = on|off` に
+  保存されます。**キーが無い＝ON（デフォルト）**。`off` にすると以降の
+  初回起動でも自動登録されません。
+- トリガーは**ログオン時 + 5分ごと**（Windows のセキュリティ方針がログオン
+  トリガーの登録を拒否する環境では 5分ごとに自動フォールバック。ログオン
+  後おそくとも5分で起動）。誤って kill してもクラッシュしても遅くとも5分で
+  自動復活します（実測: 20:06 にkill → 20:10 に復活）。
 - 実行窓は隠れたままです。`liGhtHUB.exe` プロセス自体はタスクマネージャー
   （詳細タブ）に常時表示されます。タスクの状態を見るには
   `schtasks /query /tn liGhtHUB-monitor /v /fo LIST`、または
   タスクスケジューラ（`taskschd.msc`）→ ライブラリ → `liGhtHUB-monitor`。
-- 実行ファイルはスクリプトと同じフォルダの `liGhtHUB.exe`、無ければ
-  `target\release\liGhtHUB.exe` を自動選択。`-Bin C:\path\liGhtHUB.exe`
-  で明示も可。
 - 単一インスタンス（起動中は2番目はスキップ。仕様です）、実行時間の制限なし。
 - 状態ファイル: `%LOCALAPPDATA%\liGhtHUB\status.json`
   （`LIGHTHUB_STATUS_FILE` で変更可。temp+rename で書かれるので途中読みが起きません）。
@@ -104,8 +112,11 @@ install-monitor.ps1 再実行」でした。）
 ## アンインストール
 
 **`uninstall.bat` をダブルクリック**してください。`uninstall.ps1`
-（タスク解除 → 起動中の monitor 停止 → `%LOCALAPPDATA%\liGhtHUB` 削除）を
+（monitor タスク `liGhtHUB-monitor` と `liGhtHUB-update` を解除＋残留エントリも
+COM で削除 → 起動中の monitor 停止 → `%LOCALAPPDATA%\liGhtHUB` 削除）を
 実行し、Enter 後にそのフォルダごと自己削除します（0.1.13〜）。
+monitor を ON にしていた場合、この操作で常駐も本体も完全に消えます
+（タスクが残ることはありません）。
 `.ps1` 単体はダブルクリックでは実行されず（メモ帳が開くだけ）、`.bat` は
 実行されます。再実行しても安全です。
 
