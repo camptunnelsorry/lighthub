@@ -57,6 +57,12 @@ bash install-tray.sh           # applet + systemd user service を導入
 [panel.ja.md](panel.ja.md) にまとめました。マウススリープ後の最初の取得だけ
 数秒かかることがあります（起床後1秒以内に数値は復旧します）。
 
+実機での表示:
+
+![KDEパネルに電池とDPIを表示](../assets/panel_context.png)
+
+拡大: ![ウィジェット](../assets/widget.png)
+
 ## 更新手順
 
 git clone 済み（このマシンなど）:

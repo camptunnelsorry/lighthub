@@ -108,17 +108,6 @@ The HID++ 2.0 protocol layer is the same code on both systems; only device
 discovery and I/O differ (`/dev/hidraw*` vs SetupAPI + HID API, self-declared
 FFI on Windows). Zero dependency crates on both.
 
-## KDE panel readout (Linux, optional)
-
-Battery % and current DPI in the Plasma 6 panel, fed by the resident monitor
-(< 3 MB). Real screenshot from this machine:
-
-![KDE panel showing battery 95% and DPI 1800](assets/panel_context.png)
-
-Close-up: ![the widget](assets/widget.png)
-
-Design and install: [docs/panel.md](docs/panel.md).
-
 ## Documentation
 
 | Page | Platform | Contents |
@@ -150,7 +139,7 @@ different roles:
 | | OpenMouse | liGhtHUB |
 | --- | --- | --- |
 | goal | device setup across many brands | monitoring + CLI automation for one verified device |
-| where you use it | browser (Chromium only) + optional Bridge | terminal, scripts, cron/SSH, KDE panel |
+| where you use it | browser (Chromium only) + optional Bridge | terminal, scripts, cron/SSH, KDE panel (Linux) |
 | battery/DPI always visible | while the browser page is open | always (resident service ~3 MB) |
 | resident cost | nothing resident; while open = browser-tab cost | ~3 MB resident, ~0.4–0.6 MB binary |
 | device breadth | 269 devices / 40+ brands | 1 verified model (G PRO X SUPERLIGHT) |

@@ -104,17 +104,6 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 （`/dev/hidraw*` と SetupAPI + HID API、Windows側はソース内自己宣言FFI）。
 依存クレートゼロは両OSで維持しています。
 
-## KDEパネル表示（Linux・任意）
-
-常駐モニタ（3MB未満）がPlasma 6パネルへ電池%と現在DPIを表示します。
-本マシン実機スクリーンショット:
-
-![KDEパネルに電池95%とDPI1800を表示](assets/panel_context.png)
-
-拡大: ![ウィジェット](assets/widget.png)
-
-設計と導入: [docs/panel.ja.md](docs/panel.ja.md)。
-
 ## 資料
 
 | ページ | 対象 | 内容 |
@@ -144,7 +133,7 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 | | OpenMouse | liGhtHUB |
 | --- | --- | --- |
 | 目的 | 多ブランドの機器セットアップ | 検証済み1機種向けの監視・CLI自動化 |
-| 使う場所 | ブラウザ（Chromium限定）+ 任意でBridge | ターミナル・スクリプト・cron/SSH・KDEパネル |
+| 使う場所 | ブラウザ（Chromium限定）+ 任意でBridge | ターミナル・スクリプト・cron/SSH・KDEパネル（Linux） |
 | 電池/DPIの常時表示 | ブラウザを開いている間だけ | 常に（常駐サービス 約3MB） |
 | 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約3MB・バイナリ約0.4〜0.6MB |
 | 対応の広さ | 269機種 / 40ブランド以上 | 1機種検証済み（G PRO X SUPERLIGHT） |

@@ -5,17 +5,35 @@ Usage: python3 scripts/release-notes.py <tag> [outfile]
   e.g. python3 scripts/release-notes.py v0.1.13 release-notes.md
 
 Rules (no git needed, works on CI runners):
-  1. Override file docs/release-notes/<tag>.md wins if it exists
-     (used for tags whose CHANGELOG entry is thin, e.g. v0.1.1).
+  1. Override file docs/release-notes/<tag>.md wins if it exists.
+     PREFERRED for every release: keep the body to simple bilingual bullet
+     lists (English block, then 日本語 block) of what was added / fixed /
+     changed. No verification notes, no measurements, no numbers.
   2. Otherwise every CHANGELOG "## " section whose heading contains the
      version number is concatenated (so v0.1.10 also picks up the
-     "0.1.10維持の修正" follow-up section).
+     "0.1.10維持の修正" follow-up section). Lines that look like
+     measurements or numeric results are dropped from this fallback.
   3. If nothing matches, emit a short pointer instead of the old boilerplate.
 A footer linking the full CHANGELOG is always appended.
 """
 import os
 import re
 import sys
+
+# fallback filter: drop measurement / verification lines from CHANGELOG text
+MEASURE_RE = re.compile(
+    r"実測|実機|再測|計測|検証機|bench|VmRSS|VmHWM|WorkingSet|RSS\b"
+    r"|bytes|kB\b|MB\b|GB\b|\bms\b|\d[\d,.]*\s*(秒|Hz|%)|PID\b|RC=|run\s*#"
+)
+HEADING_RE = re.compile(r"^#{2,4}\s*(数値|Numbers)")
+
+
+def keep_line(line):
+    return not (MEASURE_RE.search(line) or HEADING_RE.match(line))
+
+
+def filter_lines(text):
+    return "\n".join(l for l in text.splitlines() if keep_line(l)).strip()
 
 
 def section_of(headings, text, ver):
@@ -48,7 +66,8 @@ def main():
     else:
         with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as f:
             text = f.read()
-        parts = section_of(None, text, ver)
+        parts = [filter_lines(p) for p in section_of(None, text, ver)]
+        parts = [p for p in parts if p]
         if parts:
             body = "\n\n---\n\n".join(parts)
         else:
@@ -56,6 +75,10 @@ def main():
                 f"No changelog entry found for {tag}.\n"
                 "See CHANGELOG.md in the repository."
             )
+        sys.stderr.write(
+            "warning: no override docs/release-notes/%s.md — prefer writing a "
+            "short bilingual bullet list there\n" % tag
+        )
 
     body += (
         "\n\n---\n\nFull changelog: "

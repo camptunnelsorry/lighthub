@@ -24,6 +24,12 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   `docs/release-notes/<tag>.md` で補足（v0.1.0→v0.1.1 は src 変更なしの
   8 files +158/−6・commit 71f715b。v0.1.1→v0.1.2 は日英二言語出力・
   10 files +710/−183）。既存13リリース（v0.1.1〜v0.1.13）の本文も同方式で書き換え。
+- 同日の追補: トップページ（README 日英）から KDEパネル表示の節を削除し、スクリーンショット
+  2枚とともに `docs/linux.(md|ja.md)` の KDE節へ移設（Linux項目にしか出さない）。OpenMouse比較表の
+  「KDEパネル」にも（Linux）を明記。全リリースに `docs/release-notes/<tag>.md` の override を
+  用意し、本文は「追加・修正・変更」の日英箇条書きのみ（実機確認・実測・数値は書かない）。
+  override がない場合の CHANGELOG フォールバックでも測定行を除外するフィルタを
+  `scripts/release-notes.py` に追加。
 
 ---
 

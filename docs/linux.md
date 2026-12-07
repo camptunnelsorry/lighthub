@@ -58,6 +58,12 @@ to add the widget to the panel: [panel.md](panel.md). The first call after
 the mouse slept can take a few seconds — the panel numbers refresh within a
 second once the device wakes.
 
+What it looks like on the desktop:
+
+![KDE panel showing battery and DPI](../assets/panel_context.png)
+
+Close-up: ![the widget](../assets/widget.png)
+
 ## Updating
 
 Dev checkout (what a git clone gives you):
