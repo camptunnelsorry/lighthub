@@ -40,6 +40,7 @@ Download the zip from
 | File | What it is |
 |---|---|
 | `liGhtHUB.exe` | the app (~0.44 MB, zero dependency crates) |
+| `launch.bat` | double-click launcher: hands the exe to PowerShell (asks to install PowerShell if none is found; since the 0.1.13 addendum) |
 | `install-monitor.ps1` | old registration script (deprecated, not needed since the 0.1.13 addendum) |
 | `uninstall.ps1` / `uninstall.bat` | remove everything (bat = double-click) |
 
@@ -49,8 +50,12 @@ Open PowerShell in the unzipped folder and run:
 .\liGhtHUB.exe status
 ```
 
-(the leading `.\` is required in PowerShell). Double-clicking `liGhtHUB.exe`
-prints the usage text and exits — normal for a console app, not a crash.
+(the leading `.\` is required in PowerShell). For a double-click workflow, **double-click
+`launch.bat`**: it opens a kept-open PowerShell window and hands your commands
+to the exe (Enter alone runs `status`, type e.g. `dpi 800`, `q` quits). If no
+PowerShell is found, a dialog asks whether to install it (winget first,
+otherwise the download page opens). Double-clicking `liGhtHUB.exe` itself
+still prints the usage text and exits — normal for a console app, not a crash.
 
 Output language follows `LANG`/`LC_ALL`, falling back to the system UI
 language when unset (cmd.exe, scheduled tasks); `--lang en|ja` overrides per

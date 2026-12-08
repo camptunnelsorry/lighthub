@@ -26,6 +26,10 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 - 変更: `uninstall.ps1` はタスクを cmdlet + Task Scheduler COM の二重で削除
   （解除後に残留する ghost も消す）。`uninstall.bat` 経由でプログラム
   フォルダごと削除されるため、monitor も本体も完全に消える
+- 追加: `launch.bat` — ダブルクリックで PowerShell 経由に起動する導線。窓が
+  開いたままコマンド入力できる（Enter だけなら `status`、`q` で終了、
+  `help` で使い方）。PowerShell が未インストールなら導入確認のダイアログを
+  表示（「はい」で winget 導入、winget も無ければダウンロードページを開く）
 - 実測（Windows 10.0.26300.9974）: 初期状態（config.toml 無し）で
   `status` 1回実行 → タスク Ready→Running、`config.toml` に `monitor = on`。
   `monitor off` でプロセス停止・タスク Disabled・`monitor = off`。
@@ -45,6 +49,10 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   Task Scheduler COM API (removes ghost entries left behind by
   `Unregister-ScheduledTask`); `uninstall.bat` also deletes the program
   folder, so monitor and app both disappear
+- Added: `launch.bat` — a double-click entry point that runs the exe through
+  a kept-open PowerShell window (Enter alone = `status`, `q` quits, `help`
+  shows usage). With no PowerShell found it shows a dialog asking whether to
+  install it (winget first, otherwise https://aka.ms/powershell)
 - Measured (Windows 10.0.26300.9974): first `status` on a clean install
   registers the task (Ready→Running) and writes `monitor = on`;
   `monitor off` stops the process, disables the task, writes `monitor = off`;
