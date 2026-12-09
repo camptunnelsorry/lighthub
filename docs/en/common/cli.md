@@ -34,7 +34,7 @@ CachyOS, kernel 7.3, Wayland.
 | Backup / restore a profile | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
 | Copy onboard profile | `liGhtHUB profile copy 1 2` | Read-back verified (exercised on real hardware) |
 | Continuous monitor | `liGhtHUB watch 5` | Lightweight resident monitor |
-| Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet; keeps battery history and reacts to device pushes (manual runs default to 5 s) |
+| Write status JSON | `liGhtHUB monitor 60` | For the KDE panel applet; keeps battery history and reacts to device pushes (manual runs without an argument default to 30 s) |
 | Autostart the monitor | `liGhtHUB monitor on\|off\|status` | Toggles the resident monitor's autostart: the Windows logon task, or a systemd user service on Linux (`on` registers the unit when none exists, since 0.1.14). `status` reports the setting plus what the service manager actually does |
 | Battery history graph | (part of `monitor`) | Change-only samples, ~12 h at 60 s; drawn in the applet tooltip |
 | Low-battery desktop notice | (part of `monitor`) | Once at 20%, once critical at 10%; edge-triggered, charged-suppressed, re-arms at 25%. Sent via `notify-send` (Linux) or a Windows toast — one-shot spawn, no extra resident process |

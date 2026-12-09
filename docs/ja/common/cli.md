@@ -33,7 +33,7 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 | プロファイルのバックアップ/復元 | `liGhtHUB profile backup 2 backup.hex` / `restore` | |
 | プロファイルコピー | `liGhtHUB profile copy 1 2` | 読み戻し検証付き（実機でコピー→復元を確認） |
 | 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
-| ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。電池履歴も保存し、デバイス通知では即座に再取得。パネルウィジェット用 |
+| ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（引数なしの手動実行の既定は30秒）。電池履歴も保存し、デバイス通知では即座に再取得。パネルウィジェット用 |
 | 常駐monitorの自動開始 | `liGhtHUB monitor on\|off\|status` | 常駐monitorの自動開始を切り替え（Windows=ログオンの定型タスク、Linux=systemdユーザーサービス。`on` はunitが無い場で登録、0.1.14〜）。`status` は設定値とサービスの実際の状態を表示 |
 | 電池履歴グラフ | （`monitor` に内蔵） | 変化点のみ最大720点（約12時間）。アプリットのツールチップに表示 |
 | 低バッテリーのデスクトップ通知 | （`monitor` に内蔵） | 20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を跨いだ縁のみで発火、充電中は抑止、25%以上に復帰で再構え。送信は Linux で `notify-send`、Windows でトースト（どちらも one-shot 起動で追加常駐なし） |
