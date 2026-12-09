@@ -9,7 +9,8 @@
 0.1.13 追補から monitor は `liGhtHUB.exe` 本体に統合されました。初回の
 デバイス操作（`status` 等）でタスクスケジューラに `liGhtHUB-monitor`
 （現在のユーザー、非管理者）を**自動登録**し、そのまま起動します。
-`install-monitor.ps1` は不要になりました（残してあっても無視されます）。
+`install-monitor.ps1` は 0.1.15 から zip に同梱されません（0.1.13 で
+deprecated 化、本体の自動登録に置き換え済み）。
 
 ```powershell
 .\liGhtHUB.exe monitor status   # ON/OFF と登録状態を表示

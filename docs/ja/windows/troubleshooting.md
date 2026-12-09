@@ -20,7 +20,7 @@ UnauthorizedAccess / about_Execution_Policies
 
 ```powershell
 Get-ChildItem | Unblock-File                       # マークを外す
-powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
 - `liGhtHUB.exe` 自体はスクリプトポリシーの影響を受けません。SmartScreenが

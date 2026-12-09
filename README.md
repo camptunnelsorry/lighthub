@@ -44,6 +44,22 @@ Written in Rust with **zero dependencies** (std only):
 - script-friendly: plain CLI for terminal, cron, SSH; output language follows
   `LANG`, override per run with `--lang en|ja`; stable exit codes
 
+### Positioning (vs. similar tools)
+
+| Service | Form | Windows | Strength | vs liGhtHUB |
+|---|---|---|---|---|
+| Logitech G HUB (official) | GUI suite | native | full features, macros, RGB | heavy, resident, no CLI |
+| Solaar | GUI/CLI | effectively none (Linux-centric) | the Linux standard, battery management | Windows port never landed |
+| OpenLogi | GUI+CLI | yes (Rust) | JSON automation API, DPI/SmartShift | ships a GUI, larger footprint |
+| Freenapse (Razer) | single EXE | native | ~1 MB, no installer, no resident | Razer only, no Logitech support |
+| liGhtHUB | CLI only | yes | ~0.44 MB single binary, zero deps, writes to the mouse's own flash | no GUI, one verified device |
+
+The closest competitor is **OpenLogi** — having a CLI is no longer the
+differentiator, so the pitch is the extreme weightlessness (**no GUI, one
+binary, zero dependencies**), CRC-checked flash writes that survive power
+cycles with nothing running on the PC, and stable exit codes for
+automation. Macros, RGB and button-remapping GUIs are out of scope.
+
 ## Start here: pick your platform
 
 Docs are split **platform first, then language**. Each platform page is

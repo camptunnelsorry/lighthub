@@ -2,12 +2,152 @@
 //! Subcommand entry point; protocol handling lives in hidpp.rs.
 //! Output language: see lang.rs (--lang en|ja, else follows LANG).
 
+// Windows: the exe is a background app first. It is built as GUI-subsystem, so
+// starting it — double-click, shortcut, Task Scheduler — allocates no console
+// window and shows nothing: bare (no-argument) start just makes sure the
+// resident monitor is registered and running, then exits. There is
+// deliberately no taskbar/tray icon (no DPI or battery
+// glyph beside the clock: the battery notice is a toast, the DPI lives in the
+// mouse's own LED). stdio::bootstrap() below re-attaches to the parent console,
+// so `liGhtHUB status` typed in a terminal still prints and still returns its
+// exit code to the shell.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod hidpp;
 mod lang;
 
 use hidpp::{crc_ccitt_false, find_nodes, HidError, Hidpp};
 use lang::{fmt, lang, t, Lang};
 use std::io::Write;
+use std::process::Command;
+
+/// Give a helper process no console of its own.
+///
+/// Our Windows exe has no console, so a child (powershell, schtasks, curl,
+/// tar) that is a console program would be given a brand-new visible window by
+/// the OS — a black box flashing for a second every time the monitor registers
+/// a task or raises a toast. `-WindowStyle Hidden` does not prevent that; the
+/// creation flag does.
+#[cfg(windows)]
+fn no_window(c: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    c.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+fn no_window(_c: &mut Command) {}
+
+/// Console plumbing for the GUI-subsystem Windows build.
+///
+/// A `windows_subsystem = "windows"` exe is started without a console, which
+/// is exactly what a background app should look like. Two cases have to be
+/// told apart once, at startup:
+///
+/// * started from a terminal (cmd, PowerShell, a script, a redirected pipe):
+///   the standard handles were inherited and already work — keep them.
+/// * started with no console at all (double-click, Explorer, Task Scheduler):
+///   attach to the parent's console if it has one and reopen CONOUT$; if even
+///   that fails, point stdout/stderr at NUL so a `println!` can never abort a
+///   process that is meant to run silently.
+///
+/// `console_attached()` reports which case happened: with no arguments, a
+/// console prints the usage text, no console starts the resident monitor
+/// quietly. Zero dependencies: five kernel32 declarations.
+#[cfg(windows)]
+mod stdio {
+    use std::ffi::c_void;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    extern "system" {
+        fn AttachConsole(dwProcessId: u32) -> i32;
+        fn GetStdHandle(nStdHandle: i32) -> *mut c_void;
+        fn SetStdHandle(nStdHandle: i32, hHandle: *mut c_void) -> i32;
+        fn GetFileType(hFile: *mut c_void) -> u32;
+        fn CreateFileW(
+            lpFileName: *const u16,
+            dwDesiredAccess: u32,
+            dwShareMode: u32,
+            lpSecurityAttributes: *mut u8,
+            dwCreationDisposition: u32,
+            dwFlagsAndAttributes: u32,
+            hTemplateFile: *mut u8,
+        ) -> *mut u8;
+    }
+
+    const ATTACH_PARENT_PROCESS: u32 = u32::MAX; // (DWORD) -1
+    const STD_INPUT_HANDLE: i32 = -10;
+    const STD_OUTPUT_HANDLE: i32 = -11;
+    const STD_ERROR_HANDLE: i32 = -12;
+    const GENERIC_READ: u32 = 0x8000_0000;
+    const GENERIC_WRITE: u32 = 0x4000_0000;
+    const FILE_SHARE_READ_WRITE: u32 = 0x0000_0003;
+    const OPEN_EXISTING: u32 = 3;
+    const FILE_TYPE_UNKNOWN: u32 = 0;
+    const INVALID: *mut c_void = -1isize as *mut c_void; // INVALID_HANDLE_VALUE
+
+    static CONSOLE: AtomicBool = AtomicBool::new(false);
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    fn open(name: &str, access: u32) -> Option<*mut c_void> {
+        let w = wide(name);
+        let h = unsafe {
+            CreateFileW(
+                w.as_ptr(),
+                access,
+                FILE_SHARE_READ_WRITE,
+                std::ptr::null_mut(),
+                OPEN_EXISTING,
+                0,
+                std::ptr::null_mut(),
+            ) as *mut c_void
+        };
+        if h.is_null() || h == INVALID {
+            None
+        } else {
+            Some(h)
+        }
+    }
+
+    /// A handle that can actually be written to (console, pipe or file).
+    fn usable(h: *mut c_void) -> bool {
+        !h.is_null() && h != INVALID && unsafe { GetFileType(h) != FILE_TYPE_UNKNOWN }
+    }
+
+    pub fn bootstrap() {
+        unsafe {
+            if usable(GetStdHandle(STD_OUTPUT_HANDLE)) {
+                CONSOLE.store(true, Ordering::Relaxed);
+                return;
+            }
+            if AttachConsole(ATTACH_PARENT_PROCESS) != 0 {
+                // The console is ours now, but we were started without its
+                // handles: reopen the screen buffer and hand it to std.
+                if let Some(h) = open("CONOUT$", GENERIC_READ | GENERIC_WRITE) {
+                    SetStdHandle(STD_INPUT_HANDLE, h);
+                    SetStdHandle(STD_OUTPUT_HANDLE, h);
+                    SetStdHandle(STD_ERROR_HANDLE, h);
+                    CONSOLE.store(true, Ordering::Relaxed);
+                }
+                return;
+            }
+            // No console anywhere in sight: this is the silent background
+            // case. NUL keeps writes succeeding instead of aborting.
+            if let Some(h) = open("NUL", GENERIC_WRITE) {
+                SetStdHandle(STD_OUTPUT_HANDLE, h);
+                SetStdHandle(STD_ERROR_HANDLE, h);
+            }
+        }
+    }
+
+    /// true when stdout reaches a terminal (usage text makes sense)
+    pub fn console_attached() -> bool {
+        CONSOLE.load(Ordering::Relaxed)
+    }
+}
 
 fn mouse_buttons() -> [&'static str; 5] {
     if lang() == Lang::Ja {
@@ -1420,11 +1560,12 @@ fn notify_desktop(summary: &str, body: &str, _critical: bool) -> bool {
          [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('liGhtHUB').Show($x)",
         xml.replace('\'', "''")
     );
-    std::process::Command::new("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
+    let mut c = Command::new("powershell.exe");
+    c.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps]);
+    c.stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    no_window(&mut c);
+    c.status()
         .map(|s| s.success())
         .unwrap_or(false)
 }
@@ -1456,7 +1597,7 @@ fn cmd_notify_test() -> Result<(), HidError> {
 /// off = stop the running monitor and DISABLE the task (definition kept, so
 /// `on` brings it back instantly and the 5-min self-heal tick cannot revive
 /// a disabled task). on = enable the task — registering it with the same
-/// settings install-monitor.ps1 uses if it is missing — then start it now.
+/// definition the first-run auto-registration uses if it is missing — then start it now.
 #[cfg(windows)]
 fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
     if sub == "status" {
@@ -1581,8 +1722,10 @@ fn register_monitor_task() -> Result<(), HidError> {
     ];
     let mut last_stderr = String::new();
     for script in attempts {
-        let out = std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script])
+        let mut c = Command::new("powershell.exe");
+        c.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script]);
+        no_window(&mut c);
+        let out = c
             .output()
             .map_err(|e| HidError::Io(format!("powershell.exe: {e}")))?;
         last_stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
@@ -1964,10 +2107,10 @@ fn release_tag_and_url(json: &str, asset_needle: &str) -> Option<(String, String
 }
 
 fn run_cmd(prog: &str, args: &[&str]) -> Result<std::process::Output, HidError> {
-    std::process::Command::new(prog)
-        .args(args)
-        .output()
-        .map_err(|e| HidError::Io(format!("{prog}: {e}")))
+    let mut c = Command::new(prog);
+    c.args(args);
+    no_window(&mut c);
+    c.output().map_err(|e| HidError::Io(format!("{prog}: {e}")))
 }
 
 #[cfg(windows)]
@@ -2091,7 +2234,6 @@ fn cmd_update(args: &[String]) -> Result<(), HidError> {
     let _ = std::fs::remove_file(&old);
     let _ = std::fs::remove_dir_all(&dir);
     println!("updated {cur} -> {latest}");
-    println!("note: install-monitor.ps1 in the downloaded zip is not re-run; re-run it if you want the latest task settings");
     Ok(())
 }
 
@@ -2368,6 +2510,11 @@ fn usage() {
 }
 
 fn main() {
+    #[cfg(windows)]
+    // before anything touches stdout: either the terminal's stdio is adopted,
+    // or (no console in sight) writes are diverted to NUL so this process can
+    // run silently.
+    stdio::bootstrap();
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let mut show_rss = false;
     let mut lang_arg: Option<String> = None;
@@ -2414,6 +2561,22 @@ fn main() {
         return;
     }
     if cmd.is_empty() {
+        #[cfg(windows)]
+        if !stdio::console_attached() {
+            // No arguments and no console: double-click, Explorer, shortcut.
+            // This is the app's background shape: no window ever appears,
+            // nothing is printed. It just makes sure the resident monitor is
+            // registered and running (unless the user switched it off),
+            // then exits silently.
+            if monitor_enabled() {
+                if monitor_setting_unset() || monitor_task_missing() {
+                    let _ = register_monitor_task();
+                    let _ = set_setting("monitor", "on"); // one attempt per install
+                }
+                let _ = run_cmd("schtasks.exe", &["/Run", "/TN", MONITOR_TASK]);
+            }
+            return;
+        }
         usage();
         return;
     }

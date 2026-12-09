@@ -10,6 +10,44 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.15 — 2026-12-10 (Windows: exe を背景アプリ化 / zip 3点 / トレイは非実装を明示)
+
+**日本語**
+- 変更（Windows）: `liGhtHUB.exe` を GUI subsystem のexe（背景アプリ）に変更。
+  どの起動方法でもコンソール窓は出ない。ターミナルから起動した時はその
+  ターミナルの stdio を内部で取り直すため、出力と終了コードは従来どおり
+  （cmd / PowerShell / パイプで実測）
+- 追加（Windows）: 引数なしの起動（ダブルクリック、ショートカット）は
+  常駐 monitor タスクの登録と稼働をサイレントに確認して終了。使い方表示は
+  コンソール起動のときだけ
+- 変更: 配布zipを3点（`liGhtHUB.exe`、`uninstall.ps1`、`uninstall.bat`）に。
+  `launch.bat` を削除（exeの背景化で不要）、`install-monitor.ps1` も削除
+  （0.1.13で本体の自動登録に置き換え済み）
+- 明示: タスクバーのトレイアイコン（DPI数値や電池マーク）は方針として
+  実装しない。低電池はトースト通知、DPIステージはマウス本体のLED
+- 実機確認（Windows 11）: 窓なしのダブルクリック起動で `liGhtHUB-monitor`
+  登録（最終結果 0x0）・monitor常駐・`status.json` 更新を確認。パイプ/
+  ターミナルからの `--version`・`status` の出力と終了コードは従来どおり。
+  `cargo test` 9 passed / 0 failed
+
+**English**
+- Changed (Windows): `liGhtHUB.exe` is now a GUI-subsystem (background) exe —
+  no console window ever appears; when started from a terminal it re-adopts
+  that terminal's stdio, so output and exit codes behave exactly as before
+  (verified in cmd, PowerShell and pipes)
+- Added (Windows): a bare start (double-click, shortcut) silently ensures the
+  resident monitor task is registered and running, then exits; usage text
+  only shows when a console is attached
+- Changed: the zip now ships 3 files (`liGhtHUB.exe`, `uninstall.ps1`,
+  `uninstall.bat`); `launch.bat` and `install-monitor.ps1` are dropped
+  (obsolete thanks to the background exe and built-in auto-registration)
+- Stated: no taskbar tray icon (no DPI or battery glyph) by design — low
+  battery is a toast notification, the DPI stage lives on the mouse's LED
+- Verified (Windows 11): a windowless double-click registered
+  `liGhtHUB-monitor` (last result 0x0), the monitor stayed resident and kept
+  `status.json` fresh; piped and terminal output/exit codes unchanged.
+  `cargo test` 9 passed / 0 failed
+
 ## 0.1.14 — 2026-12-10 (Linux: 内蔵自己更新と monitor 自動登録 / Windows: パッケージマネージャ導入)
 
 **日本語**

@@ -9,7 +9,8 @@ Japanese: [ja/windows/monitor.md](../../ja/windows/monitor.md)
 Since the 0.1.13 addendum the monitor lives inside `liGhtHUB.exe` itself.
 Your first device command (`status` etc.) quietly registers the Task
 Scheduler task `liGhtHUB-monitor` for the current user (no admin rights) and
-starts it. `install-monitor.ps1` is no longer needed.
+starts it. `install-monitor.ps1` is no longer shipped in the zip since 0.1.15
+(it was deprecated in 0.1.13, replaced by built-in auto-registration).
 
 ```powershell
 .\liGhtHUB.exe monitor status   # show ON/OFF and registration state

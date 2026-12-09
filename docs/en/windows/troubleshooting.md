@@ -10,7 +10,7 @@ Files unzipped from a downloaded zip keep a zone mark (Zone.Identifier), and
 the default PowerShell policy (RemoteSigned) refuses marked unsigned scripts:
 
 ```text
-File C:\...\install-monitor.ps1 cannot be run because it was loaded from the
+File C:\...\uninstall.ps1 cannot be run because it was loaded from the
 internet and would not run by all network users
 UnauthorizedAccess / about_Execution_Policies
 ```
@@ -19,7 +19,7 @@ Fix — clear the marks, or run with a one-shot policy bypass:
 
 ```powershell
 Get-ChildItem | Unblock-File                       # clear the mark
-powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
 - `liGhtHUB.exe` itself is not affected by script policy. If SmartScreen shows

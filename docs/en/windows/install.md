@@ -12,23 +12,27 @@ Download the zip from
 
 | File | What it is |
 |---|---|
-| `liGhtHUB.exe` | the app (~0.44 MB, zero dependency crates) |
-| `launch.bat` | double-click launcher: hands the exe to PowerShell (asks to install PowerShell if none is found; since the 0.1.13 addendum) |
-| `install-monitor.ps1` | old registration script (deprecated, not needed since the 0.1.13 addendum) |
+| `liGhtHUB.exe` | the app (~0.44 MB, zero dependency crates; background app + CLI in one) |
 | `uninstall.ps1` / `uninstall.bat` | remove everything (bat = double-click) |
 
-Open PowerShell in the unzipped folder and run:
+The exe is a **background app**. It runs with no console window: **double-click
+the exe** and it silently makes sure the resident monitor (the
+`liGhtHUB-monitor` scheduled task — logon autostart plus a 5-minute self-heal)
+is registered and running, then exits without printing anything. There are no
+taskbar tray icons at all (no DPI or battery-percent glyph): low battery is a
+toast notification, and the DPI stage shows on the mouse's own LED.
+
+Type commands in **your own terminal** (PowerShell / cmd.exe). Output comes
+back as usual and exit codes reach the shell:
 
 ```powershell
 .\liGhtHUB.exe status
+.\liGhtHUB.exe dpi 800
 ```
 
-(the leading `.\` is required in PowerShell). For a double-click workflow, **double-click
-`launch.bat`**: it opens a kept-open PowerShell window and hands your commands
-to the exe (Enter alone runs `status`, type e.g. `dpi 800`, `q` quits). If no
-PowerShell is found, a dialog asks whether to install it (winget first,
-otherwise the download page opens). Double-clicking `liGhtHUB.exe` itself
-still prints the usage text and exits — normal for a console app, not a crash.
+(the leading `.\` is required in PowerShell). The first `status` / `dpi` run
+also auto-registers the monitor task, so double-clicking the exe is never
+required.
 
 Output language follows `LANG`/`LC_ALL`, falling back to the system UI
 language when unset (cmd.exe, scheduled tasks); `--lang en|ja` overrides per

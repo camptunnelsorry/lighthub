@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory pkg | Out-Null
-          Copy-Item target/release/liGhtHUB.exe, launch.bat, install-monitor.ps1, uninstall.ps1, uninstall.bat pkg/
+          Copy-Item target/release/liGhtHUB.exe, uninstall.ps1, uninstall.bat pkg/
           Compress-Archive -Path pkg/* `
             -DestinationPath "liGhtHUB-$env:GITHUB_REF_NAME-windows-x86_64.zip"
       - name: Release notes (from CHANGELOG.md)
