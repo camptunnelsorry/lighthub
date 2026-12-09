@@ -27,7 +27,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   checkver/autoupdate付き）。`scoop bucket add lighthub <repo-url>` +
   `scoop install lighthub` で導入できる
 - 追加: winget向けsingletonマニフェストを `packaging/winget/` に用意
-  （wingetは版ごとにwinget-pkgsへPRが必要。0.1.13相当をStage、未申請）
+  （wingetは版ごとにwinget-pkgsへPRが必要。0.1.14相当をStage、未申請）
 
 **English**
 - Added: built-in `liGhtHUB update` on Linux (same flow as Windows; curl + tar
@@ -47,7 +47,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   checkver/autoupdate): `scoop bucket add lighthub <repo-url>` +
   `scoop install lighthub`
 - Added: winget singleton manifest staged at `packaging/winget/` (winget
-  needs a pull request to winget-pkgs per release; staged for 0.1.13, not
+  needs a pull request to winget-pkgs per release; staged for 0.1.14, not
   submitted yet)
 
 ## Docs-only — 2026-12-09（docs を 言語 × OS で完全分離 / full language x OS split）
