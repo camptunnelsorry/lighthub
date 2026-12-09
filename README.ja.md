@@ -50,14 +50,15 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 | Solaar | GUI/CLI | 実質なし（Linux中心） | Linuxの定番、電池管理 | Windowsポートは要望止まり |
 | OpenLogi | GUI+CLI | あり（Rust製） | JSON自動化API、DPI/SmartShift | GUI同梱のぶん大きい |
 | Freenapse（Razer向け） | 単一EXE | ネイティブ | 約1MB、インストーラ不要 | Razer専用でLogitech非対応 |
-| liGhtHUB | CLI特化 | あり | 単一バイナリ約0.47MB・依存ゼロ・書込みはマウス内蔵Flashへ | GUIなし、検証済みは1機種 |
+| liGhtHUB | CLI特化 | あり | 単一バイナリ約0.47MB・依存ゼロ・書込みはマウス内蔵Flashへ | Windows版はGUIなし（Linux版はKDEパネルウィジェットあり）、検証済みは1機種 |
 
 直接の競合は **OpenLogi** です。「CLIがあること」自体はもう差別化では
 ないため、前面に出すのは **GUIレス・単一バイナリ・依存ゼロ** という
 極端な軽さ、CRC検証付きFlash書込み（電源を切ってもマウス側が設定を
 復元）、そして終了コードが安定したスクリプト自動化です。マクロ・RGB・
 ボタン割当のGUI編集は対象外です（必要なら G HUB や OpenLogi と組み合わせて
-ください）。
+ください）。なお Linux 版には DPI と電池をパネルに常時表示する KDE
+ウィジェットがあります（`bash install-tray.sh` で導入）。
 
 ## まずここ: 環境を選んでください
 
