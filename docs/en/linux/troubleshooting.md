@@ -1,4 +1,7 @@
 <!-- lang: en / os: linux -->
+
+Japanese: [ja/linux/troubleshooting.md](../../ja/linux/troubleshooting.md)
+
 # Troubleshooting (Linux)
 
 ## Troubleshooting
@@ -11,12 +14,13 @@
 
 - **panel widget shows the glyph but no numbers** → Plasma 6 blocks
   `file://` reads; re-run `bash install-tray.sh` (installs the drop-in).
+- Sleep/wake behaviour: [FAQ](../common/faq.md)
 
 ## Related docs
 
-- All commands: [cli.md](cli.md)
-- KDE panel widget details: [panel.md](panel.md)
-- Memory/CPU/latency measurements: [benchmarks.md](benchmarks.md)
-- Unofficial status & disclaimer: [README](../README.md)
+- All commands: [cli.md](../common/cli.md)
+…
+- Memory/CPU/latency measurements: [benchmarks.md](../common/benchmarks.md)
+- Unofficial status & disclaimer: [README](../../../README.md)
 
 MIT license.

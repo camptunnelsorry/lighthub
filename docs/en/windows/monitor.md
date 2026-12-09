@@ -1,4 +1,7 @@
 <!-- lang: en / os: windows -->
+
+Japanese: [ja/windows/monitor.md](../../ja/windows/monitor.md)
+
 # The resident monitor (Windows)
 
 ## The resident monitor (default: ON)

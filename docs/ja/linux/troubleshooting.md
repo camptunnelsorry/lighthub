@@ -1,4 +1,7 @@
 <!-- lang: ja / os: linux -->
+
+英語版: [en/linux/troubleshooting.md](../../en/linux/troubleshooting.md)
+
 # うまく動かないとき（Linux）
 
 ## うまく動かないとき
@@ -10,12 +13,13 @@
 
 - **ウィジェットにアイコンだけ出て数値が出ない** → Plasma 6の `file://`
   制限。`bash install-tray.sh` を再実行（drop-inを配置します）。
+- スリープ・起床時の挙動: [FAQ](../common/faq.md)
 
 ## 関連ドキュメント
 
-- コマンド一覧: [cli.ja.md](cli.ja.md)
-- KDEパネルウィジェット詳細: [panel.ja.md](panel.ja.md)
-- メモリ・CPU・遅延実測: [benchmarks.ja.md](benchmarks.ja.md)
-- 非公式である旨・免責: [README.ja.md](../README.ja.md)
+- コマンド一覧: [cli.ja.md](../common/cli.md)
+- KDEパネルウィジェット詳細: [panel.ja.md](tray.md)
+- メモリ・CPU・遅延実測: [benchmarks.ja.md](../common/benchmarks.md)
+- 非公式である旨・免責: [README.ja.md](../../../README.ja.md)
 
 ライセンス: MIT

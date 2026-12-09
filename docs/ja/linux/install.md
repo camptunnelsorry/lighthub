@@ -1,4 +1,7 @@
 <!-- lang: ja / os: linux -->
+
+英語版: [en/linux/install.md](../../en/linux/install.md)
+
 # インストール・更新・削除（Linux）
 
 ## ビルド（ソースから）
@@ -13,7 +16,7 @@ Rust stable のみでビルドできます（外部クレートなし）。
 → glibc ≥ 2.35 で動作）。Arch系は `packaging/aur/PKGBUILD` がソースから
 ビルドします（実行時依存ゼロ）。
 
-Windowsビルドは0.1.10から提供（[windows.ja.md](windows.ja.md)参照）。
+Windowsビルドは0.1.10から提供（windows.ja.md参照）。
 
 ## /dev/hidraw へのアクセス
 

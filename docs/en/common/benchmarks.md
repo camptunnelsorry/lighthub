@@ -1,7 +1,7 @@
 <!-- lang: en / os: common -->
 # Resource comparison (measured)
 
-Back to [README](../README.md) · Japanese: [benchmarks.ja.md](benchmarks.ja.md)
+Back to [README](../../../README.md) · Japanese: [benchmarks.ja.md](../../ja/common/benchmarks.md)
 
 Same machine, measured 2026-12-05 on the 0.1.6 codebase. G HUB figures are
 user reports (there is no Linux build to measure directly).
@@ -45,7 +45,7 @@ leaking 200–330 MB/day), Reddit (RAM ~4 GB, disk >4 GB).
 
 ## Reproducing these numbers
 
-Measurement scripts and raw data are in this repo, in [`bench/`](bench/):
+Measurement scripts and raw data are in this repo, in [`bench/`](../../../bench/):
 `bench.py`, `bench2.py`, `bench-results.json`, `bench2-results.json`. The
 comparison page `comparison.html` (same folder) is regenerated from that JSON
 by `make_comparison.py`.

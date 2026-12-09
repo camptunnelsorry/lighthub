@@ -1,4 +1,7 @@
 <!-- lang: en / os: windows -->
+
+Japanese: [ja/windows/install.md](../../ja/windows/install.md)
+
 # Install, update, uninstall (Windows)
 
 ## Run it (nothing to install)
@@ -29,7 +32,7 @@ still prints the usage text and exits — normal for a console app, not a crash.
 
 Output language follows `LANG`/`LC_ALL`, falling back to the system UI
 language when unset (cmd.exe, scheduled tasks); `--lang en|ja` overrides per
-run. All commands and output examples: [cli.md](cli.md).
+run. All commands and output examples: [cli.md](../common/cli.md).
 
 If the mouse is asleep the run reports
 `error: no HID++ device response (asleep? nudge the mouse)` and exits 1

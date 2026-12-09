@@ -1,4 +1,7 @@
 <!-- lang: ja / os: linux -->
+
+英語版: [en/linux/monitor.md](../../en/linux/monitor.md)
+
 # monitorとappletの構成（Linux）
 
 

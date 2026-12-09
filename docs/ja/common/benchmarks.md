@@ -1,7 +1,7 @@
 <!-- lang: ja / os: common -->
 # リソース比較（実測）
 
-[README](../README.ja.md) へ戻る · English: [benchmarks.md](benchmarks.md)
+[README](../../../README.ja.md) へ戻る · English: [benchmarks.md](../../en/common/benchmarks.md)
 
 同一マシンで 2026-12-05 に 0.1.6時点のコードで実測。G HUB の数値のみ
 ユーザー報告（Linuxネイティブビルドが無いため本マシンでは直接比較不可）。
@@ -45,7 +45,7 @@
 
 ## 再現方法
 
-測定スクリプトと生データは本リポジトリの [`bench/`](bench/) にある:
+測定スクリプトと生データは本リポジトリの [`bench/`](../../../bench/) にある:
 `bench.py` / `bench2.py`、`bench-results.json` / `bench2-results.json`。
 比較ページ `comparison.html`（同フォルダ）は `make_comparison.py` が
 このJSONから再生成する。

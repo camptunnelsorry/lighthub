@@ -1,4 +1,7 @@
 <!-- lang: ja / os: linux -->
+
+英語版: [en/linux/tray.md](../../en/linux/tray.md)
+
 # KDEパネルウィジェット（tray）
 
 ## 任意: KDEパネルウィジェット
@@ -9,14 +12,14 @@ bash install-tray.sh           # applet + systemd user service を導入
 ```
 
 何を入れるスクリプトで、どう動く構造なのか、パネルへの追加手順は
-[panel.ja.md](panel.ja.md) にまとめました。マウススリープ後の最初の取得だけ
+[tray.md](tray.md) にまとめました。マウススリープ後の最初の取得だけ
 数秒かかることがあります（起床後1秒以内に数値は復旧します）。
 
 実機での表示:
 
-![KDEパネルに電池とDPIを表示](../assets/panel_context.png)
+![KDEパネルに電池とDPIを表示](assets/panel_context.png)
 
-拡大: ![ウィジェット](../assets/widget.png)
+拡大: ![ウィジェット](assets/widget.png)
 
 ## インストール
 
@@ -46,5 +49,5 @@ bash install-tray.sh           # applet + systemd user service を導入
 ## 削除
 
 `bash uninstall.sh`（clone 内で実行）でサービス・applet・drop-in・状態ファイルを
-一括削除します（[linux.ja.md](linux.ja.md#削除気に入らなかった場合)）。
+一括削除します（[linux.ja.md(install.md#削除気に入らなかった場合)）。
 ウィジェットだけ消す場合は、パネルで右クリック → パネルから削除。

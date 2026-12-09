@@ -1,4 +1,7 @@
 <!-- lang: en / os: linux -->
+
+Japanese: [ja/linux/install.md](../../ja/linux/install.md)
+
 # Install, update, uninstall (Linux)
 
 ## Build from source
@@ -13,7 +16,7 @@ Prebuilt binaries: see GitHub Releases (`liGhtHUB-<ver>-linux-x86_64.tar.gz`,
 built against glibc 2.35 → runs on glibc ≥ 2.35). Arch-based distros:
 `packaging/aur/PKGBUILD` builds from source with zero runtime deps.
 
-Windows builds ship since 0.1.10 — see [windows.md](windows.md).
+Windows builds ship since 0.1.10 — see windows.md.
 
 ## Device access (udev, one rule)
 

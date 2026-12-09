@@ -1,4 +1,7 @@
 <!-- lang: ja / os: windows -->
+
+英語版: [en/windows/install.md](../../en/windows/install.md)
+
 # インストール・更新・削除（Windows）
 
 ## 実行（インストール不要）
@@ -29,7 +32,7 @@ winget 導入、winget も無ければダウンロードページを開きます
 
 出力言語は LANG/LC_ALL に追従し、未設定（cmd.exe やタスクスケジューラの
 セッション）ではシステム表示言語にフォールバックします。実行ごとに切り替える
-には `--lang en|ja`。コマンド一覧と出力例は [cli.ja.md](cli.ja.md)。
+には `--lang en|ja`。コマンド一覧と出力例は [cli.ja.md](../common/cli.md)。
 
 マウスがスリープ中の実行は
 `error: no HID++ device response (asleep? nudge the mouse)`

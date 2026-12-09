@@ -1,4 +1,7 @@
 <!-- lang: en / os: linux -->
+
+Japanese: [ja/linux/tray.md](../../ja/linux/tray.md)
+
 # KDE panel widget (tray)
 
 ## Optional: KDE panel widget
@@ -10,15 +13,15 @@ bash install-tray.sh
 
 This installs the Plasma 6 applet plus a low-priority user service
 (`liGhtHUB monitor 60`). How it works, what the script places where, and how
-to add the widget to the panel: [panel.md](panel.md). The first call after
+to add the widget to the panel are covered below. The first call after
 the mouse slept can take a few seconds — the panel numbers refresh within a
 second once the device wakes.
 
 What it looks like on the desktop:
 
-![KDE panel showing battery and DPI](../assets/panel_context.png)
+![KDE panel showing battery and DPI](assets/panel_context.png)
 
-Close-up: ![the widget](../assets/widget.png)
+Close-up: ![the widget](assets/widget.png)
 
 ## Install
 
@@ -50,5 +53,5 @@ The panel configuration survives logout, so it reappears automatically.
 ## Removing
 
 `bash uninstall.sh` (from the clone) removes service, applet, drop-in and
-status files — see [linux.md](linux.md#uninstall-if-you-do-not-like-it).
+status files — see [linux.md(install.md#uninstall-if-you-do-not-like-it).
 To remove only the widget: right-click it → Remove from Panel.

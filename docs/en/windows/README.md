@@ -2,8 +2,8 @@
 # liGhtHUB on Windows
 
 This page covers **Windows only**. Other pages:
-[README](../README.md) · 日本語: [windows.ja.md](windows.ja.md) ·
-Linux: [linux.md](linux.md)
+[README](../../../README.md) · Japanese: [windows.ja.md](../../ja/windows/README.md) ·
+Linux: linux.md
 
 Everything here was measured on Windows 11 (build 26300) real hardware on
 2026-12-06 with a Logitech G PRO X SUPERLIGHT (it self-reports as
@@ -34,8 +34,8 @@ never touched.
 
 ## Related docs
 
-- All commands: [cli.md](cli.md)
-- Memory/CPU/latency measurements (Linux measurements): [benchmarks.md](benchmarks.md)
-- Unofficial status & disclaimer: [README](../README.md)
+- All commands: [cli.md](../common/cli.md)
+- Memory/CPU/latency measurements (Linux measurements): [benchmarks.md](../common/benchmarks.md)
+- Unofficial status & disclaimer: [README](../../../README.md)
 
 MIT license.

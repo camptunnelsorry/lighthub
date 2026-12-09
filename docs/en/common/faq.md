@@ -1,4 +1,7 @@
 <!-- lang: en / os: common -->
+
+Japanese: [ja/common/faq.md](../../ja/common/faq.md)
+
 # FAQ (common)
 
 - **first call after the mouse slept takes a few seconds** → normal; the

@@ -1,4 +1,7 @@
 <!-- lang: en / os: linux -->
+
+Japanese: [ja/linux/monitor.md](../../ja/linux/monitor.md)
+
 # How the monitor and applet are built (Linux)
 
 

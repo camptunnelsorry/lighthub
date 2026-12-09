@@ -1,4 +1,7 @@
 <!-- lang: en / os: windows -->
+
+Japanese: [ja/windows/troubleshooting.md](../../ja/windows/troubleshooting.md)
+
 # Troubleshooting (Windows)
 
 ## Nothing launches? (Windows marks downloaded files)
@@ -34,15 +37,15 @@ powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
 
 ## Limitations (Windows)
 
-- The KDE panel widget is Linux-only — see [linux.md](linux.md) and
-  [panel.md](panel.md).
+- The KDE panel widget is Linux-only — see linux.md and
+…
 - Bluetooth-direct connections are untested; only the LIGHTSPEED receiver
   path is verified.
 
 ## Related docs
 
-- All commands: [cli.md](cli.md)
-- Memory/CPU/latency measurements (Linux measurements): [benchmarks.md](benchmarks.md)
-- Unofficial status & disclaimer: [README](../README.md)
+- All commands: [cli.md](../common/cli.md)
+- Memory/CPU/latency measurements (Linux measurements): [benchmarks.md](../common/benchmarks.md)
+- Unofficial status & disclaimer: [README](../../../README.md)
 
 MIT license.

@@ -2,8 +2,8 @@
 # liGhtHUB Windows版
 
 このページは **Windows のみ** の内容です。他ページ:
-[README.ja.md](../README.ja.md) · English: [windows.md](windows.md) ·
-Linux版: [linux.ja.md](linux.ja.md)
+[README.ja.md](../../../README.ja.md) · English: [windows.md](../../en/windows/README.md) ·
+Linux版: linux.ja.md
 
 以下は Windows 11 (build 26300) 実機で 2026-12-06 に実測した内容です。
 検証機は Logicool G PRO X SUPERLIGHT（自己申告名 "PRO X Wireless"）、
@@ -32,8 +32,8 @@ udevルール・ドライバ導入・管理者権限は不要で、通常ユー�
 
 ## 関連ドキュメント
 
-- コマンド一覧: [cli.ja.md](cli.ja.md)
-- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.ja.md](benchmarks.ja.md)
-- 非公式である旨・免責: [README.ja.md](../README.ja.md)
+- コマンド一覧: [cli.ja.md](../common/cli.md)
+- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.ja.md](../common/benchmarks.md)
+- 非公式である旨・免責: [README.ja.md](../../../README.ja.md)
 
 ライセンス: MIT

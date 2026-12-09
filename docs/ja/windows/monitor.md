@@ -1,4 +1,7 @@
 <!-- lang: ja / os: windows -->
+
+英語版: [en/windows/monitor.md](../../en/windows/monitor.md)
+
 # 常駐monitor（Windows）
 
 ## 常駐 monitor（デフォルト: ON）

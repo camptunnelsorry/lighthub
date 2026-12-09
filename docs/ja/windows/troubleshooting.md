@@ -1,4 +1,7 @@
 <!-- lang: ja / os: windows -->
+
+英語版: [en/windows/troubleshooting.md](../../en/windows/troubleshooting.md)
+
 # 起動しない・制限（Windows）
 
 ## 起動しないときは（ダウンロードしたファイルはマークされる）
@@ -35,14 +38,14 @@ powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1
 
 ## 制限（Windows）
 
-- KDEパネルウィジェットは Linux 専用です（[linux.ja.md](linux.ja.md) /
-  [panel.ja.md](panel.ja.md) 参照）。
+- KDEパネルウィジェットは Linux 専用です（linux.ja.md /
+  panel.ja.md 参照）。
 - Bluetooth直結は未検証（USBレシーバー経由のみ実測）。
 
 ## 関連ドキュメント
 
-- コマンド一覧: [cli.ja.md](cli.ja.md)
-- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.ja.md](benchmarks.ja.md)
-- 非公式である旨・免責: [README.ja.md](../README.ja.md)
+- コマンド一覧: [cli.ja.md](../common/cli.md)
+- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.ja.md](../common/benchmarks.md)
+- 非公式である旨・免責: [README.ja.md](../../../README.ja.md)
 
 ライセンス: MIT

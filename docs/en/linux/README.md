@@ -2,8 +2,8 @@
 # liGhtHUB on Linux
 
 This page covers **Linux only**. Other pages:
-[README](../README.md) · 日本語: [linux.ja.md](linux.ja.md) ·
-Windows: [windows.md](windows.md)
+[README](../../../README.md) · Japanese: [linux.ja.md](../../ja/linux/README.md) ·
+Windows: windows.md
 
 Verified device: Logitech G PRO X SUPERLIGHT (it self-reports as
 "PRO X Wireless"), reached through the LIGHTSPEED USB receiver
@@ -20,14 +20,14 @@ liGhtHUB status      # battery, DPI, polling rate, active profile — ~0.1 s
 liGhtHUB watch       # live battery + DPI shift + button events (Ctrl-C ends)
 ```
 
-All commands, flags and output examples: [cli.md](cli.md). Output language
+All commands, flags and output examples: [cli.md](../common/cli.md). Output language
 follows `LANG`/`LC_ALL`; `--lang en|ja` overrides per run.
 
 ## Related docs
 
-- All commands: [cli.md](cli.md)
-- KDE panel widget details: [panel.md](panel.md)
-- Memory/CPU/latency measurements: [benchmarks.md](benchmarks.md)
-- Unofficial status & disclaimer: [README](../README.md)
+- All commands: [cli.md](../common/cli.md)
+- KDE panel widget details: [tray.md](tray.md)
+- Memory/CPU/latency measurements: [benchmarks.md](../common/benchmarks.md)
+- Unofficial status & disclaimer: [README](../../../README.md)
 
 MIT license.
