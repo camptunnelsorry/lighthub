@@ -21,6 +21,6 @@ Installers:
       - RelativeFilePath: liGhtHUB.exe
         PortableCommandAlias: liGhtHUB
     InstallerUrl: https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.15/liGhtHUB-v0.1.15-windows-x86_64.zip
-    InstallerSha256: cd100c2074892124a927d8ac7720085511721340fb43cc67444007d523d2cb42
+    InstallerSha256: 8e0ef0d007d9c0afa1c6b0da37cb33c88ee3e40178edfc10ea1f2db4402c97b8
 ManifestType: singleton
 ManifestVersion: 1.4.0
