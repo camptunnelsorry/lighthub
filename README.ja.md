@@ -11,7 +11,7 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 - 単一バイナリ: Linuxリリース 594KB / Windowsリリースzip 440KB
   （本機のローカルビルドは578KB。ツールチェーンの差）
 - 任意の常駐モニタ: Linux で約3MB RSS / Windows で起動時 5.4MB WorkingSet
-  （1試行。[数値と指標名](docs/windows.ja.md)）
+  （1試行。[数値と指標名](docs/ja/windows/README.md)）
 - 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）、
   LIGHTSPEED USBレシーバー経由で Linux・Windows 11 とも実機実測済み
 
@@ -32,7 +32,7 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 
 - `status` 1回でバッテリー・DPI・ポーリング・ファームウェア・オンボード
   プロファイルを一括表示。応答は約0.1〜0.2秒（同一マシン実測で `solaar show`
-  の約14倍速、[数値と比較手法](docs/benchmarks.ja.md)）
+  の約14倍速、[数値と比較手法](docs/ja/common/benchmarks.md)）
 - DPI変更（`dpi set 1600`）・ポーリング変更（`rate set 1000`）・
   オンボードプロファイルの選択/編集/バックアップ/復元。書き込みはマウス内蔵
   Flashへ CRC検証と読み戻し付きで行われ、電源投入時にマウス側が復元するため
@@ -49,8 +49,8 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 
 | 環境 | 日本語 | English |
 | --- | --- | --- |
-| **Linux** | [docs/linux.ja.md](docs/linux.ja.md) | [docs/linux.md](docs/linux.md) |
-| **Windows** | [docs/windows.ja.md](docs/windows.ja.md) | [docs/windows.md](docs/windows.md) |
+| **Linux** | [docs/ja/linux/README.md](docs/ja/linux/README.md) | [docs/en/linux/README.md](docs/en/linux/README.md) |
+| **Windows** | [docs/ja/windows/README.md](docs/ja/windows/README.md) | [docs/en/windows/README.md](docs/en/windows/README.md) |
 
 1行版:
 
@@ -108,11 +108,13 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 
 | ページ | 対象 | 内容 |
 | --- | --- | --- |
-| [docs/linux.ja.md](docs/linux.ja.md) | Linux | ビルド、udevルール、更新、削除、トラブル対処 |
-| [docs/windows.ja.md](docs/windows.ja.md) | Windows | zip/ビルド、ログオンタスク、更新、削除、トラブル対処 |
-| [docs/cli.ja.md](docs/cli.ja.md) | 両OS | コマンド全一覧、出力言語、設定の永続化 |
-| [docs/panel.ja.md](docs/panel.ja.md) | Linux | KDEパネルappletと常駐monitorの構成 |
-| [docs/benchmarks.ja.md](docs/benchmarks.ja.md) | Linux実測 | Solaar / ratbagd / pxmouse / G HUB との比較 |
+| [docs/README.md](docs/README.md) | 入口 | 言語索引（日本語 / English） |
+| [docs/ja/linux/README.md](docs/ja/linux/README.md) | Linux | ビルド、udevルール、更新、削除、トラブル対処 |
+| [docs/ja/windows/README.md](docs/ja/windows/README.md) | Windows | zip/ビルド、ログオンタスク、更新、削除、トラブル対処 |
+| [docs/ja/common/cli.md](docs/ja/common/cli.md) | 両OS | コマンド全一覧、出力言語、設定の永続化 |
+| [docs/ja/common/benchmarks.md](docs/ja/common/benchmarks.md) | Linux実測 | Solaar / ratbagd / pxmouse / G HUB との比較 |
+
+英語版は `docs/en/` に同じ構成。`docs/` 配下の各ページは1言語・1OSのみ。
 
 ## 制限・注意
 

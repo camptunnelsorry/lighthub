@@ -10,6 +10,20 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## Docs-only — 2026-12-09（docs を 言語 × OS で完全分離 / full language x OS split）
+
+- docs/ を docs/{ja,en}/{windows,linux,common}/ に再編。全ページ1言語×1OS。
+  日英併記はルートREADMEと docs/README.md（入口）のみ。各ページ冒頭に
+  `<!-- lang: .. os: .. -->` メタ。画像は各OSフォルダの assets/ 配下。
+  linux/windows の各ガイドは install/tray/monitor/troubleshooting に分割、
+  cli/benchmarks は common/、スリープ復帰記述は common/faq.md に集約
+  （既存文のまま、翻訳の新規追加なし）。release-notes/ はCI入力のため現状維持。
+- docs/ was split into docs/{ja,en}/{windows,linux,common}/ - one language and
+  one OS per page; only the root READMEs and docs/README.md mix languages.
+  Every page carries a `<!-- lang: .. os: .. -->` header; images live in the
+  per-OS `assets/` folders. Text was moved verbatim, no new translations.
+  release-notes/ stays as the CI input it is. Version number unchanged.
+
 ## 0.1.13 追記 — 2026-12-08 (Windows: monitor を本体に統合・デフォルトON)
 
 版本号は 0.1.13 のまま（再配布 zip は同名で差し替え）。
@@ -451,3 +465,4 @@ firmware-driven).
 
 - CLI 本体（status/dpi/rate/profile/watch/monitor）、オンボード書き込みの CRC 検証、
   KDE パネルアプレット、DPI 1800 のオンボード永続化。（詳細は git 履歴）
+

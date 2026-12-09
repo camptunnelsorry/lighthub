@@ -11,7 +11,7 @@ Written in Rust with **zero dependencies** (std only):
 - one binary: 594 KB (Linux release) / 440 KB (Windows release zip; the local
   build on this machine is 578 KB — toolchain difference)
 - optional resident monitor: ~3 MB RSS (Linux) / 5.4 MB WorkingSet at start
-  (Windows, 1 sample; [numbers](docs/windows.md))
+  (Windows, 1 sample; [numbers](docs/en/windows/README.md))
 - verified on one device: **Logitech G PRO X SUPERLIGHT** (Japan: Logicool
   G-PPD-003WL) via its LIGHTSPEED USB receiver, on Linux and on Windows 11
 
@@ -34,7 +34,7 @@ Written in Rust with **zero dependencies** (std only):
 
 - `status` in one shot: battery, DPI, polling rate, firmware versions, onboard
   profiles — answers in ~0.1–0.2 s (measured ~14x faster than `solaar show` on
-  the same machine, [numbers](docs/benchmarks.md))
+  the same machine, [numbers](docs/en/common/benchmarks.md))
 - change DPI (`dpi set 1600`), polling rate (`rate set 1000`), select, edit,
   back up and restore onboard profiles — writes go to the mouse's own flash,
   CRC-checked and read back, so settings survive power cycles with **nothing
@@ -52,8 +52,8 @@ that platform only — you never have to skip the other platform's parts.
 
 | Platform | English | 日本語 |
 | --- | --- | --- |
-| **Linux** | [docs/linux.md](docs/linux.md) | [docs/linux.ja.md](docs/linux.ja.md) |
-| **Windows** | [docs/windows.md](docs/windows.md) | [docs/windows.ja.md](docs/windows.ja.md) |
+| **Linux** | [docs/en/linux/README.md](docs/en/linux/README.md) | [docs/ja/linux/README.md](docs/ja/linux/README.md) |
+| **Windows** | [docs/en/windows/README.md](docs/en/windows/README.md) | [docs/ja/windows/README.md](docs/ja/windows/README.md) |
 
 One-line version:
 
@@ -112,11 +112,14 @@ FFI on Windows). Zero dependency crates on both.
 
 | Page | Platform | Contents |
 | --- | --- | --- |
-| [docs/linux.md](docs/linux.md) | Linux | build, udev rule, updating, uninstall, troubleshooting |
-| [docs/windows.md](docs/windows.md) | Windows | zip or build, logon task, updating, uninstall, troubleshooting |
-| [docs/cli.md](docs/cli.md) | both | full command reference, output language, persistence |
-| [docs/panel.md](docs/panel.md) | Linux | KDE applet + resident monitor design |
-| [docs/benchmarks.md](docs/benchmarks.md) | Linux (measured) | comparison vs Solaar / ratbagd / pxmouse / G HUB |
+| [docs/README.md](docs/README.md) | entry | language index (日本語 / English) |
+| [docs/en/linux/README.md](docs/en/linux/README.md) | Linux | build, udev rule, updating, uninstall, troubleshooting |
+| [docs/en/windows/README.md](docs/en/windows/README.md) | Windows | zip or build, logon task, updating, uninstall, troubleshooting |
+| [docs/en/common/cli.md](docs/en/common/cli.md) | both | full command reference, output language, persistence |
+| [docs/en/common/benchmarks.md](docs/en/common/benchmarks.md) | Linux (measured) | comparison vs Solaar / ratbagd / pxmouse / G HUB |
+
+`docs/ja/` carries the same tree in 日本語; each page under `docs/` is one
+language and one OS.
 
 ## Limitations
 
