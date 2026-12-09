@@ -233,7 +233,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ## 0.1.10維持の修正 — 2026-12-06 (install-monitor.ps1のみ。exeバイナリ不変)
 
-- 「タスクマネージャーにも何もない」の実況: monitorは23:11:33〜23:41:30まで常駐しstatus.jsonを更新（最終サンプル battery 81 / ok true）。その後プロセスは終了コード0xC000013Aで死亡（WER 0件・Application log異常0件＝クラッシュ不是。タスクマネージャーの「タスクの終了」やtaskkill相当の外部kill）。タスクのトリガーはログオンのみなので、kill後は再度ログインするまで復活しなかった。
+- 「タスクマネージャーにも何もない」の実況: monitorは23:11:33〜23:41:30まで常駐しstatus.jsonを更新（最終サンプル battery 81 / ok true）。その後プロセスは終了コード0xC000013Aで死亡（WER 0件・Application log異常0件＝クラッシュではない。タスクマネージャーの「タスクの終了」やtaskkill相当の外部kill）。タスクのトリガーはログオンのみなので、kill後は再度ログインするまで復活しなかった。
 - install-monitor.ps1に `-RestartCount 3 -RestartInterval 1分` を追加（プロセス異常終了時に1分間隔で最大3回自動再起動）。本機にはSet-ScheduledTaskで即時適用し、実測で RestartCount=3 / PT1M / Hidden / IgnoreNew を確認。monitor再開も実測: PID 12088、status.json 23:53:02にサンプル書込み（battery 81・ok true）。
 - uninstall.ps1は先にタスクを登録解除するため、意図的な削除は自動再起動しない（冪等性は維持）。
 - 「exeを実行しても何も表示されません」はUX上の仕様: ダブルクリックはconsoleが瞬時に閉じる（使い方の表示のみ）。同じDownloadsのexeで `status` を直接実行しRC=0・通常出力（ポーリング1000Hz・profile情報）を再確認済み。実行方法はREADME/docsに `.\liGhtHUB.exe status` として記載済み。
