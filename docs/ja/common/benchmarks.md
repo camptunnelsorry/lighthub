@@ -1,3 +1,4 @@
+<!-- lang: ja / os: common -->
 # リソース比較（実測）
 
 [README](../README.ja.md) へ戻る · English: [benchmarks.md](benchmarks.md)

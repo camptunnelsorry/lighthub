@@ -1,26 +1,22 @@
-# KDEパネルウィジェット（バッテリー+DPI）
+<!-- lang: ja / os: linux -->
+# KDEパネルウィジェット（tray）
 
-[README](../README.ja.md) へ戻る · English: [panel.md](panel.md) ·
-スクリプトの導入手順: [linux.ja.md](linux.ja.md)
+## 任意: KDEパネルウィジェット
 
-## 構成（2つの部品）
-
-```
-liGhtHUB monitor 60            Plasma 6 applet
-（user service・約3MB） ---> status.json --->（ファイルを読むだけ）
+```sh
+cargo build --release          # target/release/liGhtHUB を用意
+bash install-tray.sh           # applet + systemd user service を導入
 ```
 
-- **monitor** がデバイスと会話する側です。60秒ごとに小さな status JSON を
-  書く＋デバイスが設定変更・リンクの通知を送った時は即座に再取得。
-  電池履歴（変化点のみ・約12時間分）も保存します。低バッテリー通知
-  （20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を跨いだ縁のみで
-  発火、充電中は抑止、25%以上で再構え）は必要な時だけ `notify-send` を
-  起動します（追加の常駐プロセスなし）。
-- **applet** はデバイスに一切触れません。そのJSONを15秒ごとに読むだけ
-  （ファイルI/Oのみ）。電池グリフの中に %（充電中は稲妻マーク）、その下に
-  現在DPI。ツールチップには最終更新時刻、電池履歴のスパークライン、そして
-  **稼働中のmonitorのバージョン**（status.json の `ver`。表示される版＝
-  実際に動いている版）を表示します。
+何を入れるスクリプトで、どう動く構造なのか、パネルへの追加手順は
+[panel.ja.md](panel.ja.md) にまとめました。マウススリープ後の最初の取得だけ
+数秒かかることがあります（起床後1秒以内に数値は復旧します）。
+
+実機での表示:
+
+![KDEパネルに電池とDPIを表示](../assets/panel_context.png)
+
+拡大: ![ウィジェット](../assets/widget.png)
 
 ## インストール
 

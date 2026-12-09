@@ -1,26 +1,24 @@
-# KDE panel widget (battery + DPI)
+<!-- lang: en / os: linux -->
+# KDE panel widget (tray)
 
-Back to [README](../README.md) · Japanese: [panel.ja.md](panel.ja.md) ·
-Install script details: [linux.md](linux.md)
+## Optional: KDE panel widget
 
-## How it is built (two halves)
-
-```
-liGhtHUB monitor 60            Plasma 6 applet
-(user service, ~3 MB RSS) ---> status.json ---> (reads the file only)
+```sh
+cargo build --release
+bash install-tray.sh
 ```
 
-- The **monitor** talks to the mouse: writes a small status JSON every 60 s —
-  or instantly when the device pushes a config/link event — keeps a battery
-  history (change-only samples, ~12 h), and sends low-battery desktop notices
-  (once at 20%, once critical at 10%, edge-triggered, charged-suppressed,
-  re-arms at 25%). It spawns `notify-send` only when needed — no extra
-  resident process.
-- The **applet** never touches the device. It reads that file (15 s refresh,
-  pure file I/O) and draws a battery glyph with % (charging bolt while
-  charging), the current DPI below it, and in the tooltip: final update time,
-  a battery-history sparkline, and the version of the **running monitor**
-  (the `ver` field of the status JSON — what you see is what actually runs).
+This installs the Plasma 6 applet plus a low-priority user service
+(`liGhtHUB monitor 60`). How it works, what the script places where, and how
+to add the widget to the panel: [panel.md](panel.md). The first call after
+the mouse slept can take a few seconds — the panel numbers refresh within a
+second once the device wakes.
+
+What it looks like on the desktop:
+
+![KDE panel showing battery and DPI](../assets/panel_context.png)
+
+Close-up: ![the widget](../assets/widget.png)
 
 ## Install
 

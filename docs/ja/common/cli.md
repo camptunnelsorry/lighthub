@@ -1,3 +1,4 @@
+<!-- lang: ja / os: common -->
 # コマンドリファレンス
 
 [README](../README.ja.md) へ戻る · English: [cli.md](cli.md) ·

@@ -1,3 +1,4 @@
+<!-- lang: en / os: common -->
 # Resource comparison (measured)
 
 Back to [README](../README.md) · Japanese: [benchmarks.ja.md](benchmarks.ja.md)

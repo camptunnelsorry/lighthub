@@ -1,3 +1,4 @@
+<!-- lang: en / os: common -->
 # CLI reference
 
 Back to [README](../README.md) · Japanese: [cli.ja.md](cli.ja.md) ·

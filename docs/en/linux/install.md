@@ -1,26 +1,5 @@
-# liGhtHUB on Linux
-
-This page covers **Linux only**. Other pages:
-[README](../README.md) · 日本語: [linux.ja.md](linux.ja.md) ·
-Windows: [windows.md](windows.md)
-
-Verified device: Logitech G PRO X SUPERLIGHT (it self-reports as
-"PRO X Wireless"), reached through the LIGHTSPEED USB receiver
-(`046d:c547`). Other HID++ mice are untested. liGhtHUB reads and writes the
-mouse over HID++ 2.0: battery, DPI, polling rate, button remaps and DPI
-shift — all stored on the mouse's onboard memory, so settings survive after
-the app closes and on other operating systems. The binary is ~0.55 MB with
-zero dependency crates; the resident monitor stays under 1 MB RSS.
-
-## Try it
-
-```sh
-liGhtHUB status      # battery, DPI, polling rate, active profile — ~0.1 s
-liGhtHUB watch       # live battery + DPI shift + button events (Ctrl-C ends)
-```
-
-All commands, flags and output examples: [cli.md](cli.md). Output language
-follows `LANG`/`LC_ALL`; `--lang en|ja` overrides per run.
+<!-- lang: en / os: linux -->
+# Install, update, uninstall (Linux)
 
 ## Build from source
 
@@ -44,25 +23,6 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 ```
 
 (Running with `sudo` also works as a temporary measure.)
-
-## Optional: KDE panel widget
-
-```sh
-cargo build --release
-bash install-tray.sh
-```
-
-This installs the Plasma 6 applet plus a low-priority user service
-(`liGhtHUB monitor 60`). How it works, what the script places where, and how
-to add the widget to the panel: [panel.md](panel.md). The first call after
-the mouse slept can take a few seconds — the panel numbers refresh within a
-second once the device wakes.
-
-What it looks like on the desktop:
-
-![KDE panel showing battery and DPI](../assets/panel_context.png)
-
-Close-up: ![the widget](../assets/widget.png)
 
 ## Updating
 
@@ -113,24 +73,3 @@ rm ~/.local/bin/liGhtHUB ~/.local/bin/liGhtHUB.old   # Release-binary installs o
 
 Or just right-click the widget on the panel → Remove from Panel, to drop only
 the widget.
-
-## Troubleshooting
-
-- **cannot open `/dev/hidraw`** → the udev rule is not applied. Check
-  `ls -l /dev/hidraw*`, then re-run the two udevadm commands above.
-- **mouse not found** → check the receiver is enumerated:
-  `lsusb | grep -i 046d`. Bluetooth-only connection (no receiver) is not
-  supported, since HID++ traffic does not reach the host that way.
-- **first call after the mouse slept takes a few seconds** → normal; the
-  device needs to wake up. Retries answer in ~0.1–0.2 s.
-- **panel widget shows the glyph but no numbers** → Plasma 6 blocks
-  `file://` reads; re-run `bash install-tray.sh` (installs the drop-in).
-
-## Related docs
-
-- All commands: [cli.md](cli.md)
-- KDE panel widget details: [panel.md](panel.md)
-- Memory/CPU/latency measurements: [benchmarks.md](benchmarks.md)
-- Unofficial status & disclaimer: [README](../README.md)
-
-MIT license.
