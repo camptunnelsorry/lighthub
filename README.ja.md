@@ -9,7 +9,7 @@ GUIスイート不要、常駐は自分で入れたときだけ動きます。
 Rust製・**依存クレートゼロ**（stdのみ）:
 
 - 単一バイナリ: Linuxリリース 594KB / Windowsリリースzip 440KB
-  （本機のローカルビルドは578KB。ツールチェーンの差）
+  （自分のPCでのローカルビルドは578KB。ツールチェーンの差）
 - 任意の常駐モニタ: Linux で約3MB RSS / Windows で起動時 5.4MB WorkingSet
   （1試行。[数値と指標名](docs/ja/windows/README.md)）
 - 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）、
@@ -123,7 +123,7 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 
 - 実機検証は1機種のみ。他機種での動作報告やIssueを歓迎します
 - Bluetooth直結は両OSとも未検証（LIGHTSPEEDレシーバー経由はLinux・Windowsで実測済み）
-- マクロの詳細編集、lighting制御（本機の 0x8070 は全照会が error 0x05）、
+- マクロの詳細編集、lighting制御（自分のPCの 0x8070 は全照会が error 0x05）、
   ホスト側ボタン再定義（この機種は 0x1B04 非搭載）は対象外
 - リフトオフ距離・軸別DPIはこの機種に機能なし／書き込み拒否
 
@@ -146,7 +146,7 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 | ライセンス | AGPL-3.0 | MIT（独立実装） |
 
 実用的な組み合わせは、幅広い機器のセットアップは OpenMouse（や Solaar）に任せ、
-常に可視化する電池・DPI表示と自分の一機体のスクリプト制御は liGhtHUB、です。
+常に可視化する電池・DPI表示と、手持ちのPC1台のスクリプト制御は liGhtHUB です。
 
 </details>
 

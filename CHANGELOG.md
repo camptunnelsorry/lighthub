@@ -5,8 +5,8 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 参考にし、**コードの流用は一切ない**（MIT のまま）。
 
 バージョン管理方針（2026-12-05 決定）: 初版を 0.1.0 とし、ユーザー影響のある変更（コード/パッケージ）ごとに
-+0.0.1。ドキュメントのみの変更は版本号が進まない。過去タグの整理: v0.2.0→v0.1.2、v1.1.0→v0.1.3 に改番
-（v0.1.0/v0.1.1 は変更なし。0.1.3 のコミットで Cargo.toml の版本号も 0.1.3 に統一）。
++0.0.1。ドキュメントのみの変更ではバージョン番号を上げない。過去タグの整理: v0.2.0→v0.1.2、v1.1.0→v0.1.3 に改番
+（v0.1.0/v0.1.1 は変更なし。0.1.3 のコミットで Cargo.toml のバージョン番号も 0.1.3 に統一）。
 
 ---
 
@@ -66,7 +66,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ## 0.1.13 追記 — 2026-12-08 (Windows: monitor を本体に統合・デフォルトON)
 
-版本号は 0.1.13 のまま（再配布 zip は同名で差し替え）。
+バージョン番号は 0.1.13 のまま（再配布 zip は同名で差し替え）。
 
 **日本語**
 - 変更: monitor を `liGhtHUB.exe` 本体に統合。`liGhtHUB.exe monitor on|off|status`
@@ -113,7 +113,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   `uninstall.ps1` in an isolated folder removed task, ghost, process,
   state files and program folder
 
-## ドキュメント再編 — 2026-12-07 (版本号なし: docs・CI文面のみの変更)
+## ドキュメント再編 — 2026-12-07 (バージョン番号はそのまま: docs・CI文面のみの変更)
 
 - ドキュメントを OS別→日英で完全分離: `docs/install-linux.(md|ja.md)` /
   `docs/install-windows.(md|ja.md)` → `docs/linux.md` / `docs/linux.ja.md` /
@@ -147,7 +147,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 - 補足: .ps1 はダブルクリックでメモ帳が開くだけ（実行されない）が、.bat は実行される。
   ダウンロード由来で SmartScreen 警告が出たら「詳細情報」→「実行」。
   Defender の除外設定はスクリプトでは解除しない（管理者が必要なので手動）。
-- 版本号は Cargo.toml / Cargo.lock / packaging/aur/PKGBUILD の3箇所同期（0.1.13）。
+- バージョン番号は Cargo.toml / Cargo.lock / packaging/aur/PKGBUILD の3箇所同期（0.1.13）。
 
 ---
 
@@ -167,7 +167,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   dur=P9999D、20:06:00 に実プロセスをkill → 20:10:51（次の5分tick）に自動復活を計測、
   NextRun 継続・インスタンス1つ。注意2つ: RestartOnFailure(3回/分)は外部killでは
   発火しなかった。トリガーのDurationに PT0S は不可（0x80041318）→ 9999日采用。
-- 版本号は Cargo.toml / Cargo.lock / packaging/aur/PKGBUILD の3箇所同期（0.1.12）。
+- バージョン番号は Cargo.toml / Cargo.lock / packaging/aur/PKGBUILD の3箇所同期（0.1.12）。
 
 ---
 
@@ -192,7 +192,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   monitor PID 7716 自動再開）、`update --check` up-to-date、`--install-autoupdate`
   登録→`schtasks /Run` 1回実行 RC=0→`--uninstall-autoupdate` 解除まで一気通貫。
 - テスト: リリースJSON解析のユニットテスト3件（windows asset選択、asset欠落時に
-  None、スペース混在JSON許容）。版本号は Cargo.toml / Cargo.lock /
+  None、スペース混在JSON許容）。バージョン番号は Cargo.toml / Cargo.lock /
   packaging/aur/PKGBUILD の3箇所同期（0.1.11）。
 
 ---
@@ -231,18 +231,18 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   windows-x86_64 とも success。zip内exe 439,808 bytesをダウンロードして
   `liGhtHUB.exe --version` = liGhtHUB 0.1.10 を実測。
 
-## 0.1.10維持の修正 — 2026-12-06 (install-monitor.ps1のみ。exeバイナリ不変)
+## 0.1.10 のまま行う修正 — 2026-12-06 (install-monitor.ps1のみ。exeバイナリ不変)
 
-- 「タスクマネージャーにも何もない」の実況: monitorは23:11:33〜23:41:30まで常駐しstatus.jsonを更新（最終サンプル battery 81 / ok true）。その後プロセスは終了コード0xC000013Aで死亡（WER 0件・Application log異常0件＝クラッシュではない。タスクマネージャーの「タスクの終了」やtaskkill相当の外部kill）。タスクのトリガーはログオンのみなので、kill後は再度ログインするまで復活しなかった。
-- install-monitor.ps1に `-RestartCount 3 -RestartInterval 1分` を追加（プロセス異常終了時に1分間隔で最大3回自動再起動）。本機にはSet-ScheduledTaskで即時適用し、実測で RestartCount=3 / PT1M / Hidden / IgnoreNew を確認。monitor再開も実測: PID 12088、status.json 23:53:02にサンプル書込み（battery 81・ok true）。
+- 「タスクマネージャーにも何もない」の実測記録: monitorは23:11:33〜23:41:30まで常駐しstatus.jsonを更新（最終サンプル battery 81 / ok true）。その後プロセスは終了コード0xC000013Aで死亡（WER 0件・Application log異常0件＝クラッシュではない。タスクマネージャーの「タスクの終了」やtaskkill相当の外部kill）。タスクのトリガーはログオンのみなので、kill後は再度ログインするまで復活しなかった。
+- install-monitor.ps1に `-RestartCount 3 -RestartInterval 1分` を追加（プロセス異常終了時に1分間隔で最大3回自動再起動）。自分のPCには Set-ScheduledTaskで即時適用し、実測で RestartCount=3 / PT1M / Hidden / IgnoreNew を確認。monitor再開も実測: PID 12088、status.json 23:53:02にサンプル書込み（battery 81・ok true）。
 - uninstall.ps1は先にタスクを登録解除するため、意図的な削除は自動再起動しない（冪等性は維持）。
 - 「exeを実行しても何も表示されません」はUX上の仕様: ダブルクリックはconsoleが瞬時に閉じる（使い方の表示のみ）。同じDownloadsのexeで `status` を直接実行しRC=0・通常出力（ポーリング1000Hz・profile情報）を再確認済み。実行方法はREADME/docsに `.\liGhtHUB.exe status` として記載済み。
-- Release zip内のinstall-monitor.ps1は次回リリースまで0.1.10のまま旧版。本機はSet-ScheduledTask適用済みなので影響なし（Downloadsのps1を再実行すると自動再起動設定は外れる）。
+- Release zip内のinstall-monitor.ps1は次回リリースまで0.1.10のまま旧版。自分のPCは Set-ScheduledTask 適用済みなので影響なし（Downloadsのps1を再実行すると自動再起動設定は外れる）。
 
-## Docs-only — 2026-12-06 (版本号なし: 資料のみの変更)
+## Docs-only — 2026-12-06 (バージョン番号はそのまま: 資料のみの変更)
 
 - Windows実機での「起動しない」を再現・原因特定・対処を文書化（バージョンは0.1.10のまま）。
-  - 原因1: GitHubからダウンロードしたzipの解凍ファイルに残るゾーンマーク（Zone.Identifier、ZoneId=3、HostUrl=github.com）+既定の実行ポリシーRemoteSignedにより、`install-monitor.ps1`が`UnauthorizedAccess`（about_Execution_Policies）で実行不可。本機で再現。
+  - 原因1: GitHubからダウンロードしたzipの解凍ファイルに残るゾーンマーク（Zone.Identifier、ZoneId=3、HostUrl=github.com）+既定の実行ポリシーRemoteSignedにより、`install-monitor.ps1`が`UnauthorizedAccess`（about_Execution_Policies）で実行不可。自分のPCで再現。
   - 対処: `Get-ChildItem | Unblock-File`、または`powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1`。対処後はRC=0、タスク登録、monitor常駐（status.json ver 0.1.10・battery 82）を実測。exe自体はポリシーの影響を受けず、同じDownloads経路で`--version`/`status`がRC=0（クラッシュレポート0件、Defender検疫なし）。
   - 原因2: exeのダブルクリックは使い方表示だけで終了する（コンソールアプリの仕様）。「起動しない」に見える。PowerShellでは先頭`.\`付きで実行する旨をREADME（日英）とdocs/install-windows（日英）に追記。
 - README（日英）のWindows節: monitor導入コマンドを`powershell -ExecutionPolicy Bypass -File .\install-monitor.ps1`に変更し、マーク（Zone.Identifier）と`.\`前置の説明を追加。
@@ -254,7 +254,7 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
   新設、資料表に対象OSの列を追加、スリープ注意とKDEセクション（Linux限定明示）
   を移動。削除した事実はなく、移動と再配置のみ。
   - v0.1.10のRelease生成後、READMEのサイズ表記を実測値に修正:
-    zip内のexeは439,808 bytes（CIのMSVCビルド。本機ローカルビルドは578,560
+    zip内のexeは439,808 bytes（CIのMSVCビルド。自分のPCでのローカルビルドは578,560
     bytesでツールチェーン差）、Linux tar.gz内は593,960 bytes。zip展開して
     `liGhtHUB.exe --version` = liGhtHUB 0.1.10 を実測（2026-12-06）。
 
@@ -412,9 +412,9 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
 
 - パッケージ修正: AUR PKGBUILD の pkgver が 0.2.0 のままだった(参照先 v0.2.0 タグは
   削除済みのため取得が壊れていた)。0.1.4 に更新。
-- アプレット metadata.json の Version が "1.0" だったのをリリース版本号(0.1.4)に統一
+- アプレット metadata.json の Version が "1.0" だったのをリリースのバージョン番号(0.1.4)に統一
   (デプロイ済みコピーの版確認を可能にするため)。
-- `--version` / `-V` を追加(Cargo.toml の版本号をそのまま表示。タグとバイナリの
+- `--version` / `-V` を追加(Cargo.toml のバージョン番号をそのまま表示。タグとバイナリの
   自己申告を一致させる運用のため)。
 - プロトコル処理(src/hidpp.rs)は 0.1.3 と同一。
 - Packaging + version UX only: PKGBUILD pkgver was stale at 0.2.0 (its source tag no
