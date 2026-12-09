@@ -52,7 +52,7 @@ Written in Rust with **zero dependencies** (std only):
 | Solaar | GUI/CLI | effectively none (Linux-centric) | the Linux standard, battery management | Windows port never landed |
 | OpenLogi | GUI+CLI | yes (Rust) | JSON automation API, DPI/SmartShift | ships a GUI, larger footprint |
 | Freenapse (Razer) | single EXE | native | ~1 MB, no installer, no resident | Razer only, no Logitech support |
-| liGhtHUB | CLI only | yes | ~0.44 MB single binary, zero deps, writes to the mouse's own flash | no GUI, one verified device |
+| liGhtHUB | CLI only | yes | ~0.47 MB single binary, zero deps, writes to the mouse's own flash | no GUI, one verified device |
 
 The closest competitor is **OpenLogi** — having a CLI is no longer the
 differentiator, so the pitch is the extreme weightlessness (**no GUI, one

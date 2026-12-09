@@ -50,7 +50,7 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 | Solaar | GUI/CLI | 実質なし（Linux中心） | Linuxの定番、電池管理 | Windowsポートは要望止まり |
 | OpenLogi | GUI+CLI | あり（Rust製） | JSON自動化API、DPI/SmartShift | GUI同梱のぶん大きい |
 | Freenapse（Razer向け） | 単一EXE | ネイティブ | 約1MB、インストーラ不要 | Razer専用でLogitech非対応 |
-| liGhtHUB | CLI特化 | あり | 単一バイナリ約0.44MB・依存ゼロ・書込みはマウス内蔵Flashへ | GUIなし、検証済みは1機種 |
+| liGhtHUB | CLI特化 | あり | 単一バイナリ約0.47MB・依存ゼロ・書込みはマウス内蔵Flashへ | GUIなし、検証済みは1機種 |
 
 直接の競合は **OpenLogi** です。「CLIがあること」自体はもう差別化では
 ないため、前面に出すのは **GUIレス・単一バイナリ・依存ゼロ** という
