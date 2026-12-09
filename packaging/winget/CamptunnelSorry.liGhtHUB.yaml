@@ -1,0 +1,26 @@
+# Staged winget manifest, one release at a time.
+# winget has no self-hosted bucket for a single small app: each version is a
+# pull request to microsoft/winget-pkgs. Submit this file under
+# manifests/c/CamptunnelSorry/liGhtHUB/<version>/ (winget create generates
+# the folder layout from it). Bump PackageVersion + InstallerSha256 per
+# release; the zip asset name comes from .github/workflows/release.yml.
+PackageIdentifier: CamptunnelSorry.liGhtHUB
+PackageVersion: 0.1.13
+PackageName: liGhtHUB
+PackagePublisher: camptunnelsorry
+PackageLicense: MIT
+PackageUrl: https://github.com/camptunnelsorry/lighthub
+PackageDescription: "Lightweight Logitech G HUB alternative: HID++ 2.0 mouse CLI for the PRO X SUPERLIGHT (Rust, zero dependencies)"
+DefaultLocale: en-US
+MinimumOSVersion: 10.0.0.0
+Installers:
+  - Architecture: x64
+    InstallerType: archive
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: liGhtHUB.exe
+        PortableCommandAlias: liGhtHUB
+    InstallerUrl: https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.13/liGhtHUB-v0.1.13-windows-x86_64.zip
+    InstallerSha256: 77f150ea0348f19b1815563889f9e62373cd38e4655c40594f1ff2063fe030a2
+ManifestType: singleton
+ManifestVersion: 1.4.0

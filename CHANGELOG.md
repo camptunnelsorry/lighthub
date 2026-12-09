@@ -10,6 +10,46 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 
 ---
 
+## 0.1.14 — 2026-12-10 (Linux: 内蔵自己更新と monitor 自動登録 / Windows: パッケージマネージャ導入)
+
+**日本語**
+- 追加: Linux に組み込み `liGhtHUB update`（Windowsと同じ流れ、curl と tar のみ）。
+  `--check` は版の比較だけ。`--install-autoupdate` / `--uninstall-autoupdate` で
+  systemdユーザータイマーによる日次チェックを登録/削除（06:30頃、都度実行で常駐なし）
+- 追加: 差し替え前に新binaryの `--version` を検証（不良assetで本体を壊さない）。
+  `liGhtHUB-monitor` が稼働中なら再起動。AUR等が管理するbinaryでは
+  無言で失敗せず、パッケージマネージャ側での更新を案内してエラー
+- 追加: Linux の `liGhtHUB monitor on` が unit 自作で登録
+  （`~/.config/systemd/user/liGhtHUB-monitor.service`、実行中binaryを指す。
+  unitが無い環境だけ。install-tray.sh 既導入環境のunitは触らない）
+- 変更: Linux の `monitor status` がサービス有効化・稼働とunitパスを表示
+- 追加: このrepoを scoop のbucketとして収録（`bucket/lighthub.json`、
+  checkver/autoupdate付き）。`scoop bucket add lighthub <repo-url>` +
+  `scoop install lighthub` で導入できる
+- 追加: winget向けsingletonマニフェストを `packaging/winget/` に用意
+  （wingetは版ごとにwinget-pkgsへPRが必要。0.1.13相当をStage、未申請）
+
+**English**
+- Added: built-in `liGhtHUB update` on Linux (same flow as Windows; curl + tar
+  only). `--check` compares versions only; `--install-autoupdate` /
+  `--uninstall-autoupdate` manage a daily check as a systemd user timer
+  (around 06:30, one-shot, no resident process)
+- Added: the new binary is verified (`--version`) BEFORE the swap, so a bad
+  asset never breaks the installed one; a running `liGhtHUB-monitor` service
+  is restarted. If a package manager (AUR) owns the binary the command says
+  so and points to the package manager instead of failing silently
+- Added: `liGhtHUB monitor on` on Linux registers the systemd user service
+  itself when no unit exists (ExecStart = the running binary); units placed
+  by install-tray.sh are left untouched
+- Changed: Linux `monitor status` now reports the service enabled/active
+  state and the unit path
+- Added: the repo doubles as a scoop bucket (`bucket/lighthub.json`, with
+  checkver/autoupdate): `scoop bucket add lighthub <repo-url>` +
+  `scoop install lighthub`
+- Added: winget singleton manifest staged at `packaging/winget/` (winget
+  needs a pull request to winget-pkgs per release; staged for 0.1.13, not
+  submitted yet)
+
 ## Docs-only — 2026-12-09（docs を 言語 × OS で完全分離 / full language x OS split）
 
 - docs/ を docs/{ja,en}/{windows,linux,common}/ に再編。全ページ1言語×1OS。

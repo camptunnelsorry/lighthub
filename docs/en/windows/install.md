@@ -38,6 +38,20 @@ If the mouse is asleep the run reports
 `error: no HID++ device response (asleep? nudge the mouse)` and exits 1
 (observed 2026-12-06): move the mouse and retry.
 
+### Or install with scoop (optional)
+
+This repo doubles as a scoop bucket:
+
+```powershell
+scoop bucket add lighthub https://github.com/camptunnelsorry/lighthub
+scoop install lighthub
+liGhtHUB status        # now on PATH
+```
+
+The built-in `liGhtHUB update` (next section) updates that copy too. A winget
+manifest is staged under `packaging/winget/` in the repo; the package is not
+in winget-pkgs yet (winget needs a pull request per release).
+
 ## Update
 
 ```powershell

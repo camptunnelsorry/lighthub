@@ -36,23 +36,36 @@ cd ~/projects/liGhtHUB        # the clone location (if it lives elsewhere, go th
 bash scripts/update.sh        # git pull + cargo build/test + restart the monitor
 ```
 
-Binary-only install (Release tar.gz, no checkout) — update automatically,
-referencing GitHub Releases:
+Binary-only install (Release tar.gz, no checkout) — the built-in updater,
+same flow as Windows (since 0.1.14):
+
+```sh
+liGhtHUB update             # latest release -> verify -> swap in place
+liGhtHUB update --check     # compare versions only
+liGhtHUB update --install-autoupdate    # optional daily check: a systemd user
+                                        # timer around 06:30 (one-shot, no resident process)
+liGhtHUB update --uninstall-autoupdate  # remove that timer
+```
+
+Only curl + tar are used. It compares `liGhtHUB --version` with the latest
+release tag, downloads the linux-x86_64 asset, verifies the new binary
+(`--version`) before replacing anything, and restarts `liGhtHUB-monitor` if
+that user service is active. The binary being replaced is the one the command
+was run from — if a package manager (AUR) owns the installed copy, update
+through it instead. The udev rule inside the asset is not re-installed (needs
+root, rarely changes), and the applet QML is not part of the asset — update
+that from a checkout with `bash install-tray.sh`.
+
+Script-based alternative that predates the built-in updater (it targets
+`~/.local/bin/liGhtHUB`, override with `LIGHTHUB_BIN`):
 
 ```sh
 cd ~/path/to/liGhtHUB-clone   # scripts/ live in the checkout
 bash scripts/install-self-update.sh   # one daily check; one-shot, no resident process
 ```
 
-`self-update.sh` needs only curl + tar. It compares `liGhtHUB --version` with
-the latest release tag, downloads the linux-x86_64 asset, swaps the binary
-atomically, verifies it, restarts `liGhtHUB-monitor`, and rolls back to the
-old binary if the new one misbehaves. It assumes `~/.local/bin/liGhtHUB` — if
-your binary lives elsewhere, set `LIGHTHUB_BIN` in the generated `.service`.
 Manual check: `~/.local/share/lighthub/self-update.sh --check`; logs:
-`journalctl --user -u liGhtHUB-self-update.service`. The udev rule inside the
-asset is not re-installed (needs root, rarely changes), and the applet QML is
-not part of the asset — update that from a checkout with `bash install-tray.sh`.
+`journalctl --user -u liGhtHUB-self-update.service`.
 Remove the check with `bash scripts/uninstall-self-update.sh`.
 
 ## Uninstall (if you do not like it)
@@ -69,7 +82,8 @@ remove them yourself if needed:
 ```sh
 sudo rm /etc/udev/rules.d/99-liGhtHUB.rules
 sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
-bash scripts/uninstall-self-update.sh    # if you enabled the self-update timer
+bash scripts/uninstall-self-update.sh    # if you enabled the script-based timer
+liGhtHUB update --uninstall-autoupdate   # if you enabled the built-in daily check
 rm ~/.local/bin/liGhtHUB ~/.local/bin/liGhtHUB.old   # Release-binary installs only
 # source builds: deleting the clone folder is enough
 ```

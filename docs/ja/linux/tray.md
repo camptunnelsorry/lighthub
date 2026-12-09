@@ -38,6 +38,11 @@ bash install-tray.sh           # applet + systemd user service を導入
 - plasmashell への `QML_XHR_ALLOW_FILE_READ=1` drop-in 配置（Plasma 6 は
   `file://` XHR が既定で無効。無いとアイコンの枠だけ出て % 数値が表示されない）
 
+applet なしで常駐monitorだけの場合は、0.1.14〜は `liGhtHUB monitor on` が
+同じuser serviceを自分で登録します（実行中のbinaryを指す。スクリプト不要）。
+`liGhtHUB monitor status` で有効・稼働の状態が見え、`liGhtHUB monitor off`
+で解除できます。
+
 ## パネルへの追加（1回だけ）
 
 1. パネルを右クリック →「編集モードに入る」

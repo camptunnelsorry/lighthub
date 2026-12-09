@@ -38,23 +38,36 @@ cd ~/projects/liGhtHUB        # clone の場所（違う場所ならそこへ）
 bash scripts/update.sh        # git pull + cargo build/test + monitor再起動 の一括
 ```
 
-Release の tar.gz だけで入れた環境（チェックアウトなし）は、GitHub Releases を
-参照して自動更新できます:
+Release の tar.gz だけで入れた環境（チェックアウトなし）は、内蔵の自己更新
+コマンドで更新できます（Windowsと同じ流れ、0.1.14〜）:
+
+```sh
+liGhtHUB update             # 最新リリースを取得 -> 検証 -> 同一パスで差し替え
+liGhtHUB update --check     # 版の比較だけ
+liGhtHUB update --install-autoupdate    # 日次チェックの登録（任意）。systemd
+                                        # ユーザータイマーで06:30頃、都度実行で常駐なし
+liGhtHUB update --uninstall-autoupdate  # そのタイマーを削除
+```
+
+依存は curl と tar だけ。`liGhtHUB --version` を最新リリースのtag名と比較し、
+違えば linux-x86_64 アーカイブを取得、差し替える前に新バイナリの
+`--version` を確認し、`liGhtHUB-monitor` が稼働中なら再起動します。差し替え
+対象はコマンドを実行したバイナリの場所です。パッケージマネージャ（AUR）が
+管理する binary は、パッケージマネージャ側で更新してください。アーカイブ内の
+udev ルールは自動で再導入しません（root が必要で、まず変わらないため）。applet の
+QML は Release アーカイブに含まれないので、そこから入れる場合は `bash install-tray.sh`。
+
+内蔵コマンドより前に作った、スクリプトベースの代替（既定の対象は
+`~/.local/bin/liGhtHUB`、`LIGHTHUB_BIN` で変更）:
 
 ```sh
 cd ~/path/to/liGhtHUB-clone   # scripts/ は clone 側にあります
 bash scripts/install-self-update.sh   # 1日1回のチェック。都度起動で常駐なし
 ```
 
-`self-update.sh` の依存は curl と tar だけ。`liGhtHUB --version` を最新リリースの
-tag名と比較し、違えば linux-x86_64 アーカイブを取得して atomic に差し替え、
-起動確認してから `liGhtHUB-monitor` を再起動、失敗したら旧バイナリに戻します。
-既定の対象は `~/.local/bin/liGhtHUB`（別の場所なら生成される `.service` の
-`LIGHTHUB_BIN` を編集）。手動確認は
+手動確認は
 `~/.local/share/lighthub/self-update.sh --check`、ログは
-`journalctl --user -u liGhtHUB-self-update.service`。アーカイブ内の udev ルールは
-自動で再導入しません（root が必要で、まず変わらないため）。applet の QML は
-Release アーカイブに含まれないので、そこから入れる場合は `bash install-tray.sh`。
+`journalctl --user -u liGhtHUB-self-update.service`。
 自動更新の解除は `bash scripts/uninstall-self-update.sh`。
 
 ## 削除（気に入らなかった場合）
@@ -71,7 +84,8 @@ systemctl --user restart plasma-plasmashell.service   # パネルのプレース
 ```sh
 sudo rm /etc/udev/rules.d/99-liGhtHUB.rules
 sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
-bash scripts/uninstall-self-update.sh    # 自動更新のtimerを入れた場合
+bash scripts/uninstall-self-update.sh    # 自動更新のtimerを入れた場合（スクリプト版）
+liGhtHUB update --uninstall-autoupdate   # 内蔵の日次チェックを入れた場合
 rm ~/.local/bin/liGhtHUB ~/.local/bin/liGhtHUB.old   # Releaseバイナリ導入の場合
 # ソースビルドは clone フォルダを消すだけで十分
 ```

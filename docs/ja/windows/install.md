@@ -38,6 +38,20 @@ winget 導入、winget も無ければダウンロードページを開きます
 `error: no HID++ device response (asleep? nudge the mouse)`
 で終了コード1になります（2026-12-06 実測）。マウスを動かして再実行してください。
 
+### scoop で入れる場合（任意）
+
+このリポジトリは scoop の bucket を兼ねています:
+
+```powershell
+scoop bucket add lighthub https://github.com/camptunnelsorry/lighthub
+scoop install lighthub
+liGhtHUB status        # PATH に載る
+```
+
+次の `liGhtHUB update`（下記）はこの copy も更新します。winget のマニフェストは
+repo 内の `packaging/winget/` に用意済みですが、winget-pkgs への収録は未申請です
+（winget は版ごとに PR が必要です）。
+
 ## 更新
 
 ```powershell

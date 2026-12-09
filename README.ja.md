@@ -60,6 +60,9 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 - **Windows**: [Releases](https://github.com/camptunnelsorry/lighthub/releases) の
   `liGhtHUB-<tag>-windows-x86_64.zip`（0.1.10から）を解凍して PowerShell で
   `.\liGhtHUB.exe status`。管理者権限・ドライバ・udevは不要。
+  scoop で入れる場合は（このrepoはbucketも兼ねます）
+  `scoop bucket add lighthub https://github.com/camptunnelsorry/lighthub` +
+  `scoop install lighthub`。
 
 マウスがスリープしていると実行は
 `error: no HID++ device response (asleep? nudge the mouse)` で終わります。
@@ -96,7 +99,7 @@ LED: ファームウェア駆動（照会インターフェースなし）
 | 低バッテリー通知 | `notify-send` | トースト通知 |
 | セットアップ手順 | udevルール1つ | なし（非管理者・ドライバ不要） |
 | KDEパネルウィジェット | 任意導入 | 対象外 |
-| 自動更新 | スクリプト+systemd timer | 組み込み `update` コマンド（日次チェックは任意登録） |
+| 自動更新 | 組み込み `update` コマンド（日次チェックは任意登録） | 組み込み `update` コマンド（日次チェックは任意登録） |
 | 検証済み接続 | LIGHTSPEEDレシーバー | LIGHTSPEEDレシーバー |
 | Bluetooth直結 | 未検証 | 未検証 |
 

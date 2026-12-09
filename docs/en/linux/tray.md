@@ -42,6 +42,11 @@ What `install-tray.sh` does:
   Plasma 6 blocks `file://` XHR by default; without this the glyph shows but
   the numbers stay empty
 
+CLI-only (no applet): `liGhtHUB monitor on` registers the same user service
+itself since 0.1.14, pointing at the running binary — no script needed.
+`liGhtHUB monitor status` shows whether it is enabled and running;
+`liGhtHUB monitor off` disables it again.
+
 ## Add the widget to the panel (once)
 
 1. Right-click the panel → "Edit Mode"

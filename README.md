@@ -63,7 +63,9 @@ One-line version:
 - **Windows**: download `liGhtHUB-<tag>-windows-x86_64.zip` from
   [Releases](https://github.com/camptunnelsorry/lighthub/releases) (since
   0.1.10), unzip, run `.\liGhtHUB.exe status` in PowerShell. No admin rights,
-  no driver, no udev.
+  no driver, no udev. Or install with scoop (this repo is also a bucket):
+  `scoop bucket add lighthub https://github.com/camptunnelsorry/lighthub` +
+  `scoop install lighthub`.
 
 If the mouse has gone to sleep, a run ends with
 `error: no HID++ device response (asleep? nudge the mouse)` — move the mouse
@@ -100,7 +102,7 @@ led: firmware-driven (no query interface)
 | low-battery notice | `notify-send` | toast notification |
 | setup step | one udev rule | none (no admin, no driver) |
 | KDE panel widget | optional add-on | not available |
-| self-update | script + systemd timer | built-in `update` command (+ optional daily task) |
+| self-update | built-in `update` command (+ optional systemd user timer) | built-in `update` command (+ optional daily task) |
 | verified transport | LIGHTSPEED receiver | LIGHTSPEED receiver |
 | Bluetooth-direct | untested | untested |
 

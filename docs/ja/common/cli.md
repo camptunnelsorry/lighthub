@@ -34,13 +34,14 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 | プロファイルコピー | `liGhtHUB profile copy 1 2` | 読み戻し検証付き（実機でコピー→復元を確認） |
 | 連続監視 | `liGhtHUB watch 5` | 軽量な常駐監視 |
 | ステータスファイル出力 | `liGhtHUB monitor 60` | 60秒ごとにJSONを `status.json` へ（手動実行の既定は5秒）。電池履歴も保存し、デバイス通知では即座に再取得。パネルウィジェット用 |
+| 常駐monitorの自動開始 | `liGhtHUB monitor on\|off\|status` | 常駐monitorの自動開始を切り替え（Windows=ログオンの定型タスク、Linux=systemdユーザーサービス。`on` はunitが無い場で登録、0.1.14〜）。`status` は設定値とサービスの実際の状態を表示 |
 | 電池履歴グラフ | （`monitor` に内蔵） | 変化点のみ最大720点（約12時間）。アプリットのツールチップに表示 |
 | 低バッテリーのデスクトップ通知 | （`monitor` に内蔵） | 20%以下で1回、10%以下で緊急度を上げてさらに1回。しきい値を跨いだ縁のみで発火、充電中は抑止、25%以上に復帰で再構え。送信は Linux で `notify-send`、Windows でトースト（どちらも one-shot 起動で追加常駐なし） |
 | レート実測 | `liGhtHUB ratemeter 5` | 実際に届いているレポートを計数。デバイスの設定値も併記 |
 | デバイス通知の表示 | `liGhtHUB listen 30` | 設定変更・リンク・スリープなどのプッシュ |
 | ボタンスパイ | `liGhtHUB buttons 10` | MouseButtonSpy 0x8110（ボタン数読取は実機確認済み。通知配信は機体依存） |
 | 通知経路の確認 | `liGhtHUB notify-test` | テスト通知を1件送信（低バッテリー通知のデスクトップ経路を確認） |
-| 自己更新（Windows） | `liGhtHUB update [--check]` | 最新GitHubリリースと比較してexeを同一パスで差し替え（monitorタスクも自動再開）。`--install-autoupdate` / `--uninstall-autoupdate` で日次チェックの登録/解除（任意） |
+| 自己更新 | `liGhtHUB update [--check]` | 最新GitHubリリースと比較してバイナリを同一パスで差し替え（常駐monitorも自動再開）。`--install-autoupdate` / `--uninstall-autoupdate` で日次チェックの登録/解除（任意、Windows=ログオンの定型タスク、Linux=systemdユーザータイマー） |
 | RAW HID++ リクエスト | `liGhtHUB raw 2201 2` | デバッグ用。`--idx N`で対象機指定 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
 | バージョン表示 | `liGhtHUB --version` / `-V` | |

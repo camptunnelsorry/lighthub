@@ -1220,6 +1220,7 @@ const HIST_MAX: usize = 720; // 12h at the 60s default
 // the monitor loop is compiled into liGhtHUB.exe; the setting only decides
 // whether it runs. On Windows `liGhtHUB monitor on|off` also enables or
 // disables the logon task that starts it — no separate script required.
+#[cfg(windows)]
 const MONITOR_TASK: &str = "liGhtHUB-monitor";
 
 fn settings_path() -> std::path::PathBuf {
@@ -1272,6 +1273,7 @@ fn monitor_enabled() -> bool {
 
 /// true while config.toml has no `monitor` line at all (= the user never
 /// touched the switch; drives the first-run auto-registration).
+#[cfg(windows)]
 fn monitor_setting_unset() -> bool {
     std::fs::read_to_string(settings_path())
         .ok()
@@ -1606,59 +1608,107 @@ fn register_monitor_task() -> Result<(), HidError> {
     )))
 }
 
-/// Non-Windows: if the systemd user service was installed, keep it in step
-/// with the switch (`systemctl --user` is per-user, no admin needed).
-#[cfg(not(windows))]
-fn monitor_sync_service(on: bool) {
-    let unit = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
-        .join(".config/systemd/user/liGhtHUB-monitor.service");
-    if !unit.exists() {
-        return;
-    }
-    let verb = if on { "enable" } else { "disable" };
-    std::process::Command::new("systemctl")
-        .args(["--user", verb, "--now", "liGhtHUB-monitor.service"])
-        .status()
-        .ok();
-}
-
-/// `liGhtHUB monitor on|off|status` on non-Windows: save the setting and,
-/// when the user service exists, enable/disable it the same way.
+/// Non-Windows: `liGhtHUB monitor on|off|status` — the same switch as on
+/// Windows, backed by the systemd USER service (per-user, no admin).
+/// `on` registers `~/.config/systemd/user/liGhtHUB-monitor.service` pointing
+/// at the running image when no unit exists yet (CLI-only installs); a unit
+/// placed by install-tray.sh is left as-is and just enabled. `status` reports
+/// what systemd actually does, not only the settings file.
 #[cfg(not(windows))]
 fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
+    let unit_dir = user_unit_dir().ok_or_else(|| HidError::Io("HOME is not set".into()))?;
+    let unit_path = unit_dir.join("liGhtHUB-monitor.service");
+    let systemctl = |q: &str| {
+        run_cmd("systemctl", &["--user", q, "liGhtHUB-monitor.service"])
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default()
+    };
     if sub == "status" {
         println!(
             "monitor: {}  (setting: {})",
             if monitor_enabled() { "ON" } else { "OFF" },
             settings_path().display()
         );
+        if !unit_path.exists() {
+            println!("service: not installed (register it with `liGhtHUB monitor on`)");
+        } else {
+            println!(
+                "service: {} / {} (unit: {})",
+                systemctl("is-enabled"),
+                systemctl("is-active"),
+                unit_path.display()
+            );
+        }
         return Ok(());
     }
     let on = sub == "on";
     set_setting("monitor", if on { "on" } else { "off" })?;
-    monitor_sync_service(on);
-    println!(
-        "{}",
-        fmt(
-            "monitor: {s} — setting saved{suf}",
-            "monitor: {s} — 設定を保存しました{suf}",
-            &[
-                ("{s}", if on { "ON".into() } else { "OFF".into() }),
-                (
-                    "{suf}",
-                    if on {
-                        String::new()
-                    } else {
+    if on {
+        let mut registered = false;
+        if !unit_path.exists() {
+            let exe = std::env::current_exe()
+                .map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+            // same shape as the shipped liGhtHUB-monitor.service, ExecStart =
+            // this binary (quoted: paths may contain spaces)
+            let unit = format!(
+                "[Unit]\nDescription=liGhtHUB battery monitor (writes status JSON for the panel applet)\nAfter=graphical-session.target\n\n[Service]\nExecStart=\"{}\" monitor 60\nRestart=always\nRestartSec=15\nNice=10\n\n[Install]\nWantedBy=default.target\n",
+                exe.display()
+            );
+            std::fs::create_dir_all(&unit_dir)
+                .map_err(|e| HidError::Io(format!("{}: {e}", unit_dir.display())))?;
+            std::fs::write(&unit_path, unit)
+                .map_err(|e| HidError::Io(format!("write {}: {e}", unit_path.display())))?;
+            let _ = run_cmd("systemctl", &["--user", "daemon-reload"]);
+            registered = true;
+        }
+        let o = run_cmd("systemctl", &["--user", "enable", "--now", "liGhtHUB-monitor.service"])?;
+        if !o.status.success() {
+            println!(
+                "{}",
+                fmt(
+                    "monitor: setting saved, but the service could not be enabled ({e}) — run `liGhtHUB monitor 60` manually if no systemd session is available",
+                    "monitor: 設定は保存しましたがサービスを有効化できません（{e}）。systemdセッションが無い場合は `liGhtHUB monitor 60` を手動実行してください",
+                    &[("{e}", String::from_utf8_lossy(o.stderr.as_slice()).trim().to_string())]
+                )
+            );
+        } else if registered {
+            println!(
+                "{}",
+                t(
+                    "monitor: ON — user service registered; it starts at login and runs now",
+                    "monitor: ON — ユーザーサービスに登録しました。ログイン時に自動開始、今も起動しています"
+                )
+            );
+        } else {
+            println!(
+                "{}",
+                t(
+                    "monitor: ON — user service enabled and started (starts at login)",
+                    "monitor: ON — ユーザーサービスを有効化して起動しました（ログイン時に自動開始）"
+                )
+            );
+        }
+    } else {
+        let _ = run_cmd("systemctl", &["--user", "disable", "--now", "liGhtHUB-monitor.service"]);
+        println!(
+            "{}",
+            fmt(
+                "monitor: {s} — setting saved{suf}",
+                "monitor: {s} — 設定を保存しました{suf}",
+                &[
+                    ("{s}", "OFF".into()),
+                    (
+                        "{suf}",
                         t(
                             " (running monitor processes stop at their next check)",
                             "（起動中の monitor は次回チェックで停止します）",
                         )
                         .into()
-                    }
-                ),
-            ]
-        )
-    );
+                    ),
+                ]
+            )
+        );
+    }
     Ok(())
 }
 
@@ -1881,14 +1931,14 @@ fn print_peak_rss() {
     }
 }
 
-// ---- self-update (Windows) ------------------------------------------------
-//
-// Windows counterpart of scripts/self-update.sh: one-shot, never resident, and
+// ---- self-update (both OSes) ----------------------------------------------
+
+// Windows: counterpart of scripts/self-update.sh; Linux (0.1.14): same flow
+// over curl/tar/systemd-user. One-shot, never resident, and
 // it reuses the tools Windows 10+ already ships (curl.exe, tar.exe,
 // schtasks.exe) as subprocesses instead of embedding a TLS stack, so the
 // binary stays small. The 60 s monitor loop never touches the network; only
 // this command does.
-#[cfg(any(windows, test))]
 fn json_str_after<'a>(json: &'a str, key: &str) -> Option<&'a str> {
     let i = json.find(key)? + key.len();
     let rest = &json[i..];
@@ -1902,19 +1952,17 @@ fn json_str_after<'a>(json: &'a str, key: &str) -> Option<&'a str> {
     }
 }
 
-#[cfg(any(windows, test))]
-fn release_tag_and_url(json: &str) -> Option<(String, String)> {
+fn release_tag_and_url(json: &str, asset_needle: &str) -> Option<(String, String)> {
     let tag = json_str_after(json, "\"tag_name\"")?.to_string();
     let url = json
         .split("\"browser_download_url\"")
         .skip(1)
         .filter_map(|chunk| json_str_after(chunk, ""))
-        .find(|u| u.contains("windows-x86_64.zip"))?
+        .find(|u| u.contains(asset_needle))?
         .to_string();
     Some((tag, url))
 }
 
-#[cfg(windows)]
 fn run_cmd(prog: &str, args: &[&str]) -> Result<std::process::Output, HidError> {
     std::process::Command::new(prog)
         .args(args)
@@ -1958,7 +2006,7 @@ fn cmd_update(args: &[String]) -> Result<(), HidError> {
         return Ok(());
     }
     let json = String::from_utf8_lossy(&o.stdout).to_string();
-    let (tag, url) = release_tag_and_url(&json)
+    let (tag, url) = release_tag_and_url(&json, "windows-x86_64.zip")
         .ok_or_else(|| HidError::Io("no windows-x86_64 asset in the latest release".into()))?;
     let latest = tag.trim_start_matches('v');
     let cur = env!("CARGO_PKG_VERSION");
@@ -2052,11 +2100,185 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
     cmd_update(args)
 }
 
-#[cfg(not(windows))]
-fn update_entry(_args: &[String]) -> Result<(), HidError> {
-    Err(HidError::Io(
-        "self-update here is scripts/self-update.sh (this build predates a native updater)".into(),
-    ))
+/// Where `monitor on` and `--install-autoupdate` place systemd user units on Linux.
+#[cfg(unix)]
+fn user_unit_dir() -> Option<std::path::PathBuf> {
+    let home = std::env::var("HOME").ok()?;
+    let base = std::env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| format!("{home}/.config"));
+    Some(std::path::PathBuf::from(base).join("systemd/user"))
+}
+
+/// The Linux counterpart of the Windows updater (0.1.14), same flow: ask the
+/// GitHub API, download the linux-x86_64 asset with curl, unpack with tar,
+/// verify the new image BEFORE the swap, then restart the user service only
+/// if it is active. External tools are exactly the ones scripts/self-update.sh
+/// already required (curl, tar); no new dependencies, no resident process.
+#[cfg(unix)]
+fn update_entry(args: &[String]) -> Result<(), HidError> {
+    let has = |f: &str| args.iter().any(|a| a == f);
+    let exe = std::env::current_exe()
+        .map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+
+    // opt-in daily self-update: one systemd user timer, mirroring the Windows
+    // schtasks variant (and replacing install-self-update.sh for binary users)
+    if has("--install-autoupdate") || has("--uninstall-autoupdate") {
+        let dir = user_unit_dir().ok_or_else(|| HidError::Io("HOME is not set".into()))?;
+        if has("--uninstall-autoupdate") {
+            let _ = run_cmd("systemctl", &["--user", "disable", "--now", "liGhtHUB-update.timer"]);
+            for u in ["liGhtHUB-update.timer", "liGhtHUB-update.service"] {
+                let _ = std::fs::remove_file(dir.join(u));
+            }
+            let _ = run_cmd("systemctl", &["--user", "daemon-reload"]);
+            println!(
+                "{}",
+                t(
+                    "auto-update check removed (the liGhtHUB binary itself is untouched)",
+                    "自動更新チェックを削除しました（liGhtHUB本体には手を付けていません）"
+                )
+            );
+            return Ok(());
+        }
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
+        let svc = format!(
+            "[Unit]\nDescription=liGhtHUB self-update (GitHub Releases)\n\n[Service]\nType=oneshot\nExecStart=\"{}\" update\n",
+            exe.display()
+        );
+        let tmr = "[Unit]\nDescription=Daily liGhtHUB self-update\n\n[Timer]\n\
+                   OnCalendar=*-*-* 06:30\nRandomizedDelaySec=900\nPersistent=true\n\n\
+                   [Install]\nWantedBy=timers.target\n";
+        std::fs::write(dir.join("liGhtHUB-update.service"), svc)
+            .map_err(|e| HidError::Io(format!("write unit: {e}")))?;
+        std::fs::write(dir.join("liGhtHUB-update.timer"), tmr)
+            .map_err(|e| HidError::Io(format!("write timer: {e}")))?;
+        let _ = run_cmd("systemctl", &["--user", "daemon-reload"]);
+        let o = run_cmd("systemctl", &["--user", "enable", "--now", "liGhtHUB-update.timer"])?;
+        if !o.status.success() {
+            return Err(HidError::Io(format!(
+                "systemctl enable failed: {}",
+                String::from_utf8_lossy(&o.stderr).trim()
+            )));
+        }
+        println!(
+            "{}",
+            t(
+                "enabled: checks the latest GitHub Release daily around 06:30 (one-shot, no resident process)",
+                "有効化: 毎日06:30頃に最新GitHubリリースを確認します（都度実行、常駐なし）"
+            )
+        );
+        println!("manual run: \"{}\" update --check", exe.display());
+        return Ok(());
+    }
+
+    let api = "https://api.github.com/repos/camptunnelsorry/lighthub/releases/latest";
+    let o = run_cmd("curl", &["-fsSL", "--max-time", "30", "-A", "liGhtHUB", api])?;
+    if !o.status.success() {
+        println!(
+            "{}",
+            fmt(
+                "note: GitHub API unreachable, keeping {p}",
+                "GitHub APIに到達できません。{p} はそのままです",
+                &[("{p}", exe.display().to_string())]
+            )
+        );
+        return Ok(());
+    }
+    let json = String::from_utf8_lossy(&o.stdout).to_string();
+    let (tag, url) = release_tag_and_url(&json, "linux-x86_64.tar.gz")
+        .ok_or_else(|| HidError::Io("no linux-x86_64 asset in the latest release".into()))?;
+    let latest = tag.trim_start_matches('v');
+    let cur = env!("CARGO_PKG_VERSION");
+    if cur == latest {
+        println!("up to date ({cur})");
+        return Ok(());
+    }
+    if has("--check") {
+        println!("current: {cur} / latest: {latest}");
+        return Ok(());
+    }
+
+    let dir = std::env::temp_dir().join("liGhtHUB-update");
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
+    let tgz = dir.join("pkg.tar.gz");
+    let tgz_s = tgz.to_string_lossy().to_string();
+    let o = run_cmd("curl", &["-fsSL", "--max-time", "120", "-o", &tgz_s, &url])?;
+    if !o.status.success() {
+        return Err(HidError::Io(format!(
+            "download failed: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )));
+    }
+    let o = run_cmd("tar", &["xzf", &tgz_s, "-C", &dir.to_string_lossy()])?;
+    if !o.status.success() {
+        return Err(HidError::Io(format!(
+            "unpack failed: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )));
+    }
+    let new_bin = dir.join("liGhtHUB");
+    if !new_bin.exists() {
+        return Err(HidError::Io("release asset has no liGhtHUB binary".into()));
+    }
+    // verify the new image reports the expected version BEFORE swapping,
+    // so a bad asset never replaces a working binary
+    let vo = std::process::Command::new(&new_bin)
+        .arg("--version")
+        .output()
+        .map_err(|e| HidError::Io(format!("new binary: {e}")))?;
+    let got = String::from_utf8_lossy(&vo.stdout).trim().to_string();
+    if got != format!("liGhtHUB {latest}") {
+        let _ = std::fs::remove_dir_all(&dir);
+        return Err(HidError::Io(format!(
+            "new binary reports '{got}', expected 'liGhtHUB {latest}' — nothing swapped"
+        )));
+    }
+
+    // swap: a running binary can be renamed on unix; the new one takes its path
+    let old = exe.with_extension("old");
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&exe, &old).map_err(|e| {
+        HidError::Io(format!(
+            "cannot write {}: {e} — if a package manager (e.g. AUR) owns this binary, update through it",
+            exe.display()
+        ))
+    })?;
+    if let Err(e) = std::fs::copy(&new_bin, &exe) {
+        let _ = std::fs::rename(&old, &exe); // roll back
+        let _ = std::fs::remove_dir_all(&dir);
+        return Err(HidError::Io(format!("copy new image: {e}")));
+    }
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755));
+    }
+
+    // keep the monitor on the new image, but only if the service was running
+    if let Ok(o) = run_cmd("systemctl", &["--user", "is-active", "--quiet", "liGhtHUB-monitor.service"]) {
+        if o.status.success() {
+            let r = run_cmd("systemctl", &["--user", "restart", "liGhtHUB-monitor.service"]);
+            if !r.map(|o| o.status.success()).unwrap_or(false) {
+                println!(
+                    "{}",
+                    t(
+                        "note: monitor service restart failed; log out/in to restart it",
+                        "monitorサービスの再起動に失敗しました。ログアウト/ログインで再起動します"
+                    )
+                );
+            }
+        }
+    }
+    let _ = std::fs::remove_file(&old);
+    let _ = std::fs::remove_dir_all(&dir);
+    println!("updated {cur} -> {latest}");
+    println!(
+        "{}",
+        t(
+            "note: the udev rule in the asset is not re-installed (needs root, rarely changes)",
+            "なお、アーカイブ内のudevルールは再導入しません（root権限が必要で、まず変わりません）"
+        )
+    );
+    Ok(())
 }
 
 fn usage() {
@@ -2084,16 +2306,8 @@ fn usage() {
             "Access to /dev/hidraw needs a udev rule or root privileges.",
         )
     };
-    let upd_ja = if cfg!(windows) {
-        "  liGhtHUB update [--check]     最新GitHubリリースへ自己更新（--install-autoupdate/--uninstall-autoupdate で日次自動チェック登録/解除）\n"
-    } else {
-        ""
-    };
-    let upd_en = if cfg!(windows) {
-        "  liGhtHUB update [--check]     self-update from the latest GitHub Release (--install-autoupdate / --uninstall-autoupdate manage a daily check)\n"
-    } else {
-        ""
-    };
+    let upd_ja = "  liGhtHUB update [--check]     最新GitHubリリースへ自己更新（--install-autoupdate/--uninstall-autoupdate で日次自動更新の登録/解除）\n";
+    let upd_en = "  liGhtHUB update [--check]     self-update from the latest GitHub Release (--install-autoupdate / --uninstall-autoupdate manage the daily update)\n";
     if lang() == Lang::Ja {
         println!(
             "liGhtHUB — Logitech G (HID++ 2.0) コンフィギュレーター\n\
@@ -2277,16 +2491,20 @@ mod self_update_tests {
 
     #[test]
     fn parses_compact_release_json() {
-        let json = r#"{"tag_name":"v0.1.11","name":"v0.1.11","assets":[{"name":"liGhtHUB-v0.1.11-linux-x86_64.tar.gz","browser_download_url":"https://example/linux.tar.gz"},{"name":"liGhtHUB-v0.1.11-windows-x86_64.zip","browser_download_url":"https://example/liGhtHUB-v0.1.11-windows-x86_64.zip"}]}"#;
-        let (tag, url) = release_tag_and_url(json).expect("tag+url");
+        let json = r#"{"tag_name":"v0.1.11","name":"v0.1.11","assets":[{"name":"liGhtHUB-v0.1.11-linux-x86_64.tar.gz","browser_download_url":"https://example/liGhtHUB-v0.1.11-linux-x86_64.tar.gz"},{"name":"liGhtHUB-v0.1.11-windows-x86_64.zip","browser_download_url":"https://example/liGhtHUB-v0.1.11-windows-x86_64.zip"}]}"#;
+        let (tag, url) = release_tag_and_url(json, "windows-x86_64.zip").expect("tag+url");
         assert_eq!(tag, "v0.1.11");
         assert!(url.ends_with("liGhtHUB-v0.1.11-windows-x86_64.zip"));
+        // the same JSON resolves to the linux asset when asked for it (0.1.14)
+        let (_, url) = release_tag_and_url(json, "linux-x86_64.tar.gz").expect("linux asset");
+        assert!(url.ends_with("liGhtHUB-v0.1.11-linux-x86_64.tar.gz"));
     }
 
     #[test]
     fn missing_windows_asset_is_none() {
         let json = r#"{"tag_name":"v0.1.11","assets":[{"browser_download_url":"https://example/linux.tar.gz"}]}"#;
-        assert!(release_tag_and_url(json).is_none());
+        assert!(release_tag_and_url(json, "windows-x86_64.zip").is_none());
+        assert!(release_tag_and_url(json, "macos-aarch64").is_none());
     }
 
     #[test]
