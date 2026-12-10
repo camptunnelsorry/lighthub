@@ -9,8 +9,8 @@ No GUI suite, and no daemon unless you opt in.
 
 Written in Rust with **zero dependencies** (std only):
 
-- one binary: 594 KB (Linux release) / 440 KB (Windows release zip; the local
-  build on this machine is 578 KB — toolchain difference)
+- one binary: 577,304 bytes on Linux (285,835 bytes in the .tar.gz) / 418,304
+  bytes on Windows (216,676 bytes in the .zip) — same numbers from CI and locally
 - optional resident monitor: ~3 MB RSS (Linux) / 5.4 MB WorkingSet at start
   (Windows, 1 sample; [numbers](docs/en/windows/README.md))
 - verified on one device: **Logitech G PRO X SUPERLIGHT** (Japan: Logicool
@@ -57,7 +57,7 @@ Written in Rust with **zero dependencies** (std only):
 | Solaar | GUI/CLI | effectively none (Linux-centric) | the Linux standard, battery management | Windows port never landed |
 | OpenLogi | GUI+CLI | yes (Rust) | JSON automation API, DPI/SmartShift | ships a GUI, larger footprint |
 | Freenapse (Razer) | single EXE | native | ~1 MB, no installer, no resident | Razer only, no Logitech support |
-| liGhtHUB | CLI only | yes | ~0.47 MB single binary, zero deps, writes to the mouse's own flash | no GUI on Windows (KDE panel widget on Linux), one verified device |
+| liGhtHUB | CLI only | yes | ~0.42 MB single binary (Windows) / 0.58 MB (Linux), zero deps, writes to the mouse's own flash | no GUI on Windows (KDE panel widget on Linux), one verified device |
 
 The closest competitor is **OpenLogi** — having a CLI is no longer the
 differentiator, so the pitch is the extreme weightlessness (**no GUI, one

@@ -10,7 +10,7 @@ Verified device: Logitech G PRO X SUPERLIGHT (it self-reports as
 (`046d:c547`). Other HID++ mice are untested. liGhtHUB reads and writes the
 mouse over HID++ 2.0: battery, DPI, polling rate, button remaps and DPI
 shift — all stored on the mouse's onboard memory, so settings survive after
-the app closes and on other operating systems. The binary is ~0.55 MB with
+the app closes and on other operating systems. The binary is ~0.58 MB with
 zero dependency crates; the resident monitor stays under 1 MB RSS.
 
 ## Try it

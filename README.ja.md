@@ -8,8 +8,8 @@ GUIスイート不要、常駐は自分で入れたときだけ動きます。
 
 Rust製・**依存クレートゼロ**（stdのみ）:
 
-- 単一バイナリ: Linuxリリース 594KB / Windowsリリースzip 440KB
-  （自分のPCでのローカルビルドは578KB。ツールチェーンの差）
+- 単一バイナリ: Linuxリリース 577,304バイト（tar.gz 285,835バイト）/
+  Windowsリリース 418,304バイト（zip 216,676バイト）。ローカルビルドと同じ値
 - 任意の常駐モニタ: Linux で約3MB RSS / Windows で起動時 5.4MB WorkingSet
   （1試行。[数値と指標名](docs/ja/windows/README.md)）
 - 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）、
@@ -54,7 +54,7 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 | Solaar | GUI/CLI | 実質なし（Linux中心） | Linuxの定番、電池管理 | Windowsポートは要望止まり |
 | OpenLogi | GUI+CLI | あり（Rust製） | JSON自動化API、DPI/SmartShift | GUI同梱のぶん大きい |
 | Freenapse（Razer向け） | 単一EXE | ネイティブ | 約1MB、インストーラ不要 | Razer専用でLogitech非対応 |
-| liGhtHUB | CLI特化 | あり | 単一バイナリ約0.47MB・依存ゼロ・書込みはマウス内蔵Flashへ | Windows版はGUIなし（Linux版はKDEパネルウィジェットあり）、検証済みは1機種 |
+| liGhtHUB | CLI特化 | あり | 単一バイナリ約0.42MB（Windows）/ 約0.58MB（Linux）・依存ゼロ・書込みはマウス内蔵Flashへ | Windows版はGUIなし（Linux版はKDEパネルウィジェットあり）、検証済みは1機種 |
 
 直接の競合は **OpenLogi** です。「CLIがあること」自体はもう差別化では
 ないため、前面に出すのは **GUIレス・単一バイナリ・依存ゼロ** という
