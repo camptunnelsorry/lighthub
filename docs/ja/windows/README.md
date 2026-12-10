@@ -1,6 +1,10 @@
 <!-- lang: ja / os: windows -->
 # liGhtHUB Windows版
 
+> **ベータ版扱い**: 2026-12-10以降、Windows向けの開発は停止しています。
+> リリースへのzip同梱は続けますが、ここで対応するのは報告された不具合のみです。
+> 開発の主対象はLinuxです。
+
 このページは **Windows のみ** の内容です。他ページ:
 [README.ja.md](../../../README.ja.md) · English: [windows.md](../../en/windows/README.md) ·
 Linux版: linux.ja.md

@@ -1,6 +1,7 @@
 # liGhtHUB
 
-**A lightweight, unofficial alternative to Logitech G HUB — for Linux and Windows.**
+**A lightweight, unofficial alternative to Logitech G HUB — for Linux
+(Windows build: beta).**
 
 One small command-line tool to read and change DPI, polling rate and onboard
 profiles of a HID++ 2.0 gaming mouse, and to keep battery / DPI always visible.
@@ -27,6 +28,10 @@ Written in Rust with **zero dependencies** (std only):
 > trademarks of Logitech. Independent implementation based solely on publicly
 > available HID++ 2.0 protocol documentation — no Logitech binaries, assets or
 > documents are included.
+
+> **Status (2026-12-10)**: Linux is the main development target. The Windows
+> build is treated as a **beta**: its development is paused — releases keep
+> shipping the Windows zip, and only reported breakage gets fixed there.
 
 ---
 
@@ -71,14 +76,14 @@ that platform only — you never have to skip the other platform's parts.
 | Platform | English | 日本語 |
 | --- | --- | --- |
 | **Linux** | [docs/en/linux/README.md](docs/en/linux/README.md) | [docs/ja/linux/README.md](docs/ja/linux/README.md) |
-| **Windows** | [docs/en/windows/README.md](docs/en/windows/README.md) | [docs/ja/windows/README.md](docs/ja/windows/README.md) |
+| **Windows** (beta) | [docs/en/windows/README.md](docs/en/windows/README.md) | [docs/ja/windows/README.md](docs/ja/windows/README.md) |
 
 One-line version:
 
 - **Linux**: `git clone` + `cargo build --release`, one udev rule
   (`sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/` + `udevadm` reload), then
   `./target/release/liGhtHUB status`. AUR PKGBUILD in `packaging/aur/`.
-- **Windows**: download `liGhtHUB-<tag>-windows-x86_64.zip` from
+- **Windows** (beta): download `liGhtHUB-<tag>-windows-x86_64.zip` from
   [Releases](https://github.com/camptunnelsorry/lighthub/releases) (since
   0.1.10), unzip, run `.\liGhtHUB.exe status` in PowerShell. No admin rights,
   no driver, no udev. Or install with scoop (this repo is also a bucket):
@@ -112,7 +117,7 @@ led: firmware-driven (no query interface)
 
 ## Linux and Windows side by side
 
-| | Linux | Windows |
+| | Linux | Windows (beta; development paused) |
 | --- | --- | --- |
 | CLI: status / dpi / rate / profiles / watch | yes | yes (since 0.1.10) |
 | onboard-flash writes (CRC + read back) | yes | yes |

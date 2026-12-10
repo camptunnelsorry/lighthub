@@ -1,6 +1,6 @@
 # liGhtHUB
 
-**Logitech G HUB の非公式な軽量代替 — Linux・Windows 対応。**
+**Logitech G HUB の非公式な軽量代替 — Linux 対応（Windows版はベータ版）。**
 
 HID++ 2.0 ゲーミングマウスの DPI・ポーリングレート・オンボードプロファイルを
 1本のコマンドラインツールで確認・変更でき、バッテリーとDPIの常時表示もできます。
@@ -25,6 +25,10 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 
 > **非公式**: Logitech公式ソフトウェア（国内ブランドはLogicool）のバイナリ・
 > アセット・文書は一切含まない、公開されているプロトコル情報に基づく独立実装です。
+
+> **状況（2026-12-10）**: 開発の主対象はLinuxです。Windows版は**ベータ版**として
+> 扱い、開発を停止しています。リリースへのzip同梱は続けますが、Windows側の
+> 対応は報告された不具合のみです。
 
 ---
 
@@ -68,14 +72,14 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 | 環境 | 日本語 | English |
 | --- | --- | --- |
 | **Linux** | [docs/ja/linux/README.md](docs/ja/linux/README.md) | [docs/en/linux/README.md](docs/en/linux/README.md) |
-| **Windows** | [docs/ja/windows/README.md](docs/ja/windows/README.md) | [docs/en/windows/README.md](docs/en/windows/README.md) |
+| **Windows**（ベータ版） | [docs/ja/windows/README.md](docs/ja/windows/README.md) | [docs/en/windows/README.md](docs/en/windows/README.md) |
 
 1行版:
 
 - **Linux**: `git clone` + `cargo build --release`、udevルール1つ
   （`sudo cp 99-liGhtHUB.rules /etc/udev/rules.d/` + `udevadm` 再読込）で
   `./target/release/liGhtHUB status`。AUR向けPKGBUILDは `packaging/aur/`。
-- **Windows**: [Releases](https://github.com/camptunnelsorry/lighthub/releases) の
+- **Windows**（ベータ版）: [Releases](https://github.com/camptunnelsorry/lighthub/releases) の
   `liGhtHUB-<tag>-windows-x86_64.zip`（0.1.10から）を解凍して PowerShell で
   `.\liGhtHUB.exe status`。管理者権限・ドライバ・udevは不要。
   scoop で入れる場合は（このrepoはbucketも兼ねます）
@@ -109,7 +113,7 @@ LED: ファームウェア駆動（照会インターフェースなし）
 
 ## Linux と Windows の対応早見
 
-| | Linux | Windows |
+| | Linux | Windows（ベータ版・開発停止中） |
 | --- | --- | --- |
 | CLI: status / dpi / rate / プロファイル / watch | 可 | 可（0.1.10から） |
 | マウス内蔵Flashへの書き込み（CRC+読み戻し） | 可 | 可 |

@@ -1,6 +1,10 @@
 <!-- lang: en / os: windows -->
 # liGhtHUB on Windows
 
+> **Beta.** Since 2026-12-10 the Windows build's development is paused:
+> releases keep shipping the zip, but only reported breakage gets fixed here.
+> Linux is the main development target.
+
 This page covers **Windows only**. Other pages:
 [README](../../../README.md) · Japanese: [windows.ja.md](../../ja/windows/README.md) ·
 Linux: linux.md
