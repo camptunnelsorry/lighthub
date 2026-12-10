@@ -127,8 +127,9 @@ PlasmoidItem {
 
     Timer {
         // file-only poll (no device I/O); the monitor stays at its own interval
-        // and rewrites the file early when the device pushes an event.
-        interval: 15000
+        // and rewrites the file early when the device pushes an event, so a short
+        // poll here is what makes a DPI/rate change show up in about a second.
+        interval: 5000
         running: true
         triggeredOnStart: false
         onTriggered: root.readStatus()

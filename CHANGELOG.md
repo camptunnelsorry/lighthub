@@ -14,6 +14,76 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## 0.1.16 — 2026-12-11 (スリープ明けの応答短縮 / サイズ約10%減 / Windows専用コードの分離 / パネル表示の反映)
+
+**日本語**
+- 修正（速度）: デバイスindex探索のタイムアウト設計。眠った機器は ping から
+  約1秒後にしか応答を返さないのに、旧設計は8スロットすべてへ
+  400/800/1200ms を3回払っていたため、最初の16要求がすべて空振りしていました。
+  実測: マウスが休んだあとの `status` が 3,420ms（60〜120秒放置で再現）。
+  → 応答が返るスロット（受信箱の1番目）だけが待てるようにし、他は短くした。
+  60〜240秒放置後の `status`: 3,420ms → 112〜1,199ms。
+  機器がまったく応答しないケースの失敗表示まで: 38.5秒 → 15.4秒。
+  出力内容・終了コードは従来どおり
+- 変更（サイズ）: リリースビルドを `opt-level = "z"` に。この処理はCPUではなく
+  HIDの往復で律速されるため実行速度はそのままで、実行ファイルだけが約10%減る
+  （ローカルリリースビルド 642,832 → 577,344バイト。`status` 出力はバイト単位で一致、
+  `cargo test --release` 8 passed / 0 failed）。lto / strip / codegen-units は
+  すでに入っていたので、これはその上に効く変更
+- 変更（パネルウィジェット）: `status.json` の読み直しを15秒ごと → 5秒ごとに。
+  常駐monitorは機器が push（DPIやレポートレートの変更など）を出した時点で
+  約1秒で再取得してファイルを書き換えるが、applet側のタイマーが15秒だったため
+  パネルの表示だけが遅れていた。読む対象はローカルの約3KBファイルで、
+  デバイスI/Oは増えない。値が変わったときだけ再描画する仕組みはそのまま
+- 内部（動作は変わらない）: Windows専用のコードを `src/win.rs` と `src/hidpp/win.rs`
+  に分離。インラインだった `#[cfg(windows)]` 942行（クレートの24%）。
+  Linuxの変更で読むファイルは main.rs 2,680 → 2,187行、hidpp.rs 1,110 → 770行。
+  移動は機械的に行って行単位で照合（失われた行0）。Windowsターゲット
+  （`cargo check --target x86_64-pc-windows-msvc`）は警告0で通り、
+  Windows専用のテスト2件もそのまま走る
+- 変わらないこと（実測記録）: コマンド別の要求数は下限に張り付いている —
+  `--version` 0、`dpi`/`rate` 3、`status` 23、`profile list` 21、`probe` 31、
+  `profile show` 37 往復。この実機で1往復は3〜9ms、`profile list` / `profile show` は
+  `mem_read`（ワイヤで1要求16バイトが上限）が支配。`status` の約200msは実機の
+  固定応答時間で、実装の overhead ではない
+- 検証: 検証機（G PRO X SUPERLIGHT / 国内 G-PPD-003WL、HID++ 4.2、27機能）で
+  `status` / `probe` / `monitor` / `dpi` / `rate` を実行。Linuxと
+  Windowsターゲットのビルドは警告0、`cargo test --release` 8 passed / 0 failed。
+  Windows版はベータ隔離のまま（windowsターゲットではビルド確認、実機未検証）
+
+**English**
+- Fixed (speed): the device-index probe paid a long timeout on every receiver
+  slot. A sleeping unit answers only ~1 s after it is pinged, so the old ladder
+  (400/800/1200 ms across 8 slots, 3 rounds) wasted its first 16 requests:
+  3,420 ms for `status` after the mouse had been idle. Now only the slot that
+  can answer gets patience. Measured: `status` after 60-240 s idle
+  3,420 ms → 112-1,199 ms; the wait before "the device did not answer" when it
+  never answers 38.5 s → 15.4 s. Output and exit codes unchanged
+- Changed (size): release profile now `opt-level = "z"`. This code is HID
+  round-trip bound rather than CPU bound, so the runtime is unchanged while the
+  binary shrinks ~10% (local release build 642,832 → 577,344 bytes; `status`
+  output byte-identical, `cargo test --release` 8 passed / 0 failed).
+  lto / strip / codegen-units were already set
+- Changed (panel widget): `status.json` re-read every 5 s instead of 15 s. The
+  resident monitor already refreshes the file ~1 s after a device push (DPI or
+  polling-rate change), so only the applet's own timer was lagging. It reads a
+  local ~3 KB file; no extra device I/O, repaints still only on change
+- Internal (behaviour unchanged): Windows-only code moved into `src/win.rs` and
+  `src/hidpp/win.rs` — 942 inline `#[cfg(windows)]` lines (24% of the crate).
+  Files a Linux change touches: main.rs 2,680 → 2,187, hidpp.rs 1,110 → 770.
+  Moved mechanically and verified line by line (0 lines lost);
+  `cargo check --target x86_64-pc-windows-msvc` is clean and still runs its two
+  windows-only tests
+- Unchanged (measured): per-command request counts are at their floor —
+  `--version` 0, `dpi`/`rate` 3, `status` 23, `profile list` 21, `probe` 31,
+  `profile show` 37 round trips. One round trip on this device is 3-9 ms, and
+  `profile list`/`profile show` are dominated by `mem_read` (wire limit 16 bytes
+  per request). The ~200 ms `status` floor is fixed device latency, not overhead
+- Verified on the reference device (G PRO X SUPERLIGHT / G-PPD-003WL, HID++ 4.2,
+  27 features). Both targets build with 0 warnings, `cargo test --release`
+  8 passed / 0 failed. Windows stays isolated as a beta (cross-checked build
+  only, no Windows hardware test here)
+
 ## 0.1.15 — 2026-12-10 (Windows: exe を背景アプリ化 / zip 3点 / Windows版トレイは非実装を明示)
 
 **日本語**

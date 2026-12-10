@@ -1,6 +1,6 @@
 [package]
 name = "lighthub"
-version = "0.1.15"
+version = "0.1.16"
 edition = "2021"
 description = "Lightweight G HUB-style config tool for the Logitech PRO X Superlight on Linux and Windows (HID++ 2.0, zero dependencies)"
 license = "MIT"
@@ -13,7 +13,9 @@ path = "src/main.rs"
 [dependencies]
 
 [profile.release]
-opt-level = 3
+# "z" over 3: this binary is HID round-trip bound, never CPU bound, and the
+# smaller image cuts the download by ~10% with no measured runtime cost.
+opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"
