@@ -8,8 +8,8 @@ GUIスイート不要、常駐は自分で入れたときだけ動きます。
 
 Rust製・**依存クレートゼロ**（stdのみ）:
 
-- 単一バイナリ: Linuxリリース 577,304バイト（tar.gz 285,835バイト）/
-  Windowsリリース 418,304バイト（zip 216,676バイト）。ローカルビルドと同じ値
+- 単一バイナリ: Linuxリリース 577,304バイト（tar.gz 約286KB）/
+  Windowsリリース 418,304バイト（zip 約217KB）。ローカルビルドと同じ値
 - 任意の常駐モニタ: Linux で約3MB RSS / Windows で起動時 5.4MB WorkingSet
   （1試行。[数値と指標名](docs/ja/windows/README.md)）
 - 検証機: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）、

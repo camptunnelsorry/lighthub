@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.16/liGhtHUB-v0.1.16-windows-x86_64.zip",
-      "hash": "b75cbb84f498123698b1ea57e9a9e589cc4ec1107c8028ead42574d8b05980a3"
+      "hash": "83b704875273cbcef764829688228455f5b41d3606cf087aa57fe0e7306a75f7"
     }
   },
   "bin": "liGhtHUB.exe",

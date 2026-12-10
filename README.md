@@ -9,8 +9,8 @@ No GUI suite, and no daemon unless you opt in.
 
 Written in Rust with **zero dependencies** (std only):
 
-- one binary: 577,304 bytes on Linux (285,835 bytes in the .tar.gz) / 418,304
-  bytes on Windows (216,676 bytes in the .zip) — same numbers from CI and locally
+- one binary: 577,304 bytes on Linux (in a ~286 KB .tar.gz) / 418,304 bytes on
+  Windows (in a ~217 KB .zip) — the binary sizes match between CI and a local build
 - optional resident monitor: ~3 MB RSS (Linux) / 5.4 MB WorkingSet at start
   (Windows, 1 sample; [numbers](docs/en/windows/README.md))
 - verified on one device: **Logitech G PRO X SUPERLIGHT** (Japan: Logicool
