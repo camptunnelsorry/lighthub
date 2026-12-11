@@ -1357,6 +1357,20 @@ fn battery_crossing(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asset_needle_selects_the_machines_arch() {
+        // The release ships both names; every machine must pick its own.
+        let json = r#"{ "tag_name": "v9.9.9", "assets": [ { "name": "a",
+            "browser_download_url": "https://x/liGhtHUB-v9.9.9-linux-x86_64.tar.gz" },
+            { "name": "b", "browser_download_url": "https://x/liGhtHUB-v9.9.9-linux-aarch64.tar.gz" } ] }"#;
+        let needle = linux_asset_needle();
+        assert!(needle == "linux-x86_64.tar.gz" || needle == "linux-aarch64.tar.gz");
+        let (tag, url) = release_tag_and_url(json, &needle).expect("pick own arch");
+        assert_eq!(tag, "v9.9.9");
+        assert!(url.ends_with(&needle), "{url}");
+    }
+
     #[test]
     fn notices_fire_once_per_crossing() {
         assert_eq!(battery_crossing(21, false, None).0, None);
@@ -1743,6 +1757,17 @@ fn release_tag_and_url(json: &str, asset_needle: &str) -> Option<(String, String
     Some((tag, url))
 }
 
+/// Which release asset belongs to this machine. The release ships
+/// `liGhtHUB-<tag>-linux-x86_64.tar.gz` and `liGhtHUB-<tag>-linux-aarch64.tar.gz`;
+/// anything else keeps the historical x86_64 default.
+fn linux_asset_needle() -> String {
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "aarch64",
+        _ => "x86_64",
+    };
+    format!("linux-{arch}.tar.gz")
+}
+
 fn run_cmd(prog: &str, args: &[&str]) -> Result<std::process::Output, HidError> {
     let mut c = Command::new(prog);
     c.args(args);
@@ -1834,8 +1859,9 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
         return Ok(());
     }
     let json = String::from_utf8_lossy(&o.stdout).to_string();
-    let (tag, url) = release_tag_and_url(&json, "linux-x86_64.tar.gz")
-        .ok_or_else(|| HidError::Io("no linux-x86_64 asset in the latest release".into()))?;
+    let needle = linux_asset_needle();
+    let (tag, url) = release_tag_and_url(&json, &needle)
+        .ok_or_else(|| HidError::Io(format!("no {needle} asset in the latest release")))?;
     let latest = tag.trim_start_matches('v');
     let cur = env!("CARGO_PKG_VERSION");
     if cur == latest {

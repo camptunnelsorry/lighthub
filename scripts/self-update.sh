@@ -16,9 +16,13 @@ fi
 API="https://api.github.com/repos/camptunnelsorry/lighthub/releases/latest"
 json=$(curl -fsSL --max-time 30 "$API") || { echo "note: GitHub API unreachable, keeping $BIN"; exit 0; }
 latest=$(printf '%s' "$json" | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p' | head -1)
-url=$(printf '%s' "$json" | sed -n 's/.*"browser_download_url": *"\([^"]*linux-x86_64\.tar\.gz\)".*/\1/p' | head -1)
+case "$(uname -m)" in
+  aarch64 | arm64) ARCH=aarch64 ;;
+  *) ARCH=x86_64 ;;
+esac
+url=$(printf '%s' "$json" | sed -n "s/.*\"browser_download_url\": *\"\([^"]*linux-${ARCH}\.tar\.gz\)\".*/\1/p" | head -1)
 if [ -z "$latest" ] || [ -z "$url" ]; then
-  echo "error: no linux-x86_64 asset in the latest release" >&2
+  echo "error: no linux-${ARCH} asset in the latest release" >&2
   exit 1
 fi
 

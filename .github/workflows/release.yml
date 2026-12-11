@@ -7,19 +7,28 @@ permissions:
   contents: write
 
 jobs:
-  linux-x86_64:
+  linux:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release
-      - run: strip target/release/liGhtHUB
+      # the release binaries are built against a rebuilt std (scripts/build-release.sh),
+      # which needs nightly + rust-src. src/ itself stays stable-compatible.
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - name: Build
+        run: |
+          bash scripts/build-release.sh x86_64-unknown-linux-gnu
+          bash scripts/build-release.sh aarch64-unknown-linux-musl
       - name: Package
         run: |
-          mkdir pkg
-          cp target/release/liGhtHUB 99-liGhtHUB.rules pkg/
+          mkdir pkg-x86_64 pkg-aarch64
+          cp target/x86_64-unknown-linux-gnu/release/liGhtHUB 99-liGhtHUB.rules pkg-x86_64/
+          cp target/aarch64-unknown-linux-musl/release/liGhtHUB 99-liGhtHUB.rules pkg-aarch64/
           tar czf "liGhtHUB-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" \
-              -C pkg liGhtHUB 99-liGhtHUB.rules
+              -C pkg-x86_64 liGhtHUB 99-liGhtHUB.rules
+          tar czf "liGhtHUB-${GITHUB_REF_NAME}-linux-aarch64.tar.gz" \
+              -C pkg-aarch64 liGhtHUB 99-liGhtHUB.rules
       - name: Release notes (from CHANGELOG.md)
         run: python3 scripts/release-notes.py "$GITHUB_REF_NAME" release-notes.md
       - uses: softprops/action-gh-release@v2
@@ -29,7 +38,7 @@ jobs:
           overwrite: true
 
   windows-x86_64:
-    needs: linux-x86_64
+    needs: linux
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
