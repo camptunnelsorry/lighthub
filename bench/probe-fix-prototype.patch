@@ -1,0 +1,61 @@
+diff --git a/src/hidpp.rs b/src/hidpp.rs
+index b8f1ec9..89d2b51 100644
+--- a/src/hidpp.rs
++++ b/src/hidpp.rs
+@@ -528,6 +528,26 @@ impl Hidpp {
+ 
+     /// Long-report request; returns the raw 16-byte results area.
+     pub fn request(&mut self, fidx: u8, func: u8, params: &[u8], timeout: Duration) -> Result<Vec<u8>, HidError> {
++        // TEMP MEASUREMENT (LIGHTHUB_TRACE=1)
++        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++        let trace = std::env::var_os("LIGHTHUB_TRACE").is_some();
++        let nth = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
++        let t0 = Instant::now();
++        let out = self.request_inner(fidx, func, params, timeout);
++        if trace {
++            eprintln!(
++                "# {:3} fidx=0x{fidx:02X} fn={func} p={:02X?} {} {} in {:?}",
++                nth,
++                params,
++                if out.is_ok() { "ok  " } else { "ERR " },
++                out.as_ref().map(|v| v.len()).unwrap_or(0),
++                t0.elapsed()
++            );
++        }
++        out
++    }
++
++    fn request_inner(&mut self, fidx: u8, func: u8, params: &[u8], timeout: Duration) -> Result<Vec<u8>, HidError> {
+         let fb = (func << 4) | SW_ID;
+         // The wire format has no request id, so a response-shaped frame that
+         // arrived *before* this request went out is stale (left over from a
+@@ -575,13 +595,24 @@ impl Hidpp {
+     }
+ 
+     /// Find the device index that answers a ping (receiver slots are 1..=6; direct = 0/0xFF).
++    /// An idle unit only answers once it has woken (~1s over 2.4G), so slot 1
++    /// gets one generous budget; every other slot either answers immediately or
++    /// is empty, so a short budget is enough. The extra retry of slot 1 right
++    /// after catches a wake reply that lands just past the first deadline.
+     pub fn probe_index(&mut self) -> Result<(), HidError> {
+-        for attempt in 0..3u64 {
+-            for idx in [1, 2, 3, 4, 5, 6, 0xFF, 0] {
++        for pass in 0..2u32 {
++            for (k, idx) in [1u8, 2, 3, 4, 5, 6, 0xFF, 0].into_iter().enumerate() {
+                 self.idx = idx;
+-                match self.request(0x00, 1, &[0x00, 0x00, 0x5A], Duration::from_millis(400 + 400 * attempt)) {
+-                    Ok(r) if r[2] == 0x5A => return Ok(()),
+-                    _ => continue,
++                let mut budgets = vec![if pass == 1 { 600 } else if k == 0 { 1500 } else { 150 }];
++                if pass == 0 && k == 0 {
++                    budgets.push(300);
++                }
++                for ms in budgets {
++                    if let Ok(r) = self.request(0x00, 1, &[0x00, 0x00, 0x5A], Duration::from_millis(ms)) {
++                        if r[2] == 0x5A {
++                            return Ok(());
++                        }
++                    }
+                 }
+             }
+         }

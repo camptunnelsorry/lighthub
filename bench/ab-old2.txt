@@ -1,0 +1,1 @@
+# ノード /dev/hidraw3 (product 0xC547) device-index 1

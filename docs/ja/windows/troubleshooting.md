@@ -38,14 +38,14 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
 ## 制限（Windows）
 
-- KDEパネルウィジェットは Linux 専用です（linux.ja.md /
-  panel.ja.md 参照）。
+- KDEパネルウィジェットは Linux 専用です（
+  [パネルウィジェット（Linux）](../linux/tray.md) 参照）。
 - Bluetooth直結は未検証（USBレシーバー経由のみ実測）。
 
 ## 関連ドキュメント
 
-- コマンド一覧: [cli.ja.md](../common/cli.md)
-- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.ja.md](../common/benchmarks.md)
+- コマンド一覧: [cli.md](../common/cli.md)
+- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.md](../common/benchmarks.md)
 - 非公式である旨・免責: [README.ja.md](../../../README.ja.md)
 
 ライセンス: MIT

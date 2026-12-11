@@ -4,8 +4,6 @@
 
 # うまく動かないとき（Linux）
 
-## うまく動かないとき
-
 - **`/dev/hidraw` が開けない** → udevルール未適用。`ls -l /dev/hidraw*`
   で所有者を確認し、上の udevadm 2コマンドを実行し直してください。
 - **マウスが見つからない** → `lsusb | grep -i 046d` でレシーバーの認識を確認。
@@ -17,9 +15,9 @@
 
 ## 関連ドキュメント
 
-- コマンド一覧: [cli.ja.md](../common/cli.md)
-- KDEパネルウィジェット詳細: [panel.ja.md](tray.md)
-- メモリ・CPU・遅延実測: [benchmarks.ja.md](../common/benchmarks.md)
+- コマンド一覧: [cli.md](../common/cli.md)
+- KDEパネルウィジェット詳細: [tray.md](tray.md)
+- メモリ・CPU・遅延実測: [benchmarks.md](../common/benchmarks.md)
 - 非公式である旨・免責: [README.ja.md](../../../README.ja.md)
 
 ライセンス: MIT

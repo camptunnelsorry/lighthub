@@ -1,0 +1,44 @@
+state file: /run/user/1000/liGhtHUB/status.json
+#   1 fidx=0x00 fn=1 p=[00, 00, 5A] ok   16 in 9.780714ms
+# ノード /dev/hidraw3 (product 0xC547) device-index 1
+#   2 fidx=0x00 fn=0 p=[00, 01] ok   16 in 8.916111ms
+#   3 fidx=0x01 fn=0 p=[] ok   16 in 8.958641ms
+#   4 fidx=0x01 fn=1 p=[01] ok   16 in 9.953929ms
+#   5 fidx=0x01 fn=1 p=[02] ok   16 in 8.952129ms
+#   6 fidx=0x01 fn=1 p=[03] ok   16 in 8.947239ms
+#   7 fidx=0x01 fn=1 p=[04] ok   16 in 7.956841ms
+#   8 fidx=0x01 fn=1 p=[05] ok   16 in 9.939612ms
+#   9 fidx=0x01 fn=1 p=[06] ok   16 in 8.953131ms
+#  10 fidx=0x01 fn=1 p=[07] ok   16 in 8.961176ms
+#  11 fidx=0x01 fn=1 p=[08] ok   16 in 8.96342ms
+#  12 fidx=0x01 fn=1 p=[09] ok   16 in 7.95081ms
+#  13 fidx=0x01 fn=1 p=[0A] ok   16 in 9.965521ms
+#  14 fidx=0x01 fn=1 p=[0B] ok   16 in 8.953762ms
+#  15 fidx=0x01 fn=1 p=[0C] ok   16 in 9.097031ms
+#  16 fidx=0x01 fn=1 p=[0D] ok   16 in 7.783406ms
+#  17 fidx=0x01 fn=1 p=[0E] ok   16 in 9.957054ms
+#  18 fidx=0x01 fn=1 p=[0F] ok   16 in 8.944815ms
+#  19 fidx=0x01 fn=1 p=[10] ok   16 in 8.960545ms
+#  20 fidx=0x01 fn=1 p=[11] ok   16 in 7.950149ms
+#  21 fidx=0x01 fn=1 p=[12] ok   16 in 3.961604ms
+#  22 fidx=0x01 fn=1 p=[13] ok   16 in 3.950814ms
+#  23 fidx=0x01 fn=1 p=[14] ok   16 in 3.960813ms
+#  24 fidx=0x01 fn=1 p=[15] ok   16 in 2.937262ms
+#  25 fidx=0x01 fn=1 p=[16] ok   16 in 4.95587ms
+#  26 fidx=0x01 fn=1 p=[17] ok   16 in 3.952868ms
+#  27 fidx=0x01 fn=1 p=[18] ok   16 in 3.995228ms
+#  28 fidx=0x01 fn=1 p=[19] ok   16 in 3.908114ms
+#  29 fidx=0x01 fn=1 p=[1A] ok   16 in 3.944512ms
+#  30 fidx=0x01 fn=1 p=[1B] ok   16 in 3.945945ms
+#  31 fidx=0x03 fn=0 p=[] ok   16 in 3.95424ms
+#  32 fidx=0x03 fn=1 p=[00] ok   16 in 3.960653ms
+#  33 fidx=0x06 fn=1 p=[] ok   16 in 3.939813ms
+#  34 fidx=0x0B fn=2 p=[00] ok   16 in 3.972424ms
+#  35 fidx=0x06 fn=1 p=[] ok   16 in 24.894273ms
+#  36 fidx=0x0B fn=2 p=[00] ok   16 in 9.942297ms
+#  37 fidx=0x06 fn=1 p=[] ok   16 in 7.894253ms
+#  38 fidx=0x0B fn=2 p=[00] ok   16 in 8.949724ms
+#  39 fidx=0x06 fn=1 p=[] ok   16 in 4.874527ms
+#  40 fidx=0x0B fn=2 p=[00] ok   16 in 7.937384ms
+#  41 fidx=0x06 fn=1 p=[] ok   16 in 9.882695ms
+#  42 fidx=0x0B fn=2 p=[00] ok   16 in 9.952074ms

@@ -1,7 +1,7 @@
 <!-- lang: en / os: common -->
 # Resource comparison (measured)
 
-Back to [README](../../../README.md) · Japanese: [benchmarks.ja.md](../../ja/common/benchmarks.md)
+Back to [README](../../../README.md) · Japanese: [benchmarks.md](../../ja/common/benchmarks.md)
 
 Same machine, measured 2026-12-05 on the 0.1.6 codebase. G HUB figures are
 user reports (there is no Linux build to measure directly).

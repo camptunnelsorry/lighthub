@@ -37,8 +37,8 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
 ## Limitations (Windows)
 
-- The KDE panel widget is Linux-only — see linux.md and
-…
+- The KDE panel widget is Linux-only — see
+  [the Linux panel widget page](../linux/tray.md).
 - Bluetooth-direct connections are untested; only the LIGHTSPEED receiver
   path is verified.
 

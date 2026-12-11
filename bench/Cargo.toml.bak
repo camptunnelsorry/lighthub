@@ -1,0 +1,24 @@
+[package]
+name = "lighthub"
+version = "0.1.15"
+edition = "2021"
+description = "Lightweight G HUB-style config tool for the Logitech PRO X Superlight on Linux and Windows (HID++ 2.0, zero dependencies)"
+license = "MIT"
+
+# Brand binary name; package id stays lowercase per cargo naming rules.
+[[bin]]
+name = "liGhtHUB"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.sizez]
+inherits = "release"
+opt-level = "z"

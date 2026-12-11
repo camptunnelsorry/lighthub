@@ -4,8 +4,6 @@ Japanese: [ja/linux/troubleshooting.md](../../ja/linux/troubleshooting.md)
 
 # Troubleshooting (Linux)
 
-## Troubleshooting
-
 - **cannot open `/dev/hidraw`** → the udev rule is not applied. Check
   `ls -l /dev/hidraw*`, then re-run the two udevadm commands above.
 - **mouse not found** → check the receiver is enumerated:
@@ -19,7 +17,7 @@ Japanese: [ja/linux/troubleshooting.md](../../ja/linux/troubleshooting.md)
 ## Related docs
 
 - All commands: [cli.md](../common/cli.md)
-…
+- Panel widget details: [tray.md](tray.md)
 - Memory/CPU/latency measurements: [benchmarks.md](../common/benchmarks.md)
 - Unofficial status & disclaimer: [README](../../../README.md)
 

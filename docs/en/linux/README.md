@@ -2,7 +2,7 @@
 # liGhtHUB on Linux
 
 This page covers **Linux only**. Other pages:
-[README](../../../README.md) · Japanese: [linux.ja.md](../../ja/linux/README.md) ·
+[README](../../../README.md) · Japanese: [README.md](../../ja/linux/README.md) ·
 Windows: windows.md
 
 Verified device: Logitech G PRO X SUPERLIGHT (it self-reports as

@@ -1,0 +1,32 @@
+# Drift check for the install manifests (scoop, winget, AUR).
+#
+# Those files have to name the version and asset hashes that CI published.
+# Writing one by hand once produced the hash of a local build instead, so this
+# job reads the live release instead. It runs weekly and on demand, and rewrites
+# the files only when they differ from the release.
+
+name: manifest check
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-manifests.py --fix
+      - name: commit if the manifests changed
+        run: |
+          if git diff --quiet; then
+            echo "manifests match the published release"
+          else
+            git -c user.name="liGhtHUB" -c user.email="lighthub@local" \
+              commit -am "manifests: follow the published release"
+            git push
+          fi

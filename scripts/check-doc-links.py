@@ -7,6 +7,9 @@ README.ja.md and docs/ against the files on disk and exits 1 when one is broken.
 Anchor-only links (#section), http(s) URLs and mailto: are skipped: the split
 pages link to each other across language and OS folders, and only the local ones
 can be verified here.
+
+A line containing only an ellipsis is reported too: it is what a trimmed list
+looks like when the item that was cut out was never written back.
 """
 import os
 import re
@@ -26,6 +29,8 @@ def main():
     for path in docs_files():
         with open(path, encoding="utf-8") as handle:
             for lineno, line in enumerate(handle, 1):
+                if line.strip() in ("…", "..."):
+                    broken.append((path, lineno, "…", "list item elided"))
                 for target in LINK.findall(line):
                     if target.startswith(("http://", "https://", "mailto:", "#")):
                         continue

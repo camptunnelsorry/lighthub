@@ -1,0 +1,40 @@
+#   1 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.899062ms
+#   2 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.934048ms
+#   3 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.907478ms
+#   4 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.944988ms
+#   5 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.953785ms
+#   6 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.94602ms
+#   7 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.959796ms
+#   8 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.932143ms
+#   9 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.91819ms
+#  10 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 802.031953ms
+#  11 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.832299ms
+#  12 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.934169ms
+#  13 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.955048ms
+#  14 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.937866ms
+#  15 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.935401ms
+#  16 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 801.938377ms
+#  17 fidx=0x00 fn=1 p=[00, 00, 5A] ok   16 in 867.895143ms
+# ノード /dev/hidraw3 (product 0xC547) device-index 1
+#  18 fidx=0x00 fn=0 p=[00, 05] ok   16 in 7.891927ms
+#  19 fidx=0x03 fn=0 p=[] ok   16 in 8.953547ms
+#  20 fidx=0x03 fn=1 p=[00] ok   16 in 8.95473ms
+#  21 fidx=0x00 fn=0 p=[00, 03] ok   16 in 8.945522ms
+#  22 fidx=0x02 fn=0 p=[] ok   16 in 8.929172ms
+#  23 fidx=0x02 fn=1 p=[00] ok   16 in 8.948188ms
+#  24 fidx=0x02 fn=1 p=[01] ok   16 in 8.943529ms
+#  25 fidx=0x02 fn=1 p=[02] ok   16 in 8.951293ms
+#  26 fidx=0x00 fn=0 p=[10, 04] ok   16 in 8.943258ms
+#  27 fidx=0x06 fn=1 p=[] ok   16 in 8.958827ms
+#  28 fidx=0x00 fn=0 p=[22, 01] ok   16 in 8.94427ms
+#  29 fidx=0x0B fn=2 p=[00] ok   16 in 8.937307ms
+#  30 fidx=0x00 fn=0 p=[80, 60] ok   16 in 8.947576ms
+#  31 fidx=0x0A fn=1 p=[] ok   16 in 8.959428ms
+#  32 fidx=0x0A fn=0 p=[] ok   16 in 8.936105ms
+#  33 fidx=0x00 fn=0 p=[81, 00] ok   16 in 8.960881ms
+#  34 fidx=0x08 fn=0 p=[] ok   16 in 8.934232ms
+#  35 fidx=0x08 fn=4 p=[] ok   16 in 8.949169ms
+#  36 fidx=0x00 fn=0 p=[1D, 4B] ok   16 in 8.953988ms
+#  37 fidx=0x04 fn=0 p=[] ERR  0 in 8.945813ms
+#  38 fidx=0x00 fn=0 p=[80, 70] ok   16 in 8.959148ms
+#  39 fidx=0x07 fn=0 p=[] ERR  0 in 8.945823ms

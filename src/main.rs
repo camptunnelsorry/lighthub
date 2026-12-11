@@ -13,6 +13,7 @@
 // exit code to the shell.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod cli;
 mod hidpp;
 mod lang;
 
@@ -1131,7 +1132,7 @@ fn hex_dump(b: &[u8]) -> String {
     s
 }
 
-fn hex_parse(text: &str) -> Result<Vec<u8>, HidError> {
+pub(crate) fn hex_parse(text: &str) -> Result<Vec<u8>, HidError> {
     let bad = || {
         HidError::Io(
             t(
@@ -2050,25 +2051,10 @@ fn main() {
     // run silently.
     stdio::bootstrap();
     let raw: Vec<String> = std::env::args().skip(1).collect();
-    let mut show_rss = false;
-    let mut lang_arg: Option<String> = None;
-    let mut args: Vec<String> = Vec::new();
-    let mut i = 0usize;
-    while i < raw.len() {
-        let a = raw[i].clone();
-        if a == "--peak-rss" {
-            show_rss = true;
-        } else if let Some(v) = a.strip_prefix("--lang=") {
-            lang_arg = Some(v.to_string());
-        } else if a == "--lang" {
-            lang_arg = raw.get(i + 1).cloned();
-            i += 1;
-        } else {
-            args.push(a);
-        }
-        i += 1;
-    }
-    lang::init(lang_arg.as_deref());
+    let inv = cli::parse(&raw);
+    let show_rss = inv.show_rss;
+    lang::init(inv.lang_arg.as_deref());
+    let args = inv.args;
     let cmd = args.first().map(|s| s.as_str()).unwrap_or("");
     #[cfg(windows)]
     // default ON: on first run (config.toml carries no `monitor` line yet)
@@ -2127,39 +2113,30 @@ fn main() {
         "buttons" => open_device().and_then(|d| cmd_buttons(&args[1..], d)),
         "notify-test" => cmd_notify_test(),
         "update" => update_entry(&args[1..]),
-        "raw" => {
-            // debug: raw hex dump of a feature function response
-            let fid = args.get(1).and_then(|s| u16::from_str_radix(s.trim_start_matches("0x"), 16).ok());
-            let func = args.get(2).and_then(|s| s.parse::<u8>().ok());
-            match (fid, func) {
-                (Some(fid), Some(func)) => open_device().and_then(|mut d| {
-                    if let Some(v) = args.iter().position(|a| a == "--idx").and_then(|p| args.get(p + 1)) {
-                        d.idx = v.parse::<u8>().unwrap_or(d.idx);
+        // debug: raw hex dump of a feature function response
+        "raw" => (|| -> Result<(), HidError> {
+            match cli::raw_call(&args[1..])? {
+                Some(call) => open_device().and_then(|mut d| {
+                    if let Some(idx) = call.idx {
+                        d.idx = idx;
                     }
-                    let mut params = Vec::new();
-                    let mut skip_next = false;
-                    for a in &args[3..] {
-                        if skip_next {
-                            skip_next = false;
-                            continue;
-                        }
-                        if a == "--idx" {
-                            skip_next = true;
-                            continue;
-                        }
-                        params.extend(hex_parse(a)?);
-                    }
-                    let r = d.call(fid, func, &params)?;
+                    let r = d.call(call.fid, call.func, &call.params)?;
                     let hex: Vec<String> = r.iter().map(|b| format!("{b:02X}")).collect();
-                    println!("fid {fid:#06X} fn {func} -> {} bytes: {}", r.len(), hex.join(" "));
+                    println!(
+                        "fid {:#06X} fn {} -> {} bytes: {}",
+                        call.fid,
+                        call.func,
+                        r.len(),
+                        hex.join(" ")
+                    );
                     Ok(())
                 }),
-                _ => {
-                    println!("usage: liGhtHUB raw <hexfid> <func> [hexbytes...]");
+                None => {
+                    println!("usage: liGhtHUB raw <hexfid> <func> [hexbytes...] [--idx <n>]");
                     Ok(())
                 }
             }
-        }
+        })(),
         _ => {
             usage();
             Ok(())

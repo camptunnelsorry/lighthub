@@ -36,8 +36,8 @@ udevルール・ドライバ導入・管理者権限は不要で、通常ユー�
 
 ## 関連ドキュメント
 
-- コマンド一覧: [cli.ja.md](../common/cli.md)
-- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.ja.md](../common/benchmarks.md)
+- コマンド一覧: [cli.md](../common/cli.md)
+- メモリ・CPU・遅延実測（Linux実測）: [benchmarks.md](../common/benchmarks.md)
 - 非公式である旨・免責: [README.ja.md](../../../README.ja.md)
 
 ライセンス: MIT

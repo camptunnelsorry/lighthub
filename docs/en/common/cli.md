@@ -1,7 +1,7 @@
 <!-- lang: en / os: common -->
 # CLI reference
 
-Back to [README](../../../README.md) · Japanese: [cli.ja.md](../../ja/common/cli.md) ·
+Back to [README](../../../README.md) · Japanese: [cli.md](../../ja/common/cli.md) ·
 Install/updates: [linux.md](../README.md)
 
 Verified device: **Logitech G PRO X SUPERLIGHT** (the global product name).

@@ -6,7 +6,7 @@
 > Linux is the main development target.
 
 This page covers **Windows only**. Other pages:
-[README](../../../README.md) · Japanese: [windows.ja.md](../../ja/windows/README.md) ·
+[README](../../../README.md) · Japanese: [README.md](../../ja/windows/README.md) ·
 Linux: linux.md
 
 Everything here was measured on Windows 11 (build 26300) real hardware on

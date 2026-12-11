@@ -16,11 +16,16 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// HID++ short report id (8-byte frame): the format devices push input reports and notifications in.
 pub const SHORT: u8 = 0x10;
+/// HID++ long report id (20-byte frame): the format feature requests and their replies use.
 pub const LONG: u8 = 0x11;
+/// Index 7 is the host side of the link; requests carry it in the low nibble of the function byte.
 pub const SW_ID: u8 = 0x07;
 
 #[derive(Debug)]
+/// Every failure a command can report. `Display` renders the user-facing sentence through
+/// `lang::t`, so the exit path stays in one place.
 pub enum HidError {
     Io(String),
     /// HID++ 2.0 error frame: (error code)
@@ -59,11 +64,16 @@ impl std::fmt::Display for HidError {
     }
 }
 
+/// A node that exposes Logitech HID reports, as found by `find_nodes`.
 pub struct Node {
+    /// OS path: `/dev/hidrawN` on Linux, the SetupAPI interface path on Windows.
     pub path: String,
+    /// Product id from the node attributes; 0xC547 is the unified receiver that hosts the mice.
     pub pid: u32,
+    /// True when the report descriptor declares the HID++ report ids 0x10 and 0x11.
     pub hidpp: bool,
     #[allow(dead_code)]
+    /// Description as the OS reports it; kept for debugging, not used by any command.
     pub name: String,
 }
 
@@ -137,12 +147,16 @@ fn collect_nodes() -> Vec<Node> {
     win::collect_nodes()
 }
 
+/// One open HID++ link. A reply is matched to its request by (device index, feature index,
+/// function byte); frames that arrive on their own stay in `pending` and are read out as
+/// notifications. One device in one process, so nothing here is thread-safe by design.
 pub struct Hidpp {
     #[cfg(unix)]
     w: File,
     #[cfg(windows)]
     w: win::HidHandle,
     rx: Receiver<Vec<u8>>,
+    /// Device index inside the receiver (0 means a direct connection); `probe_index` resolves it.
     pub idx: u8,
     fcache: BTreeMap<u16, Option<u8>>,
     pending: Vec<Vec<u8>>,
@@ -162,6 +176,7 @@ fn normalize(mut f: Vec<u8>) -> Vec<u8> {
 }
 
 impl Hidpp {
+    /// Open a node. Nothing is addressed until `probe_index` has picked a device index.
     pub fn open(path: &str) -> Result<Hidpp, HidError> {
         let (w, rx) = platform_open(path)?;
         Ok(Hidpp { w, rx, idx: 0, fcache: BTreeMap::new(), pending: Vec::new(), notes: BTreeMap::new() })
@@ -263,6 +278,8 @@ impl Hidpp {
         Ok(v)
     }
 
+    /// True when the device implements `fid`. Lookups are cached, so this costs nothing after
+    /// `cache_features`.
     pub fn has(&mut self, fid: u16) -> bool {
         matches!(self.feature_index(fid), Ok(Some(_)))
     }
@@ -360,6 +377,8 @@ impl Hidpp {
         Ok((r[0], u16::from_be_bytes([r[3], r[4]])))
     }
 
+    /// Resolve a feature id and call it: the entry point every command uses, with `request` as
+    /// the wire call underneath. `Unsupported` when the device has no such feature.
     pub fn call(&mut self, fid: u16, func: u8, params: &[u8]) -> Result<Vec<u8>, HidError> {
         let i = self.feature_index(fid)?;
         match i {
@@ -368,6 +387,7 @@ impl Hidpp {
         }
     }
 
+    /// Protocol version (major, minor) from Root GetProtocolInfo (feature index 0, function 1).
     pub fn protocol_version(&mut self) -> Result<(u8, u8), HidError> {
         let r = self.request(0x00, 1, &[0x00, 0x00, 0x11], Duration::from_millis(900))?;
         Ok((r[0], r[1]))
@@ -402,6 +422,7 @@ impl Hidpp {
         Some(String::from_utf8_lossy(&s).into_owned())
     }
 
+    /// DeviceName (0x0005), read a few bytes at a time until the announced length is covered.
     pub fn device_name(&mut self) -> Result<String, HidError> {
         let n = self.call(0x0005, 0, &[])?[0] as usize;
         let mut s = Vec::new();
@@ -419,6 +440,7 @@ impl Hidpp {
         Ok(String::from_utf8_lossy(&s).into_owned())
     }
 
+    /// Firmware entries (unit kind, name, version, build id) from DeviceInfo (0x0003).
     pub fn firmware(&mut self) -> Result<Vec<(u8, String, String, u16)>, HidError> {
         let n = self.call(0x0003, 0, &[])?[0] as usize;
         let mut out = Vec::new();
@@ -433,6 +455,9 @@ impl Hidpp {
         Ok(out)
     }
 
+    /// (percentage, wear/level byte, status word). BatteryStatusUnified (0x1004) when present,
+    /// otherwise the older BatteryStatus (0x1000). The status word names what the device says,
+    /// not a translation of it.
     pub fn battery(&mut self) -> Result<(u8, u8, String), HidError> {
         if self.has(0x1004) {
             let r = self.call(0x1004, 1, &[])?;
@@ -475,11 +500,14 @@ impl Hidpp {
     }
 
     // ---- DPI (0x2201 AdjustableDpi) ----
+    /// GetDPI (0x2201 function 2) for shift index 0: (current dpi, default dpi).
     pub fn dpi_get(&mut self) -> Result<(u16, u16), HidError> {
         let r = self.call(0x2201, 2, &[0])?;
         Ok((u16::from_be_bytes([r[1], r[2]]), u16::from_be_bytes([r[3], r[4]])))
     }
 
+    /// SetDPI (0x2201 function 3) for shift index 0. Not every value is accepted; `dpi_list`
+    /// lists what the device offers.
     pub fn dpi_set(&mut self, dpi: u16) -> Result<(), HidError> {
         self.call(0x2201, 3, &[0u8].iter().cloned().chain(dpi.to_be_bytes().into_iter()).collect::<Vec<u8>>())?;
         Ok(())
@@ -512,35 +540,44 @@ impl Hidpp {
     }
 
     // ---- Report rate (0x8060) ----
+    /// Settable report rates in Hz, from the ReportRate (0x8060) GetInfo bitmask.
     pub fn rate_list(&mut self) -> Result<Vec<u16>, HidError> {
         let mask = self.call(0x8060, 0, &[])?[0];
         Ok((1..=8u16).filter(|ms| mask & (1 << (ms - 1)) != 0).map(|ms| 1000 / ms).collect())
     }
 
+    /// Current report rate as the interval between reports in milliseconds (0x8060 function 1).
     pub fn rate_get_ms(&mut self) -> Result<u8, HidError> {
         Ok(self.call(0x8060, 1, &[])?[0])
     }
 
+    /// Set the report interval in milliseconds (0x8060 function 2); 1 means 1000Hz.
     pub fn rate_set_ms(&mut self, ms: u8) -> Result<(), HidError> {
         self.call(0x8060, 2, &[ms])?;
         Ok(())
     }
 
     // ---- Onboard profiles (0x8100), read side ----
+    /// Onboard Profiles (0x8100) GetInfo: memory model, profile format, macro format, profile
+    /// count, out-of-band count, button count, sector count, sector size.
     pub fn profiles_info(&mut self) -> Result<(u8, u8, u8, u8, u8, u8, u8, u16), HidError> {
         let r = self.call(0x8100, 0, &[])?;
         Ok((r[0], r[1], r[2], r[3], r[4], r[5], r[6], u16::from_be_bytes([r[7], r[8]])))
     }
 
+    /// Which side decides the active profile: 1 = on-board, 2 = software (0x8100 GetMode).
     pub fn profiles_mode(&mut self) -> Result<u8, HidError> {
         Ok(self.call(0x8100, 2, &[])?[0])
     }
 
+    /// Sector of the profile the device is using right now (0x8100 GetCurrentProfile).
     pub fn active_sector(&mut self) -> Result<u16, HidError> {
         let r = self.call(0x8100, 4, &[])?;
         Ok(u16::from_be_bytes([r[0], r[1]]))
     }
 
+    /// Read 16 bytes of profile memory (0x8100 MemoryRead). A short reply is an error, not a
+    /// zero-padded read: a silently truncated sector would corrupt a later write.
     pub fn mem_read(&mut self, sector: u16, offset: u16) -> Result<Vec<u8>, HidError> {
         let r = self.call(0x8100, 5, &[sector.to_be_bytes().to_vec(), offset.to_be_bytes().to_vec()].concat())?;
         if r.len() < 16 {
@@ -549,6 +586,8 @@ impl Hidpp {
         Ok(r[..16].to_vec())
     }
 
+    /// Read a whole sector 16 bytes at a time; the last request re-reads an aligned chunk so the
+    /// tail lands on an exact boundary.
     pub fn dump_sector(&mut self, sector: u16, size: u16) -> Result<Vec<u8>, HidError> {
         let size = size as usize;
         let mut buf = Vec::new();
@@ -609,6 +648,7 @@ impl Hidpp {
         }
     }
 
+    /// Switch the active profile with MemoryChange (0x8100 function 3, short report).
     pub fn set_active_profile(&mut self, index: u8) -> Result<(), HidError> {
         let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
         self.request_short(i, 3, [0, index + 1, 0])?;
@@ -621,6 +661,7 @@ impl Hidpp {
         Ok(self.request_short(i, 11, [0, 0, 0])?[0])
     }
 
+    /// Switch the live DPI shift index (0x8100 function 12, short report).
     pub fn set_dpi_index(&mut self, idx: u8) -> Result<(), HidError> {
         let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
         self.request_short(i, 12, [idx, 0, 0])?;

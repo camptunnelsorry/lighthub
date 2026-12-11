@@ -19,9 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --release
-      - run: python3 scripts/check-doc-links.py
-      - run: python3 scripts/safety-notes.py --check
+      - run: bash scripts/check.sh
 
   windows:
     runs-on: windows-latest

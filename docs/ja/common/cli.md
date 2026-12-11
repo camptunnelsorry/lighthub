@@ -2,7 +2,7 @@
 # コマンドリファレンス
 
 [README](../../../README.ja.md) へ戻る · English: [cli.md](../../en/common/cli.md) ·
-インストール・更新: [linux.ja.md](../README.md)
+インストール・更新: [README.md](../README.md)
 
 検証機: **Logitech G PRO X SUPERLIGHT**（海外での製品名）。国内では
 **Logicool（ロジクール）**が「PRO X SUPERLIGHT ワイヤレス ゲーミングマウス」

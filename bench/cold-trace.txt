@@ -1,0 +1,32 @@
+#   1 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.812019ms
+#   2 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.888132ms
+#   3 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.927506ms
+#   4 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.923929ms
+#   5 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 402.01008ms
+#   6 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.849489ms
+#   7 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.943275ms
+#   8 fidx=0x00 fn=1 p=[00, 00, 5A] ERR  0 in 401.929319ms
+#   9 fidx=0x00 fn=1 p=[00, 00, 5A] ok   16 in 3.8509ms
+# ノード /dev/hidraw3 (product 0xC547) device-index 1
+#  10 fidx=0x00 fn=0 p=[00, 05] ok   16 in 8.92266ms
+#  11 fidx=0x03 fn=0 p=[] ok   16 in 8.948979ms
+#  12 fidx=0x03 fn=1 p=[00] ok   16 in 8.949159ms
+#  13 fidx=0x00 fn=0 p=[00, 03] ok   16 in 9.947411ms
+#  14 fidx=0x02 fn=0 p=[] ok   16 in 8.942146ms
+#  15 fidx=0x02 fn=1 p=[00] ok   16 in 7.95732ms
+#  16 fidx=0x02 fn=1 p=[01] ok   16 in 8.952235ms
+#  17 fidx=0x02 fn=1 p=[02] ok   16 in 8.937568ms
+#  18 fidx=0x00 fn=0 p=[10, 04] ok   16 in 8.934822ms
+#  19 fidx=0x06 fn=1 p=[] ok   16 in 9.937162ms
+#  20 fidx=0x00 fn=0 p=[22, 01] ok   16 in 7.949615ms
+#  21 fidx=0x0B fn=2 p=[00] ok   16 in 8.945512ms
+#  22 fidx=0x00 fn=0 p=[80, 60] ok   16 in 8.957545ms
+#  23 fidx=0x0A fn=1 p=[] ok   16 in 9.951378ms
+#  24 fidx=0x0A fn=0 p=[] ok   16 in 7.966908ms
+#  25 fidx=0x00 fn=0 p=[81, 00] ok   16 in 8.952025ms
+#  26 fidx=0x08 fn=0 p=[] ok   16 in 8.942156ms
+#  27 fidx=0x08 fn=4 p=[] ok   16 in 8.951473ms
+#  28 fidx=0x00 fn=0 p=[1D, 4B] ok   16 in 9.958763ms
+#  29 fidx=0x04 fn=0 p=[] ERR  0 in 7.951379ms
+#  30 fidx=0x00 fn=0 p=[80, 70] ok   16 in 10.071203ms
+#  31 fidx=0x07 fn=0 p=[] ERR  0 in 7.826705ms
