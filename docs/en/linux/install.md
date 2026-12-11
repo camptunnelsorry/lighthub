@@ -12,8 +12,14 @@ cargo build --release   # -> target/release/liGhtHUB (no external crates)
 
 Rust stable is all it needs (`[dependencies]` is empty).
 
-Prebuilt binaries: see GitHub Releases (`liGhtHUB-<ver>-linux-x86_64.tar.gz`,
-built against glibc 2.35 → runs on glibc ≥ 2.35). Arch-based distros:
+Prebuilt binaries: see GitHub Releases. Two Linux archives are published:
+
+- `liGhtHUB-<ver>-linux-x86_64.tar.gz` — built against glibc 2.35, so it runs
+  on glibc ≥ 2.35.
+- `liGhtHUB-<ver>-linux-aarch64.tar.gz` — a static musl build for 64-bit ARM
+  (Raspberry Pi OS arm64 and similar); nothing to install alongside it.
+
+Both contain `liGhtHUB` and `99-liGhtHUB.rules`. Arch-based distros:
 `packaging/aur/PKGBUILD` builds from source with zero runtime deps.
 
 Windows builds ship since 0.1.10 — see windows.md.
@@ -48,7 +54,8 @@ liGhtHUB update --uninstall-autoupdate  # remove that timer
 ```
 
 Only curl + tar are used. It compares `liGhtHUB --version` with the latest
-release tag, downloads the linux-x86_64 asset, verifies the new binary
+release tag, downloads the asset for the machine's own architecture
+(`linux-x86_64` or `linux-aarch64`), verifies the new binary
 (`--version`) before replacing anything, and restarts `liGhtHUB-monitor` if
 that user service is active. The binary being replaced is the one the command
 was run from — if a package manager (AUR) owns the installed copy, update

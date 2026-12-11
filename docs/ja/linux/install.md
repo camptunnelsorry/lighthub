@@ -50,8 +50,8 @@ liGhtHUB update --uninstall-autoupdate  # そのタイマーを削除
 ```
 
 依存は curl と tar だけ。`liGhtHUB --version` を最新リリースのtag名と比較し、
-違えば linux-x86_64 アーカイブを取得、差し替える前に新バイナリの
-`--version` を確認し、`liGhtHUB-monitor` が稼働中なら再起動します。差し替え
+違えばそのマシンと同じarchのアーカイブ（linux-x86_64 / linux-aarch64）を
+取得し、差し替える前に新バイナリの `--version` を確認し、`liGhtHUB-monitor` が稼働中なら再起動します。差し替え
 対象はコマンドを実行したバイナリの場所です。パッケージマネージャ（AUR）が
 管理する binary は、パッケージマネージャ側で更新してください。アーカイブ内の
 udev ルールは自動で再導入しません（root が必要で、まず変わらないため）。applet の

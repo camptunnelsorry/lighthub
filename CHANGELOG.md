@@ -14,6 +14,79 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## 0.1.17 — 2026-12-12 (aarch64配布 / リリースビルドのstd再ビルドで約25%減 / 検査の自動化)
+
+**日本語**
+- 追加（配布）: Linuxのaarch64資産 `liGhtHUB-<ver>-linux-aarch64.tar.gz`。
+  musl静的リンク（static-pie）で、Raspberry Pi OS arm64など追加のランタイムなしで
+  動く。Raspberry Pi 5（DietPi / aarch64）で `--version` が 0.1.17 を返し、
+  マウスを繋いでいないその機体では `status` が「hidrawノードが見つかりません」
+  （rc=1）を返すことを確認。中身はx86_64版と同じバイナリ＋同じudevルール
+- 変更（サイズ）: リリースビルドを nightly の `-Z build-std` と
+  `-C force-unwind-tables=n` に切り替え。panic巻き戻し用のテーブルが消えて
+  ダウンロードする実行ファイルが 577,304 → 432,336 バイト（約25%減）。
+  実行速度は変えず、`--version` / `status` / `dpi` / `rate` / `profile list` /
+  `probe` / `--help` の出力は0.1.16とバイト単位で一致
+- 変わらないこと: ソースはstableでビルドできるまま。nightlyを使うのは配布物を作る
+  手順（`scripts/build-release.sh`）だけで、CIのテストjobはstableで走る
+- 変更（自己更新）: `liGhtHUB update` が自分のarchの資産を選ぶ
+  （x86_64の機械はx86_64、aarch64の機械はaarch64）。未知のarchは従来どおり
+  x86_64を選ぶ
+- 変更（debugコマンド）: `raw` のusageに `--idx <n>` を記載（実はずっと使えた）。
+  16進引数が壊れている場合はデバイスを開く前に止まる
+- 検証: `cargo test --release` 13 passed / 0 failed（引数パーサのテスト4件を追加）。
+  実機（G PRO X SUPERLIGHT）で `status` / `dpi` / `rate` / `profile list` / `probe` /
+  `raw` の出力が0.1.16と一致。windowsターゲットは `cargo check --tests` が警告0
+- 内部（動作は変わらない）: unsafeブロック全35件に `// SAFETY:` を付記
+  （win.rs 4 / hidpp/win.rs 30 / lang.rs 1）。引数解析を `src/cli.rs` に分離。
+  hidpp.rs の公開item30件に `///`（`cargo doc --no-deps` が警告0で通る）。
+  CIにテストjob（stable / linuxとwindows）と docsリンク検査、
+  unsafe注釈検査を追加。scoop / winget / AUR の版とsha256を実公開と突き合わせる
+  `scripts/check-manifests.py` を毎週実行し、違えば自動で直す
+- 見送ったもの（実測0と確認したもの）: `#[cold]` などのinline系属性は
+  配布バイナリ432,336バイトが1バイトも変わらず、`status` のCPU時間は1ms
+  （残りはHID待ち）。monitorは59分でCPU 61.7ms（1コアの0.003%）、`status` の
+  ピークRSS 2.84MBで、間隔の自動調整やバッファ使い回しは効果が出ない。
+  CHANGELOGの自動生成は、この実測値と日英併記の形を失うのでやらない
+
+**English
+- Added (distribution): a Linux aarch64 asset,
+  `liGhtHUB-<ver>-linux-aarch64.tar.gz` — a static musl (static-pie) build that
+  needs no extra runtime, for Raspberry Pi OS arm64 and similar. Verified on a
+  Raspberry Pi 5 (DietPi, aarch64): `--version` reports 0.1.17 and `status`
+  says no hidraw node was found (rc=1) because no mouse is attached there.
+  Same binary content and the same udev rule as the x86_64 archive
+- Changed (size): release builds now use nightly `-Z build-std` together with
+  `-C force-unwind-tables=n`. The unwind tables disappear and the downloaded
+  binary goes 577,304 → 432,336 bytes (~25% smaller) with the same speed;
+  `--version` / `status` / `dpi` / `rate` / `profile list` / `probe` / `--help`
+  are byte-identical to 0.1.16
+- Unchanged: the source still builds on stable. Nightly is only what
+  `scripts/build-release.sh` uses to produce the published binaries, and the CI
+  test job runs on stable to keep it that way
+- Changed (self-update): `liGhtHUB update` picks the asset matching its own
+  architecture; an unknown arch keeps taking x86_64 as before
+- Changed (debug command): the `raw` usage line documents `--idx <n>` (it has
+  always worked), and a malformed hex argument now stops before the device is
+  opened
+- Verified: `cargo test --release` 13 passed / 0 failed (4 new argument-parser
+  tests). On the real device, `status` / `dpi` / `rate` / `profile list` /
+  `probe` / `raw` match 0.1.16 output. `cargo check --tests` for the windows
+  target is clean
+- Internal (no behaviour change): every one of the 35 unsafe blocks now carries
+  a `// SAFETY:` note (win.rs 4 / hidpp/win.rs 30 / lang.rs 1); argument
+  parsing moved into `src/cli.rs`; 30 `///` comments on public items of
+  hidpp.rs (`cargo doc --no-deps` builds without warnings); CI gained a test
+  job (stable, linux and windows) plus docs-link and SAFETY-note checks;
+  `scripts/check-manifests.py` compares the scoop / winget / AUR version and
+  sha256 values against the published release weekly and fixes them
+- Rejected after measuring: inline-style attributes such as `#[cold]` left the
+  shipped binary byte-identical at 432,336 B, and `status` spends 1 ms of CPU
+  (the rest is HID waiting). The monitor uses 61.7 ms CPU in 59 minutes
+  (0.003% of one core) and `status` peaks at 2.84 MB RSS, so adaptive polling
+  intervals and buffer reuse have nothing to win. The change log stays written
+  by hand: generating it would lose these measurements and the bilingual form
+
 ## 0.1.16 — 2026-12-11 (スリープ明けの応答短縮 / サイズ約10%減 / Windows専用コードの分離 / パネル表示の反映)
 
 **日本語**
