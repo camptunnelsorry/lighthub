@@ -1,12 +1,12 @@
 {
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "Lightweight Logitech G HUB alternative: HID++ 2.0 mouse CLI for the PRO X SUPERLIGHT (Rust, zero dependencies)",
   "homepage": "https://github.com/camptunnelsorry/lighthub",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.16/liGhtHUB-v0.1.16-windows-x86_64.zip",
-      "hash": "83b704875273cbcef764829688228455f5b41d3606cf087aa57fe0e7306a75f7"
+      "url": "https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.17/liGhtHUB-v0.1.17-windows-x86_64.zip",
+      "hash": "68a794be5668fe9584bfb0db79c3ff08716cfca014837b40c1f598d672f8e560"
     }
   },
   "bin": "liGhtHUB.exe",
