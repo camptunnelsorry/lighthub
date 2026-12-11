@@ -1,0 +1,31 @@
+name: test
+
+# Guards what the release workflow does not: the source must build and pass its
+# unit tests on stable (the release binaries are built with a nightly), the
+# Windows half must keep compiling even while Windows is in beta isolation, and
+# the docs must keep their links and index complete.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --release
+      - run: python3 scripts/check-doc-links.py
+      - run: python3 scripts/safety-notes.py --check
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --release

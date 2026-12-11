@@ -117,6 +117,7 @@ fn wide(s: &str) -> Vec<u16> {
 }
 
 struct Raw(HANDLE);
+// SAFETY: a Raw handle is only used from the thread that owns the HidHandle, and closing it happens once in Drop.
 unsafe impl Send for Raw {}
 
 impl Raw {
@@ -139,10 +140,12 @@ impl Default for HidHandle {
     }
 }
 
+// SAFETY: the inner Raw is itself only moved between threads as a whole handle, never shared.
 unsafe impl Send for HidHandle {}
 
 fn create(path: &str) -> io::Result<HidHandle> {
     let w = wide(path);
+    // SAFETY: the handle is rejected against INVALID_HANDLE_VALUE/null before it is stored, and every owner closes it.
     let h = unsafe {
         CreateFileW(
             w.as_ptr(),
@@ -167,21 +170,27 @@ impl HidHandle {
         if self.h.is_null() || self.h == INVALID_HANDLE {
             return Err(io::Error::from_raw_os_error(6)); // ERROR_INVALID_HANDLE
         }
+        // SAFETY: the event handle is closed in this function on every return path.
         let ev = unsafe { CreateEventW(std::ptr::null_mut(), 1, 0, std::ptr::null()) };
         if ev.is_null() {
             return Err(io::Error::last_os_error());
         }
         let mut ov = Overlapped { internal: 0, internal_high: 0, offset: 0, offset_high: 0, h_event: ev };
         let mut put: DWORD = 0;
+        // SAFETY: the buffer outlives the call, its length is the byte count passed, and ov stays valid while the write is pending.
         let ok = unsafe { WriteFile(self.h, b.as_ptr(), b.len() as DWORD, &mut put, &mut ov) };
         let res = if ok != 0 {
             Ok(())
+        // SAFETY: the Win32 call above failed on this branch, which is the only case where GetLastError is defined.
         } else if unsafe { GetLastError() } == ERROR_IO_PENDING {
+            // SAFETY: the event handle is alive here and created in this function.
             unsafe { WaitForSingleObject(ev, 2000) };
+            // SAFETY: ov is the OVERLAPPED of the request pending on this handle and is not moved or reused.
             if unsafe { GetOverlappedResult(self.h, &ov, &mut put, 0) } != 0 {
                 Ok(())
             } else {
                 // reap the pending write so it can't outlive this stack frame
+                // SAFETY: the handle is open here, so only requests on it are cancelled; &ov names a request still alive here.
                 unsafe {
                     CancelIoEx(self.h, &ov);
                     GetOverlappedResult(self.h, &ov, &mut put, 1);
@@ -191,6 +200,7 @@ impl HidHandle {
         } else {
             Err(io::Error::last_os_error())
         };
+        // SAFETY: the handle was created in this function and reaches this point exactly once.
         unsafe { CloseHandle(ev) };
         res?;
         if (put as usize) < b.len() {
@@ -203,6 +213,7 @@ impl HidHandle {
 impl Drop for HidHandle {
     fn drop(&mut self) {
         if !self.h.is_null() && self.h != INVALID_HANDLE {
+            // SAFETY: the handle is open here, and a null OVERLAPPED cancels every request pending on it.
             unsafe {
                 CancelIoEx(self.h, std::ptr::null());
                 CloseHandle(self.h);
@@ -218,7 +229,9 @@ impl Drop for HidHandle {
 pub fn collect_nodes() -> Vec<Node> {
     let mut out: Vec<Node> = Vec::new();
     let mut guid = Guid::default();
+    // SAFETY: writes a GUID into a zero-initialised Guid.
     unsafe { HidD_GetHidGuid(&mut guid) };
+    // SAFETY: guid is the HID class GUID filled by HidD_GetHidGuid above; the set is destroyed before returning.
     let hdev = unsafe {
         SetupDiGetClassDevsW(
             &guid,
@@ -238,11 +251,13 @@ pub fn collect_nodes() -> Vec<Node> {
             flags: 0,
             reserved: std::ptr::null_mut(),
         };
+        // SAFETY: hdev and guid come from SetupDiGetClassDevsW above and ifd is a live SP_DEVICE_INTERFACE_DATA.
         if unsafe { SetupDiEnumDeviceInterfaces(hdev, std::ptr::null_mut(), &guid, idx, &mut ifd) } == 0 {
             break;
         }
         idx += 1;
         let mut req: DWORD = 0;
+        // SAFETY: the buffer length passed is the size the same API reported in req.
         unsafe {
             SetupDiGetDeviceInterfaceDetailW(hdev, &ifd, std::ptr::null_mut(), 0, &mut req, std::ptr::null_mut())
         };
@@ -250,7 +265,9 @@ pub fn collect_nodes() -> Vec<Node> {
             continue;
         }
         let mut buf = vec![0u8; req as usize];
+        // SAFETY: buf holds req bytes, and its first DWORD is the cbSize field the API reads.
         unsafe { (buf.as_mut_ptr() as *mut DWORD).write(DIDD_CB) };
+        // SAFETY: the buffer length passed is the size the same API reported in req.
         if unsafe {
             SetupDiGetDeviceInterfaceDetailW(hdev, &ifd, buf.as_mut_ptr(), req, &mut req, std::ptr::null_mut())
         } == 0
@@ -260,9 +277,11 @@ pub fn collect_nodes() -> Vec<Node> {
         let wpath = buf[4..].as_ptr() as *const u16;
         let cap = (req as usize - 4) / 2;
         let mut len = 0usize;
+        // SAFETY: len stops before the NUL the API wrote, so the pointer stays inside the buffer.
         while len < cap && unsafe { *wpath.add(len) } != 0 {
             len += 1;
         }
+        // SAFETY: len stops at the NUL the API wrote inside that buffer, so the range is in bounds.
         let units: Vec<u16> = unsafe { std::slice::from_raw_parts(wpath, len) }.to_vec();
         let path = String::from_utf16_lossy(&units);
         // Attributes from an opened handle are authoritative; fall back to
@@ -276,6 +295,7 @@ pub fn collect_nodes() -> Vec<Node> {
                     product_id: 0,
                     version: 0,
                 };
+                // SAFETY: at.cbSize is assigned before the call and the handle is open.
                 if unsafe { HidD_GetAttributes(hh.h, &mut at) } != 0 {
                     (at.vendor_id as u32, at.product_id as u32)
                 } else if let Some(v) = parse_vid_pid_path(&path) {
@@ -298,6 +318,7 @@ pub fn collect_nodes() -> Vec<Node> {
         let hidpp = match &h {
             Some(hh) => {
                 let mut dbuf = vec![0u8; 4096];
+                // SAFETY: dbuf.len() is passed as the buffer's byte size and the handle is open.
                 if unsafe { HidD_GetPhysicalDescriptor(hh.h, dbuf.as_mut_ptr(), dbuf.len() as DWORD) } != 0 {
                     descriptor_is_hidpp(&dbuf)
                 } else {
@@ -308,6 +329,7 @@ pub fn collect_nodes() -> Vec<Node> {
         };
         out.push(Node { name: path.clone(), path, pid, hidpp });
     }
+    // SAFETY: hdev came from SetupDiGetClassDevsW above and is destroyed after its last use.
     unsafe { SetupDiDestroyDeviceInfoList(hdev) };
     out
 }
@@ -322,27 +344,35 @@ pub fn open(path: &str) -> io::Result<(HidHandle, mpsc::Receiver<Vec<u8>>)> {
     thread::spawn(move || {
         let mut buf = [0u8; 128];
         loop {
+            // SAFETY: the event handle is closed in this function on every return path.
             let ev = unsafe { CreateEventW(std::ptr::null_mut(), 1, 0, std::ptr::null()) };
             if ev.is_null() {
                 break;
             }
             let mut ov = Overlapped { internal: 0, internal_high: 0, offset: 0, offset_high: 0, h_event: ev };
             let mut got: DWORD = 0;
+            // SAFETY: the buffer outlives the call, its length is the byte count passed, and ov stays valid while the read is pending.
             let ok = unsafe { ReadFile(raw.p(), buf.as_mut_ptr(), 128, &mut got, &mut ov) };
             let n = if ok != 0 {
                 got
+            // SAFETY: the Win32 call above failed on this branch, which is the only case where GetLastError is defined.
             } else if unsafe { GetLastError() } == ERROR_IO_PENDING {
+                // SAFETY: the event handle is alive here and created in this function.
                 unsafe { WaitForSingleObject(ev, INFINITE) };
+                // SAFETY: ov is the OVERLAPPED of the request pending on this handle and is not moved or reused.
                 if unsafe { GetOverlappedResult(raw.p(), &ov, &mut got, 0) } == 0 {
                     // device removed, or handle closed when the Hidpp dropped
+                    // SAFETY: the handle was created in this function and reaches this point exactly once.
                     unsafe { CloseHandle(ev) };
                     break;
                 }
                 got
             } else {
+                // SAFETY: the handle was created in this function and reaches this point exactly once.
                 unsafe { CloseHandle(ev) };
                 break;
             };
+            // SAFETY: the handle was created in this function and reaches this point exactly once.
             unsafe { CloseHandle(ev) };
             if n > 0 {
                 if std::env::var_os("LIGHTHUB_DEBUG_FRAMES").is_some() {

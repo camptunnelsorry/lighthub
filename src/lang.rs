@@ -38,6 +38,7 @@ pub fn init(explicit: Option<&str>) {
                     extern "system" {
                         fn GetUserDefaultUILanguage() -> u16;
                     }
+                    // SAFETY: the call returns a LANGID whose primary half is the documented language id.
                     if unsafe { GetUserDefaultUILanguage() & 0x3FF } == 0x11 {
                         Lang::Ja
                     } else {

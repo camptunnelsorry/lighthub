@@ -68,6 +68,7 @@ pub mod stdio {
 
     fn open(name: &str, access: u32) -> Option<*mut c_void> {
         let w = wide(name);
+        // SAFETY: the handle is rejected against INVALID_HANDLE_VALUE/null before it is stored, and every owner closes it.
         let h = unsafe {
             CreateFileW(
                 w.as_ptr(),
@@ -88,10 +89,12 @@ pub mod stdio {
 
     /// A handle that can actually be written to (console, pipe or file).
     fn usable(h: *mut c_void) -> bool {
+        // SAFETY: h is a handle from CreateFileW or GetStdHandle; GetFileType only inspects the value.
         !h.is_null() && h != INVALID && unsafe { GetFileType(h) != FILE_TYPE_UNKNOWN }
     }
 
     pub fn bootstrap() {
+        // SAFETY: GetStdHandle yields a pseudo-handle, INVALID_HANDLE_VALUE or null; usable() rejects the latter two.
         unsafe {
             if usable(GetStdHandle(STD_OUTPUT_HANDLE)) {
                 CONSOLE.store(true, Ordering::Relaxed);
@@ -370,6 +373,7 @@ pub(crate) fn print_peak_rss() {
         private_usage: 0,
     };
     let current_process = -1isize as *mut u8;
+    // SAFETY: the pseudo-handle names this process and pmc.cb is the struct size the API checks.
     if unsafe { K32GetProcessMemoryInfo(current_process, &mut pmc, pmc.cb) } != 0 {
         println!("PeakWorkingSetSize: {} kB", pmc.peak_working_set_size / 1024);
         println!("WorkingSetSize: {} kB", pmc.working_set_size / 1024);
