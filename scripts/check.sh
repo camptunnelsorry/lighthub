@@ -6,9 +6,13 @@
 # scripts/build-release.sh (nightly, cross targets), and the install manifests
 # are checked on a schedule by scripts/check-manifests.py, because that one
 # compares against the release that is already published.
+#
+# rustfmt is a rustup component, not a crate dependency:
+#   rustup component add rustfmt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+cargo fmt --check
 cargo test --release
 python3 scripts/check-doc-links.py
 python3 scripts/safety-notes.py --check

@@ -28,7 +28,11 @@ const FLAG_OVERLAPPED: DWORD = 0x4000_0000;
 const ERROR_IO_PENDING: DWORD = 997;
 const INFINITE: u32 = 0xFFFF_FFFF;
 // SP_DEVICE_INTERFACE_DETAIL_DATA_W.cbSize as SetupAPI expects it.
-const DIDD_CB: DWORD = if cfg!(target_pointer_width = "64") { 8 } else { 6 };
+const DIDD_CB: DWORD = if cfg!(target_pointer_width = "64") {
+    8
+} else {
+    6
+};
 
 #[repr(C)]
 #[derive(Default, Clone, Copy)]
@@ -66,7 +70,12 @@ struct Overlapped {
 
 #[link(name = "setupapi")]
 extern "system" {
-    fn SetupDiGetClassDevsW(class: *const Guid, enum_: *const u16, hwnd: HANDLE, flags: DWORD) -> HANDLE;
+    fn SetupDiGetClassDevsW(
+        class: *const Guid,
+        enum_: *const u16,
+        hwnd: HANDLE,
+        flags: DWORD,
+    ) -> HANDLE;
     fn SetupDiEnumDeviceInterfaces(
         hdev: HANDLE,
         devinfo: *mut u8,
@@ -103,7 +112,8 @@ extern "system" {
         tmpl: HANDLE,
     ) -> HANDLE;
     fn ReadFile(h: HANDLE, buf: *mut u8, n: DWORD, got: *mut DWORD, ov: *mut Overlapped) -> BOOL;
-    fn WriteFile(h: HANDLE, buf: *const u8, n: DWORD, put: *mut DWORD, ov: *mut Overlapped) -> BOOL;
+    fn WriteFile(h: HANDLE, buf: *const u8, n: DWORD, put: *mut DWORD, ov: *mut Overlapped)
+        -> BOOL;
     fn CancelIoEx(h: HANDLE, ov: *const Overlapped) -> BOOL;
     fn CloseHandle(h: HANDLE) -> BOOL;
     fn GetLastError() -> DWORD;
@@ -113,7 +123,10 @@ extern "system" {
 }
 
 fn wide(s: &str) -> Vec<u16> {
-    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    OsStr::new(s)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
 }
 
 struct Raw(HANDLE);
@@ -136,7 +149,9 @@ pub struct HidHandle {
 
 impl Default for HidHandle {
     fn default() -> Self {
-        Self { h: std::ptr::null_mut() }
+        Self {
+            h: std::ptr::null_mut(),
+        }
     }
 }
 
@@ -175,7 +190,13 @@ impl HidHandle {
         if ev.is_null() {
             return Err(io::Error::last_os_error());
         }
-        let mut ov = Overlapped { internal: 0, internal_high: 0, offset: 0, offset_high: 0, h_event: ev };
+        let mut ov = Overlapped {
+            internal: 0,
+            internal_high: 0,
+            offset: 0,
+            offset_high: 0,
+            h_event: ev,
+        };
         let mut put: DWORD = 0;
         // SAFETY: the buffer outlives the call, its length is the byte count passed, and ov stays valid while the write is pending.
         let ok = unsafe { WriteFile(self.h, b.as_ptr(), b.len() as DWORD, &mut put, &mut ov) };
@@ -252,14 +273,23 @@ pub fn collect_nodes() -> Vec<Node> {
             reserved: std::ptr::null_mut(),
         };
         // SAFETY: hdev and guid come from SetupDiGetClassDevsW above and ifd is a live SP_DEVICE_INTERFACE_DATA.
-        if unsafe { SetupDiEnumDeviceInterfaces(hdev, std::ptr::null_mut(), &guid, idx, &mut ifd) } == 0 {
+        if unsafe { SetupDiEnumDeviceInterfaces(hdev, std::ptr::null_mut(), &guid, idx, &mut ifd) }
+            == 0
+        {
             break;
         }
         idx += 1;
         let mut req: DWORD = 0;
         // SAFETY: the buffer length passed is the size the same API reported in req.
         unsafe {
-            SetupDiGetDeviceInterfaceDetailW(hdev, &ifd, std::ptr::null_mut(), 0, &mut req, std::ptr::null_mut())
+            SetupDiGetDeviceInterfaceDetailW(
+                hdev,
+                &ifd,
+                std::ptr::null_mut(),
+                0,
+                &mut req,
+                std::ptr::null_mut(),
+            )
         };
         if req < 6 {
             continue;
@@ -269,7 +299,14 @@ pub fn collect_nodes() -> Vec<Node> {
         unsafe { (buf.as_mut_ptr() as *mut DWORD).write(DIDD_CB) };
         // SAFETY: the buffer length passed is the size the same API reported in req.
         if unsafe {
-            SetupDiGetDeviceInterfaceDetailW(hdev, &ifd, buf.as_mut_ptr(), req, &mut req, std::ptr::null_mut())
+            SetupDiGetDeviceInterfaceDetailW(
+                hdev,
+                &ifd,
+                buf.as_mut_ptr(),
+                req,
+                &mut req,
+                std::ptr::null_mut(),
+            )
         } == 0
         {
             continue;
@@ -319,7 +356,10 @@ pub fn collect_nodes() -> Vec<Node> {
             Some(hh) => {
                 let mut dbuf = vec![0u8; 4096];
                 // SAFETY: dbuf.len() is passed as the buffer's byte size and the handle is open.
-                if unsafe { HidD_GetPhysicalDescriptor(hh.h, dbuf.as_mut_ptr(), dbuf.len() as DWORD) } != 0 {
+                if unsafe {
+                    HidD_GetPhysicalDescriptor(hh.h, dbuf.as_mut_ptr(), dbuf.len() as DWORD)
+                } != 0
+                {
                     descriptor_is_hidpp(&dbuf)
                 } else {
                     matches!(pid, 0xC547 | 0xC094)
@@ -327,7 +367,12 @@ pub fn collect_nodes() -> Vec<Node> {
             }
             None => matches!(pid, 0xC547 | 0xC094),
         };
-        out.push(Node { name: path.clone(), path, pid, hidpp });
+        out.push(Node {
+            name: path.clone(),
+            path,
+            pid,
+            hidpp,
+        });
     }
     // SAFETY: hdev came from SetupDiGetClassDevsW above and is destroyed after its last use.
     unsafe { SetupDiDestroyDeviceInfoList(hdev) };
@@ -349,7 +394,13 @@ pub fn open(path: &str) -> io::Result<(HidHandle, mpsc::Receiver<Vec<u8>>)> {
             if ev.is_null() {
                 break;
             }
-            let mut ov = Overlapped { internal: 0, internal_high: 0, offset: 0, offset_high: 0, h_event: ev };
+            let mut ov = Overlapped {
+                internal: 0,
+                internal_high: 0,
+                offset: 0,
+                offset_high: 0,
+                h_event: ev,
+            };
             let mut got: DWORD = 0;
             // SAFETY: the buffer outlives the call, its length is the byte count passed, and ov stays valid while the read is pending.
             let ok = unsafe { ReadFile(raw.p(), buf.as_mut_ptr(), 128, &mut got, &mut ov) };

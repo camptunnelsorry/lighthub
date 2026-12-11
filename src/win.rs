@@ -8,10 +8,13 @@
 //!
 //! Call sites use these names unqualified through `use win::*;`.
 
-use crate::hidpp::{HidError};
-use crate::lang::{t};
+use crate::hidpp::HidError;
+use crate::lang::t;
+use crate::{
+    monitor_enabled, no_window, parse_settings, release_tag_and_url, run_cmd, set_setting,
+    settings_path,
+};
 use std::process::Command;
-use crate::{monitor_enabled, no_window, parse_settings, release_tag_and_url, run_cmd, set_setting, settings_path};
 
 /// Console plumbing for the GUI-subsystem Windows build.
 ///
@@ -153,7 +156,11 @@ pub(crate) fn monitor_task_missing() -> bool {
 /// ToastCreatorForCurrentApplication is not available there. Windows toasts
 /// carry no urgency levels, so `critical` only drives the unix path.
 pub(crate) fn notify_desktop(summary: &str, body: &str, _critical: bool) -> bool {
-    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
     let xml = format!(
         "<toast><visual><binding template='ToastGeneric'><text>{}</text><text>{}</text></binding></visual></toast>",
         esc(summary),
@@ -170,13 +177,18 @@ pub(crate) fn notify_desktop(summary: &str, body: &str, _critical: bool) -> bool
         xml.replace('\'', "''")
     );
     let mut c = Command::new("powershell.exe");
-    c.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps]);
+    c.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-WindowStyle",
+        "Hidden",
+        "-Command",
+        &ps,
+    ]);
     c.stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     no_window(&mut c);
-    c.status()
-        .map(|s| s.success())
-        .unwrap_or(false)
+    c.status().map(|s| s.success()).unwrap_or(false)
 }
 
 /// `liGhtHUB monitor on|off|status` — the resident-monitor switch inside the
@@ -207,7 +219,11 @@ pub(crate) fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
                 if st.is_empty() {
                     println!("task {MONITOR_TASK}: not registered");
                 } else {
-                    let st = if st.eq_ignore_ascii_case("disabled") { "disabled" } else { "enabled" };
+                    let st = if st.eq_ignore_ascii_case("disabled") {
+                        "disabled"
+                    } else {
+                        "enabled"
+                    };
                     println!("task {MONITOR_TASK}: {st}");
                 }
             }
@@ -232,7 +248,10 @@ pub(crate) fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
         );
     } else {
         let _ = run_cmd("schtasks.exe", &["/End", "/TN", MONITOR_TASK]);
-        let _ = run_cmd("schtasks.exe", &["/Change", "/TN", MONITOR_TASK, "/DISABLE"]);
+        let _ = run_cmd(
+            "schtasks.exe",
+            &["/Change", "/TN", MONITOR_TASK, "/DISABLE"],
+        );
         println!(
             "{}",
             t(
@@ -260,7 +279,10 @@ pub(crate) fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
 /// logon trigger keeps persistence through the repetition alone.
 pub(crate) fn register_monitor_task() -> Result<(), HidError> {
     let exe = std::env::current_exe().map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
-    let dir = exe.parent().unwrap_or(std::path::Path::new(".")).to_path_buf();
+    let dir = exe
+        .parent()
+        .unwrap_or(std::path::Path::new("."))
+        .to_path_buf();
     let q = |s: &str| s.replace('\'', "''");
     let head = format!(
         "$exe='{}';$dir='{}';$t='{}';\
@@ -279,7 +301,8 @@ pub(crate) fn register_monitor_task() -> Result<(), HidError> {
         eprintln!(
             "[dbg] delete ok={} err={}",
             del.as_ref().map(|o| o.status.success()).unwrap_or(false),
-            String::from_utf8_lossy(&del.as_ref().map(|o| &o.stderr[..]).unwrap_or(&b""[..])).trim()
+            String::from_utf8_lossy(&del.as_ref().map(|o| &o.stderr[..]).unwrap_or(&b""[..]))
+                .trim()
         );
     }
     let _ = run_cmd(
@@ -308,7 +331,14 @@ pub(crate) fn register_monitor_task() -> Result<(), HidError> {
     let mut last_stderr = String::new();
     for script in attempts {
         let mut c = Command::new("powershell.exe");
-        c.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script]);
+        c.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            &script,
+        ]);
         no_window(&mut c);
         let out = c
             .output()
@@ -375,15 +405,17 @@ pub(crate) fn print_peak_rss() {
     let current_process = -1isize as *mut u8;
     // SAFETY: the pseudo-handle names this process and pmc.cb is the struct size the API checks.
     if unsafe { K32GetProcessMemoryInfo(current_process, &mut pmc, pmc.cb) } != 0 {
-        println!("PeakWorkingSetSize: {} kB", pmc.peak_working_set_size / 1024);
+        println!(
+            "PeakWorkingSetSize: {} kB",
+            pmc.peak_working_set_size / 1024
+        );
         println!("WorkingSetSize: {} kB", pmc.working_set_size / 1024);
     }
 }
 
 pub(crate) fn cmd_update(args: &[String]) -> Result<(), HidError> {
     let has = |f: &str| args.iter().any(|a| a == f);
-    let exe = std::env::current_exe()
-        .map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+    let exe = std::env::current_exe().map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
 
     // opt-in daily check (mirrors install-self-update.sh + the systemd timer)
     if has("--uninstall-autoupdate") {
@@ -395,7 +427,18 @@ pub(crate) fn cmd_update(args: &[String]) -> Result<(), HidError> {
         let tr = format!("\"{}\" update", exe.display());
         let o = run_cmd(
             "schtasks.exe",
-            &["/Create", "/F", "/SC", "DAILY", "/ST", "06:30", "/TN", "liGhtHUB-update", "/TR", &tr],
+            &[
+                "/Create",
+                "/F",
+                "/SC",
+                "DAILY",
+                "/ST",
+                "06:30",
+                "/TN",
+                "liGhtHUB-update",
+                "/TR",
+                &tr,
+            ],
         )?;
         if !o.status.success() {
             return Err(HidError::Io(format!(
@@ -409,7 +452,10 @@ pub(crate) fn cmd_update(args: &[String]) -> Result<(), HidError> {
     }
 
     let api = "https://api.github.com/repos/camptunnelsorry/lighthub/releases/latest";
-    let o = run_cmd("curl.exe", &["-fsSL", "--max-time", "30", "-A", "liGhtHUB", api])?;
+    let o = run_cmd(
+        "curl.exe",
+        &["-fsSL", "--max-time", "30", "-A", "liGhtHUB", api],
+    )?;
     if !o.status.success() {
         println!("note: GitHub API unreachable, keeping {}", exe.display());
         return Ok(());
@@ -429,11 +475,13 @@ pub(crate) fn cmd_update(args: &[String]) -> Result<(), HidError> {
     }
 
     let dir = std::env::temp_dir().join("liGhtHUB-update");
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
+    std::fs::create_dir_all(&dir).map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
     let zip = dir.join("pkg.zip");
     let zip_s = zip.to_string_lossy().to_string();
-    let o = run_cmd("curl.exe", &["-fsSL", "--max-time", "120", "-o", &zip_s, &url])?;
+    let o = run_cmd(
+        "curl.exe",
+        &["-fsSL", "--max-time", "120", "-o", &zip_s, &url],
+    )?;
     if !o.status.success() {
         return Err(HidError::Io(format!(
             "download failed: {}",
@@ -474,7 +522,9 @@ pub(crate) fn cmd_update(args: &[String]) -> Result<(), HidError> {
     // and put the new one at the same path (task shortcuts stay valid).
     let old = exe.with_file_name(format!(
         "{}.old",
-        exe.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+        exe.file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default()
     ));
     let _ = std::fs::remove_file(&old);
     std::fs::rename(&exe, &old)

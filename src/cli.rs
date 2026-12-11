@@ -73,7 +73,12 @@ pub(crate) fn raw_call(args: &[String]) -> Result<Option<RawCall>, HidError> {
         }
         params.extend(crate::hex_parse(a)?);
     }
-    Ok(Some(RawCall { fid, func, params, idx }))
+    Ok(Some(RawCall {
+        fid,
+        func,
+        params,
+        idx,
+    }))
 }
 
 #[cfg(test)]
@@ -114,7 +119,9 @@ mod tests {
 
     #[test]
     fn raw_call_decodes_its_own_argument_form() {
-        let call = raw_call(&words("0x1D4B 1 01ff --idx 2")).expect("valid").expect("complete");
+        let call = raw_call(&words("0x1D4B 1 01ff --idx 2"))
+            .expect("valid")
+            .expect("complete");
         assert_eq!(call.fid, 0x1D4B);
         assert_eq!(call.func, 1);
         assert_eq!(call.params, vec![0x01, 0xff]);

@@ -44,7 +44,11 @@ impl std::fmt::Display for HidError {
         match self {
             HidError::Io(s) => write!(f, "I/O: {s}"),
             HidError::Proto(c) => write!(f, "HID++ error 0x{c:02X}"),
-            HidError::NoNode => write!(f, "{}", t("no hidraw node found", "hidrawノードが見つかりません")),
+            HidError::NoNode => write!(
+                f,
+                "{}",
+                t("no hidraw node found", "hidrawノードが見つかりません")
+            ),
             HidError::NoDevice => write!(
                 f,
                 "{}",
@@ -58,7 +62,14 @@ impl std::fmt::Display for HidError {
                 write!(f, "feature 0x{fid:04X} {}", t("not supported", "未対応"))
             }
             HidError::Short(what) => {
-                write!(f, "{what}: {}", t("short response from device (just waking up? run again)", "デバイスからの応答が短い（起動直後？もう一度実行）"))
+                write!(
+                    f,
+                    "{what}: {}",
+                    t(
+                        "short response from device (just waking up? run again)",
+                        "デバイスからの応答が短い（起動直後？もう一度実行）"
+                    )
+                )
             }
         }
     }
@@ -109,12 +120,18 @@ fn parse_vid_pid_path(p: &str) -> Option<(u32, u32)> {
 #[cfg(unix)]
 fn collect_nodes() -> Vec<Node> {
     let mut out = Vec::new();
-    let Ok(rd) = std::fs::read_dir("/sys/class/hidraw") else { return out };
+    let Ok(rd) = std::fs::read_dir("/sys/class/hidraw") else {
+        return out;
+    };
     let mut entries: Vec<_> = rd.flatten().map(|e| e.path()).collect();
     entries.sort();
     for p in entries {
-        let Some(hidraw) = p.file_name().map(|s| s.to_string_lossy().into_owned()) else { continue };
-        let Ok(uev) = std::fs::read_to_string(p.join("device/uevent")) else { continue };
+        let Some(hidraw) = p.file_name().map(|s| s.to_string_lossy().into_owned()) else {
+            continue;
+        };
+        let Ok(uev) = std::fs::read_to_string(p.join("device/uevent")) else {
+            continue;
+        };
         let mut vid = 0u32;
         let mut pid = 0u32;
         let mut name = String::new();
@@ -134,7 +151,12 @@ fn collect_nodes() -> Vec<Node> {
         }
         let desc = std::fs::read(p.join("device/report_descriptor")).unwrap_or_default();
         let hidpp = descriptor_is_hidpp(&desc);
-        out.push(Node { path: format!("/dev/{hidraw}"), pid, hidpp, name });
+        out.push(Node {
+            path: format!("/dev/{hidraw}"),
+            pid,
+            hidpp,
+            name,
+        });
     }
     out
 }
@@ -179,7 +201,14 @@ impl Hidpp {
     /// Open a node. Nothing is addressed until `probe_index` has picked a device index.
     pub fn open(path: &str) -> Result<Hidpp, HidError> {
         let (w, rx) = platform_open(path)?;
-        Ok(Hidpp { w, rx, idx: 0, fcache: BTreeMap::new(), pending: Vec::new(), notes: BTreeMap::new() })
+        Ok(Hidpp {
+            w,
+            rx,
+            idx: 0,
+            fcache: BTreeMap::new(),
+            pending: Vec::new(),
+            notes: BTreeMap::new(),
+        })
     }
 
     fn keep(&mut self, f: Vec<u8>) {
@@ -190,7 +219,13 @@ impl Hidpp {
     }
 
     /// Long-report request; returns the raw 16-byte results area.
-    pub fn request(&mut self, fidx: u8, func: u8, params: &[u8], timeout: Duration) -> Result<Vec<u8>, HidError> {
+    pub fn request(
+        &mut self,
+        fidx: u8,
+        func: u8,
+        params: &[u8],
+        timeout: Duration,
+    ) -> Result<Vec<u8>, HidError> {
         let fb = (func << 4) | SW_ID;
         // The wire format has no request id, so a response-shaped frame that
         // arrived *before* this request went out is stale (left over from a
@@ -208,20 +243,26 @@ impl Hidpp {
         msg[2] = fidx;
         msg[3] = fb;
         msg[4..4 + params.len().min(16)].copy_from_slice(&params[..params.len().min(16)]);
-        self.w.write_all(&msg).map_err(|e| HidError::Io(e.to_string()))?;
+        self.w
+            .write_all(&msg)
+            .map_err(|e| HidError::Io(e.to_string()))?;
         let end = Instant::now() + timeout;
         loop {
             // error frame for this exact request?
-            if let Some(pos) = self.pending.iter().position(|f| {
-                f.len() >= 6 && f[1] == self.idx && f[2] == 0xFF && f[4] == fb
-            }) {
+            if let Some(pos) = self
+                .pending
+                .iter()
+                .position(|f| f.len() >= 6 && f[1] == self.idx && f[2] == 0xFF && f[4] == fb)
+            {
                 let f = self.pending.remove(pos);
                 return Err(HidError::Proto(f[5]));
             }
             // matching response?
-            if let Some(pos) = self.pending.iter().position(|f| {
-                f.len() >= 4 && f[1] == self.idx && f[2] == fidx && f[3] == fb
-            }) {
+            if let Some(pos) = self
+                .pending
+                .iter()
+                .position(|f| f.len() >= 4 && f[1] == self.idx && f[2] == fidx && f[3] == fb)
+            {
                 let f = self.pending.remove(pos);
                 return Ok(f[4..].to_vec());
             }
@@ -232,7 +273,11 @@ impl Hidpp {
             match self.rx.recv_timeout(left) {
                 Ok(f) => self.keep(normalize(f)),
                 Err(RecvTimeoutError::Timeout) => return Err(HidError::Timeout),
-                Err(RecvTimeoutError::Disconnected) => return Err(HidError::Io(t("device connection dropped", "デバイスとの接続が切れました").into())),
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err(HidError::Io(
+                        t("device connection dropped", "デバイスとの接続が切れました").into(),
+                    ))
+                }
             }
         }
     }
@@ -248,12 +293,20 @@ impl Hidpp {
         for pass in 0..2u32 {
             for (k, idx) in [1u8, 2, 3, 4, 5, 6, 0xFF, 0].into_iter().enumerate() {
                 self.idx = idx;
-                let mut budgets = vec![if pass == 1 { 600 } else if k == 0 { 1500 } else { 150 }];
+                let mut budgets = vec![if pass == 1 {
+                    600
+                } else if k == 0 {
+                    1500
+                } else {
+                    150
+                }];
                 if pass == 0 && k == 0 {
                     budgets.push(300);
                 }
                 for ms in budgets {
-                    if let Ok(r) = self.request(0x00, 1, &[0x00, 0x00, 0x5A], Duration::from_millis(ms)) {
+                    if let Ok(r) =
+                        self.request(0x00, 1, &[0x00, 0x00, 0x5A], Duration::from_millis(ms))
+                    {
                         if r[2] == 0x5A {
                             return Ok(());
                         }
@@ -395,7 +448,9 @@ impl Hidpp {
 
     /// Enumerate the feature table: (runtime index, feature id, kind flags).
     pub fn feature_table(&mut self) -> Result<Vec<(u8, u16, u8)>, HidError> {
-        let fs = self.feature_index(0x0001)?.ok_or(HidError::Unsupported(0x0001))?;
+        let fs = self
+            .feature_index(0x0001)?
+            .ok_or(HidError::Unsupported(0x0001))?;
         let n = self.request(fs, 0, &[], Duration::from_millis(900))?[0] as usize;
         let mut rows = Vec::new();
         for i in 1..=n {
@@ -411,7 +466,9 @@ impl Hidpp {
         let fi = self.feature_index(0x0002).ok()??;
         let mut s = Vec::new();
         for k in 0..8u8 {
-            let r = self.request(fi, 1, &[feat_index, k], Duration::from_millis(600)).ok()?;
+            let r = self
+                .request(fi, 1, &[feat_index, k], Duration::from_millis(600))
+                .ok()?;
             for b in &r[..r.len().min(4)] {
                 if *b == 0 {
                     return Some(String::from_utf8_lossy(&s).into_owned());
@@ -447,7 +504,9 @@ impl Hidpp {
         for i in 0..n {
             let r = self.call(0x0003, 1, &[i as u8])?;
             let kind = r[0] & 0x0F;
-            let name = String::from_utf8_lossy(&r[1..4]).trim_matches('\0').to_string();
+            let name = String::from_utf8_lossy(&r[1..4])
+                .trim_matches('\0')
+                .to_string();
             let ver = format!("{:02X}.{:02X}", r[4], r[5]);
             let build = u16::from_be_bytes([r[6], r[7]]);
             out.push((kind, name, ver, build));
@@ -503,20 +562,33 @@ impl Hidpp {
     /// GetDPI (0x2201 function 2) for shift index 0: (current dpi, default dpi).
     pub fn dpi_get(&mut self) -> Result<(u16, u16), HidError> {
         let r = self.call(0x2201, 2, &[0])?;
-        Ok((u16::from_be_bytes([r[1], r[2]]), u16::from_be_bytes([r[3], r[4]])))
+        Ok((
+            u16::from_be_bytes([r[1], r[2]]),
+            u16::from_be_bytes([r[3], r[4]]),
+        ))
     }
 
     /// SetDPI (0x2201 function 3) for shift index 0. Not every value is accepted; `dpi_list`
     /// lists what the device offers.
     pub fn dpi_set(&mut self, dpi: u16) -> Result<(), HidError> {
-        self.call(0x2201, 3, &[0u8].iter().cloned().chain(dpi.to_be_bytes().into_iter()).collect::<Vec<u8>>())?;
+        self.call(
+            0x2201,
+            3,
+            &[0u8]
+                .iter()
+                .cloned()
+                .chain(dpi.to_be_bytes().into_iter())
+                .collect::<Vec<u8>>(),
+        )?;
         Ok(())
     }
 
     /// Full set of settable DPI values (expands range/step markers).
     pub fn dpi_list(&mut self) -> Result<Vec<u32>, HidError> {
         let r = self.call(0x2201, 1, &[0])?;
-        let vals: Vec<u16> = (0..7).map(|i| u16::from_be_bytes([r[1 + 2 * i], r[2 + 2 * i]])).collect();
+        let vals: Vec<u16> = (0..7)
+            .map(|i| u16::from_be_bytes([r[1 + 2 * i], r[2 + 2 * i]]))
+            .collect();
         let mut out: Vec<u32> = Vec::new();
         let mut i = 0usize;
         while i < vals.len() && vals[i] != 0 {
@@ -543,7 +615,10 @@ impl Hidpp {
     /// Settable report rates in Hz, from the ReportRate (0x8060) GetInfo bitmask.
     pub fn rate_list(&mut self) -> Result<Vec<u16>, HidError> {
         let mask = self.call(0x8060, 0, &[])?[0];
-        Ok((1..=8u16).filter(|ms| mask & (1 << (ms - 1)) != 0).map(|ms| 1000 / ms).collect())
+        Ok((1..=8u16)
+            .filter(|ms| mask & (1 << (ms - 1)) != 0)
+            .map(|ms| 1000 / ms)
+            .collect())
     }
 
     /// Current report rate as the interval between reports in milliseconds (0x8060 function 1).
@@ -562,7 +637,16 @@ impl Hidpp {
     /// count, out-of-band count, button count, sector count, sector size.
     pub fn profiles_info(&mut self) -> Result<(u8, u8, u8, u8, u8, u8, u8, u16), HidError> {
         let r = self.call(0x8100, 0, &[])?;
-        Ok((r[0], r[1], r[2], r[3], r[4], r[5], r[6], u16::from_be_bytes([r[7], r[8]])))
+        Ok((
+            r[0],
+            r[1],
+            r[2],
+            r[3],
+            r[4],
+            r[5],
+            r[6],
+            u16::from_be_bytes([r[7], r[8]]),
+        ))
     }
 
     /// Which side decides the active profile: 1 = on-board, 2 = software (0x8100 GetMode).
@@ -579,7 +663,11 @@ impl Hidpp {
     /// Read 16 bytes of profile memory (0x8100 MemoryRead). A short reply is an error, not a
     /// zero-padded read: a silently truncated sector would corrupt a later write.
     pub fn mem_read(&mut self, sector: u16, offset: u16) -> Result<Vec<u8>, HidError> {
-        let r = self.call(0x8100, 5, &[sector.to_be_bytes().to_vec(), offset.to_be_bytes().to_vec()].concat())?;
+        let r = self.call(
+            0x8100,
+            5,
+            &[sector.to_be_bytes().to_vec(), offset.to_be_bytes().to_vec()].concat(),
+        )?;
         if r.len() < 16 {
             return Err(HidError::Short("MemoryRead"));
         }
@@ -618,18 +706,24 @@ impl Hidpp {
     ) -> Result<[u8; 3], HidError> {
         let fb = (func << 4) | SW_ID;
         let frame = [SHORT, self.idx, fidx, fb, params[0], params[1], params[2]];
-        self.w.write_all(&frame).map_err(|e| HidError::Io(e.to_string()))?;
+        self.w
+            .write_all(&frame)
+            .map_err(|e| HidError::Io(e.to_string()))?;
         let end = Instant::now() + Duration::from_millis(900);
         loop {
-            if let Some(pos) = self.pending.iter().position(|f| {
-                f.len() >= 6 && f[1] == self.idx && f[2] == 0xFF && f[4] == fb
-            }) {
+            if let Some(pos) = self
+                .pending
+                .iter()
+                .position(|f| f.len() >= 6 && f[1] == self.idx && f[2] == 0xFF && f[4] == fb)
+            {
                 let f = self.pending.remove(pos);
                 return Err(HidError::Proto(f[5]));
             }
-            if let Some(pos) = self.pending.iter().position(|f| {
-                f.len() >= 4 && f[1] == self.idx && f[2] == fidx && f[3] == fb
-            }) {
+            if let Some(pos) = self
+                .pending
+                .iter()
+                .position(|f| f.len() >= 4 && f[1] == self.idx && f[2] == fidx && f[3] == fb)
+            {
                 let f = self.pending.remove(pos);
                 let out = [f[4], f[5], f[6]];
                 return Ok(out);
@@ -642,7 +736,9 @@ impl Hidpp {
                 Ok(f) => self.keep(normalize(f)),
                 Err(RecvTimeoutError::Timeout) => return Err(HidError::Timeout),
                 Err(RecvTimeoutError::Disconnected) => {
-                    return Err(HidError::Io(t("device connection dropped", "デバイスとの接続が切れました").into()))
+                    return Err(HidError::Io(
+                        t("device connection dropped", "デバイスとの接続が切れました").into(),
+                    ))
                 }
             }
         }
@@ -650,27 +746,35 @@ impl Hidpp {
 
     /// Switch the active profile with MemoryChange (0x8100 function 3, short report).
     pub fn set_active_profile(&mut self, index: u8) -> Result<(), HidError> {
-        let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
+        let i = self
+            .feature_index(0x8100)?
+            .ok_or(HidError::Unsupported(0x8100))?;
         self.request_short(i, 3, [0, index + 1, 0])?;
         Ok(())
     }
 
     /// Live DPI shift index (0-based) — fn 0x0B read / 0x0C write.
     pub fn get_dpi_index(&mut self) -> Result<u8, HidError> {
-        let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
+        let i = self
+            .feature_index(0x8100)?
+            .ok_or(HidError::Unsupported(0x8100))?;
         Ok(self.request_short(i, 11, [0, 0, 0])?[0])
     }
 
     /// Switch the live DPI shift index (0x8100 function 12, short report).
     pub fn set_dpi_index(&mut self, idx: u8) -> Result<(), HidError> {
-        let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
+        let i = self
+            .feature_index(0x8100)?
+            .ok_or(HidError::Unsupported(0x8100))?;
         self.request_short(i, 12, [idx, 0, 0])?;
         Ok(())
     }
 
     /// Write a complete profile sector (CRC must already be correct in data).
     pub fn mem_write_sector(&mut self, sector: u16, data: &[u8]) -> Result<(), HidError> {
-        let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
+        let i = self
+            .feature_index(0x8100)?
+            .ok_or(HidError::Unsupported(0x8100))?;
         let len = data.len() as u16;
         let mut p = Vec::with_capacity(6);
         p.extend_from_slice(&sector.to_be_bytes());
@@ -686,7 +790,9 @@ impl Hidpp {
             self.request(i, 7, &chunk, Duration::from_millis(1500))?;
             off += 16;
         }
-        let i = self.feature_index(0x8100)?.ok_or(HidError::Unsupported(0x8100))?;
+        let i = self
+            .feature_index(0x8100)?
+            .ok_or(HidError::Unsupported(0x8100))?;
         self.request_short(i, 8, [0, 0, 0])?;
         Ok(())
     }
@@ -795,7 +901,9 @@ mod tests {
             }
         }
         let mut h = opened.expect("no answering node");
-        let r = h.request(0x00, 0, &[0x00, 0x00, 0x00], Duration::from_millis(2000)).unwrap();
+        let r = h
+            .request(0x00, 0, &[0x00, 0x00, 0x00], Duration::from_millis(2000))
+            .unwrap();
         println!("devname body {:02X?} len={}", r, r.len());
     }
 
@@ -804,7 +912,8 @@ mod tests {
     fn vid_pid_from_interface_path() {
         let p = r"\\?\hid#vid_046d&pid_c547&mi_02&col01#7&1a2b3c4d&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
         assert_eq!(parse_vid_pid_path(p), Some((0x046D, 0xC547)));
-        let up = r"\\?\HID#VID_046D&PID_C094#8&8f2e1d&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
+        let up =
+            r"\\?\HID#VID_046D&PID_C094#8&8f2e1d&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
         assert_eq!(parse_vid_pid_path(up), Some((0x046D, 0xC094)));
         assert_eq!(parse_vid_pid_path(r"\\?\hid#windows-hyperv"), None);
         assert_eq!(parse_vid_pid_path(r"\\?\hid#vid_046d&pid_zzzz#1"), None);

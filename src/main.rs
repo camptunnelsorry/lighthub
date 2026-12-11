@@ -48,7 +48,13 @@ fn no_window(_c: &mut Command) {}
 
 fn mouse_buttons() -> [&'static str; 5] {
     if lang() == Lang::Ja {
-        ["左クリック", "右クリック", "中クリック", "バック", "フォワード"]
+        [
+            "左クリック",
+            "右クリック",
+            "中クリック",
+            "バック",
+            "フォワード",
+        ]
     } else {
         ["left", "right", "middle", "back", "forward"]
     }
@@ -83,7 +89,10 @@ const FEATURE_NAMES: &[(u16, &str)] = &[
 ];
 
 fn feature_name_static(fid: u16) -> Option<&'static str> {
-    FEATURE_NAMES.iter().find(|(f, _)| *f == fid).map(|(_, n)| *n)
+    FEATURE_NAMES
+        .iter()
+        .find(|(f, _)| *f == fid)
+        .map(|(_, n)| *n)
 }
 
 /// Firmware quirks (the libratbag pattern): known per-feature behaviour kept
@@ -188,15 +197,13 @@ fn open_device() -> Result<Hidpp, HidError> {
 
 fn cmd_probe(mut d: Hidpp) -> Result<(), HidError> {
     let (maj, min) = d.protocol_version()?;
-    println!(
-        "{}: {maj}.{min}",
-        t("HID++ protocol", "HID++ プロトコル")
-    );
+    println!("{}: {maj}.{min}", t("HID++ protocol", "HID++ プロトコル"));
     let table = d.feature_table()?;
     println!("{}: {}", t("features", "機能数"), table.len());
     println!("{:<6} {:<8} {}", "idx", "id", t("feature", "機能"));
     for (idx, fid, _kind) in &table {
-        let name = feature_name_static(*fid).unwrap_or(t("(undocumented/dev feature)", "(非公開/開発機能)"));
+        let name = feature_name_static(*fid)
+            .unwrap_or(t("(undocumented/dev feature)", "(非公開/開発機能)"));
         println!("{idx:<6} 0x{fid:04X}   {name}");
     }
     Ok(())
@@ -344,7 +351,8 @@ fn cmd_listen(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         match d.wait_note(left) {
             Some((fid, data)) => {
                 let hex: Vec<String> = data.iter().take(12).map(|b| format!("{b:02X}")).collect();
-                let name = feature_name_static(fid).unwrap_or(t("(unknown feature)", "(未知の機能)"));
+                let name =
+                    feature_name_static(fid).unwrap_or(t("(unknown feature)", "(未知の機能)"));
                 println!("[{}] 0x{fid:04X} {name}: {}", epoch_secs(), hex.join(" "));
                 let _ = std::io::stdout().flush();
                 got += 1;
@@ -353,7 +361,10 @@ fn cmd_listen(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         }
     }
     if got == 0 {
-        println!("{}", t("no events observed.", "イベントは観測されませんでした。"));
+        println!(
+            "{}",
+            t("no events observed.", "イベントは観測されませんでした。")
+        );
     }
     Ok(())
 }
@@ -582,13 +593,19 @@ fn write_verified(d: &mut Hidpp, sector: u16, sec: &[u8]) -> Result<(), HidError
     Ok(())
 }
 
-fn show_profile(d: &mut Hidpp, sector: u16, sector_size: u16, button_count: u8) -> Result<(), HidError> {
+fn show_profile(
+    d: &mut Hidpp,
+    sector: u16,
+    sector_size: u16,
+    button_count: u8,
+) -> Result<(), HidError> {
     let sec = d.dump_sector(sector, sector_size)?;
     println!(
         "\n=== {} (sector {sector}) ===",
         t("profile", "プロファイル")
     );
-    let stored_crc = u16::from_be_bytes([sec[sector_size as usize - 2], sec[sector_size as usize - 1]]);
+    let stored_crc =
+        u16::from_be_bytes([sec[sector_size as usize - 2], sec[sector_size as usize - 1]]);
     let calc_crc = crc_ccitt_false(&sec[..sector_size as usize - 2]);
     println!(
         "CRC: {} ({} 0x{stored_crc:04X})",
@@ -607,7 +624,11 @@ fn show_profile(d: &mut Hidpp, sector: u16, sector_size: u16, button_count: u8) 
     println!(
         "{}: {}",
         t("DPI stages", "DPIステージ"),
-        stages.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ")
+        stages
+            .iter()
+            .map(|v| v.to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
     );
     if (default_idx as usize) < stages.len() {
         println!(
@@ -768,11 +789,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             t("mode", "動作モード"),
             t("host-controlled", "ホスト制御")
         ),
-        Ok(x) => println!(
-            "{}: {}({x})",
-            t("mode", "動作モード"),
-            t("unknown", "未知")
-        ),
+        Ok(x) => println!("{}: {}({x})", t("mode", "動作モード"), t("unknown", "未知")),
         Err(_) => {}
     }
     let active = d.active_sector()?;
@@ -1133,23 +1150,11 @@ fn hex_dump(b: &[u8]) -> String {
 }
 
 pub(crate) fn hex_parse(text: &str) -> Result<Vec<u8>, HidError> {
-    let bad = || {
-        HidError::Io(
-            t(
-                "malformed hex dump",
-                "16進ダンプの形式が不正です",
-            )
-            .to_string(),
-        )
-    };
+    let bad = || HidError::Io(t("malformed hex dump", "16進ダンプの形式が不正です").to_string());
     let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
     if compact.len() % 2 != 0 {
         return Err(HidError::Io(
-            t(
-                "hex dump length is invalid",
-                "16進ダンプの長さが不正です",
-            )
-            .to_string(),
+            t("hex dump length is invalid", "16進ダンプの長さが不正です").to_string(),
         ));
     }
     let mut out = Vec::with_capacity(compact.len() / 2);
@@ -1221,7 +1226,10 @@ fn status_json_path() -> std::path::PathBuf {
         format!("{data}\\liGhtHUB")
     };
     #[cfg(not(windows))]
-    let dir = match std::env::var("XDG_RUNTIME_DIR").ok().filter(|s| !s.is_empty()) {
+    let dir = match std::env::var("XDG_RUNTIME_DIR")
+        .ok()
+        .filter(|s| !s.is_empty())
+    {
         Some(r) => format!("{r}/liGhtHUB"),
         None => {
             let data = std::env::var("XDG_DATA_HOME")
@@ -1296,7 +1304,10 @@ fn set_setting(key: &str, value: &str) -> Result<(), HidError> {
         .lines()
         .map(|l| l.to_string())
         .filter(|l| !l.trim().starts_with('#'))
-        .filter(|l| l.split_once('=').map_or(true, |(k, _)| k.trim().to_lowercase() != key))
+        .filter(|l| {
+            l.split_once('=')
+                .map_or(true, |(k, _)| k.trim().to_lowercase() != key)
+        })
         .collect();
     lines.push(format!("{key} = {value}"));
     std::fs::write(&path, lines.join("\n") + "\n").map_err(|e| HidError::Io(e.to_string()))
@@ -1399,11 +1410,15 @@ mod tests {
     fn settings_parse_tolerates_comments_and_spacing() {
         let s = parse_settings("# comment\nmonitor = OFF\nother = keep me\n\nbroken line\n");
         assert_eq!(
-            s.iter().find(|(k, _)| k == "monitor").map(|(_, v)| v.as_str()),
+            s.iter()
+                .find(|(k, _)| k == "monitor")
+                .map(|(_, v)| v.as_str()),
             Some("off")
         );
         assert_eq!(
-            s.iter().find(|(k, _)| k == "other").map(|(_, v)| v.as_str()),
+            s.iter()
+                .find(|(k, _)| k == "other")
+                .map(|(_, v)| v.as_str()),
             Some("keep me")
         );
         assert!(!s.iter().any(|(k, _)| k == "broken line"));
@@ -1428,7 +1443,10 @@ fn notify_desktop(summary: &str, body: &str, critical: bool) -> bool {
 fn cmd_notify_test() -> Result<(), HidError> {
     if notify_desktop(
         t("notification test", "通知テスト"),
-        t("the desktop-notification path works", "デスクトップ通知の経路は動作しています"),
+        t(
+            "the desktop-notification path works",
+            "デスクトップ通知の経路は動作しています",
+        ),
         false,
     ) {
         println!("{}", t("notification sent", "通知を送信しました"));
@@ -1436,12 +1454,18 @@ fn cmd_notify_test() -> Result<(), HidError> {
         #[cfg(windows)]
         eprintln!(
             "{}",
-            t("not sent: is powershell.exe available?", "送信されません: powershell.exe が利用できません")
+            t(
+                "not sent: is powershell.exe available?",
+                "送信されません: powershell.exe が利用できません"
+            )
         );
         #[cfg(not(windows))]
         eprintln!(
             "{}",
-            t("not sent: is notify-send installed?", "送信されません: notify-send はインストールされていますか?")
+            t(
+                "not sent: is notify-send installed?",
+                "送信されません: notify-send はインストールされていますか?"
+            )
         );
     }
     Ok(())
@@ -1485,8 +1509,8 @@ fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
     if on {
         let mut registered = false;
         if !unit_path.exists() {
-            let exe = std::env::current_exe()
-                .map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+            let exe =
+                std::env::current_exe().map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
             // same shape as the shipped liGhtHUB-monitor.service, ExecStart =
             // this binary (quoted: paths may contain spaces)
             let unit = format!(
@@ -1500,7 +1524,10 @@ fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
             let _ = run_cmd("systemctl", &["--user", "daemon-reload"]);
             registered = true;
         }
-        let o = run_cmd("systemctl", &["--user", "enable", "--now", "liGhtHUB-monitor.service"])?;
+        let o = run_cmd(
+            "systemctl",
+            &["--user", "enable", "--now", "liGhtHUB-monitor.service"],
+        )?;
         if !o.status.success() {
             println!(
                 "{}",
@@ -1528,7 +1555,10 @@ fn cmd_monitor_toggle(sub: &str) -> Result<(), HidError> {
             );
         }
     } else {
-        let _ = run_cmd("systemctl", &["--user", "disable", "--now", "liGhtHUB-monitor.service"]);
+        let _ = run_cmd(
+            "systemctl",
+            &["--user", "disable", "--now", "liGhtHUB-monitor.service"],
+        );
         println!(
             "{}",
             fmt(
@@ -1599,29 +1629,30 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                 Err(e) => eprintln!("{e}"),
             }
         }
-        let sample = dev
-            .as_mut()
-            .map(|(d, name)| match d.battery() {
-                Ok((pct, _, st)) => {
-                    let charging = st.contains("recharg") || st == "charge-in-final";
-                    // A failed DPI read must not stop the battery display (0 = unknown, hidden by QML)
-                    let dpi = d.dpi_get().map(|(cur, _)| cur).unwrap_or(0);
-                    Ok((name.clone(), pct, charging, st, dpi))
-                }
-                Err(e) => Err(e),
-            });
+        let sample = dev.as_mut().map(|(d, name)| match d.battery() {
+            Ok((pct, _, st)) => {
+                let charging = st.contains("recharg") || st == "charge-in-final";
+                // A failed DPI read must not stop the battery display (0 = unknown, hidden by QML)
+                let dpi = d.dpi_get().map(|(cur, _)| cur).unwrap_or(0);
+                Ok((name.clone(), pct, charging, st, dpi))
+            }
+            Err(e) => Err(e),
+        });
         let failed = matches!(sample, Some(Err(_)) | None);
         let json = match sample {
             Some(Ok((name, pct, charging, st, dpi))) => {
                 // history keeps real readings only (pct=0 is "unknown", not data)
-                if pct > 0 && (hist.last().map(|(_, p)| *p != pct).unwrap_or(true) || hist.is_empty()) {
+                if pct > 0
+                    && (hist.last().map(|(_, p)| *p != pct).unwrap_or(true) || hist.is_empty())
+                {
                     hist.push((epoch_secs(), pct));
                     if hist.len() > HIST_MAX {
                         hist.drain(..hist.len() - HIST_MAX);
                     }
                     write_hist(&hpath, &hist);
                 }
-                let hist_json: Vec<String> = hist.iter().map(|(t, p)| format!("[{t},{p}]")).collect();
+                let hist_json: Vec<String> =
+                    hist.iter().map(|(t, p)| format!("[{t},{p}]")).collect();
                 let (crossed, new_state) = battery_crossing(pct, charging, battery_notice);
                 battery_notice = new_state;
                 if let Some((_, critical)) = crossed {
@@ -1649,12 +1680,18 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                         #[cfg(windows)]
                         eprintln!(
                             "{}",
-                            t("low-battery notice skipped: toast unavailable", "低バッテリー通知をスキップ: トースト表示が利用できません")
+                            t(
+                                "low-battery notice skipped: toast unavailable",
+                                "低バッテリー通知をスキップ: トースト表示が利用できません"
+                            )
                         );
                         #[cfg(not(windows))]
                         eprintln!(
                             "{}",
-                            t("low-battery notice skipped: notify-send unavailable", "低バッテリー通知をスキップ: notify-send が利用できません")
+                            t(
+                                "low-battery notice skipped: notify-send unavailable",
+                                "低バッテリー通知をスキップ: notify-send が利用できません"
+                            )
                         );
                     }
                 }
@@ -1703,11 +1740,12 @@ fn cmd_monitor(args: &[String]) -> Result<(), HidError> {
                     break;
                 }
                 match d.wait_note(left) {
-                    Some((0x0020, _)) | Some((0x1D4B, _)) | Some((0x1000, _)) | Some((0x1004, _)) | Some((0, _)) => {
+                    Some((0x0020, _)) | Some((0x1D4B, _)) | Some((0x1000, _))
+                    | Some((0x1004, _)) | Some((0, _)) => {
                         break; // resample now
                     }
                     Some(_) => continue, // other pushes: consume, keep waiting
-                    None => break,      // interval elapsed (or link closed)
+                    None => break,       // interval elapsed (or link closed)
                 }
             }
         }
@@ -1792,15 +1830,17 @@ fn user_unit_dir() -> Option<std::path::PathBuf> {
 #[cfg(unix)]
 fn update_entry(args: &[String]) -> Result<(), HidError> {
     let has = |f: &str| args.iter().any(|a| a == f);
-    let exe = std::env::current_exe()
-        .map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
+    let exe = std::env::current_exe().map_err(|e| HidError::Io(format!("current_exe: {e}")))?;
 
     // opt-in daily self-update: one systemd user timer, mirroring the Windows
     // schtasks variant (and replacing install-self-update.sh for binary users)
     if has("--install-autoupdate") || has("--uninstall-autoupdate") {
         let dir = user_unit_dir().ok_or_else(|| HidError::Io("HOME is not set".into()))?;
         if has("--uninstall-autoupdate") {
-            let _ = run_cmd("systemctl", &["--user", "disable", "--now", "liGhtHUB-update.timer"]);
+            let _ = run_cmd(
+                "systemctl",
+                &["--user", "disable", "--now", "liGhtHUB-update.timer"],
+            );
             for u in ["liGhtHUB-update.timer", "liGhtHUB-update.service"] {
                 let _ = std::fs::remove_file(dir.join(u));
             }
@@ -1828,7 +1868,10 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
         std::fs::write(dir.join("liGhtHUB-update.timer"), tmr)
             .map_err(|e| HidError::Io(format!("write timer: {e}")))?;
         let _ = run_cmd("systemctl", &["--user", "daemon-reload"]);
-        let o = run_cmd("systemctl", &["--user", "enable", "--now", "liGhtHUB-update.timer"])?;
+        let o = run_cmd(
+            "systemctl",
+            &["--user", "enable", "--now", "liGhtHUB-update.timer"],
+        )?;
         if !o.status.success() {
             return Err(HidError::Io(format!(
                 "systemctl enable failed: {}",
@@ -1847,7 +1890,10 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
     }
 
     let api = "https://api.github.com/repos/camptunnelsorry/lighthub/releases/latest";
-    let o = run_cmd("curl", &["-fsSL", "--max-time", "30", "-A", "liGhtHUB", api])?;
+    let o = run_cmd(
+        "curl",
+        &["-fsSL", "--max-time", "30", "-A", "liGhtHUB", api],
+    )?;
     if !o.status.success() {
         println!(
             "{}",
@@ -1875,8 +1921,7 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
     }
 
     let dir = std::env::temp_dir().join("liGhtHUB-update");
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
+    std::fs::create_dir_all(&dir).map_err(|e| HidError::Io(format!("{}: {e}", dir.display())))?;
     let tgz = dir.join("pkg.tar.gz");
     let tgz_s = tgz.to_string_lossy().to_string();
     let o = run_cmd("curl", &["-fsSL", "--max-time", "120", "-o", &tgz_s, &url])?;
@@ -1931,9 +1976,15 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
     }
 
     // keep the monitor on the new image, but only if the service was running
-    if let Ok(o) = run_cmd("systemctl", &["--user", "is-active", "--quiet", "liGhtHUB-monitor.service"]) {
+    if let Ok(o) = run_cmd(
+        "systemctl",
+        &["--user", "is-active", "--quiet", "liGhtHUB-monitor.service"],
+    ) {
         if o.status.success() {
-            let r = run_cmd("systemctl", &["--user", "restart", "liGhtHUB-monitor.service"]);
+            let r = run_cmd(
+                "systemctl",
+                &["--user", "restart", "liGhtHUB-monitor.service"],
+            );
             if !r.map(|o| o.status.success()).unwrap_or(false) {
                 println!(
                     "{}",
@@ -2065,7 +2116,15 @@ fn main() {
     // register whatever copy happens to be running.
     if matches!(
         cmd,
-        "status" | "battery" | "dpi" | "rate" | "profile" | "watch" | "ratemeter" | "listen" | "buttons"
+        "status"
+            | "battery"
+            | "dpi"
+            | "rate"
+            | "profile"
+            | "watch"
+            | "ratemeter"
+            | "listen"
+            | "buttons"
     ) && monitor_enabled()
         && (monitor_setting_unset() || monitor_task_missing())
     {
@@ -2145,10 +2204,7 @@ fn main() {
     let code = match r {
         Ok(()) => 0,
         Err(e) => {
-            eprintln!(
-                "{}: {e}",
-                t("error", "エラー")
-            );
+            eprintln!("{}: {e}", t("error", "エラー"));
             1
         }
     };
