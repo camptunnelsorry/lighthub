@@ -10,12 +10,17 @@
 上がるが、比較倍率は変わらなかった（朝: 1,624ms/112ms ≒ 14倍、
 夕: 2,893ms/207ms ≒ 14倍）。
 
+2026-12-12 に 0.1.17 で測り直した値を **2026-12-12 の行として併記**した。
+古い行は 0.1.6 時点の記録としてそのまま残してある（いつ・どの版で測ったかが
+分からなくならないようにするため）。
+
 ## 常駐プロセス
 
 | 常駐 | RSS | アイドルCPU |
 | --- | --- | --- |
 | liGhtHUB monitor | 約3.0 MB（稼働中サービス実測・夕再測。朝は約2.9 MB） | 0.00 秒/45秒 |
 | liGhtHUB watch | 2.8 MB（夕再測。朝は2.7 MB） | 0.00 秒/45秒 |
+| liGhtHUB monitor（0.1.17 / 2026-12-12） | 2.7 MB（`monitor 60` を90秒: 15秒と45秒で 2,712 kB、90秒で 2,848 kB） | 90秒窓では測定不能（`/proc` のCPU目盛りが10ms単位で、`monitor 60` は90秒で1回しか動かない）。59分間の strace 実測では 149.6 ms / 3,422 回 = CPU 0.004%（2026-12-11） |
 | ratbagd (libratbag) | 7.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 24.0 MB | 0.07 秒/45秒 |
 | Solaar GUI | 119 MB | 起動0.36秒、以後ほぼ0 |
@@ -30,11 +35,26 @@
 
 両セッションとも `solaar show` は `liGhtHUB status` の約14倍遅い。
 
+同じ表を 0.1.17 で測り直したもの（2026-12-12 08:51、交互に6回・同セッション）:
+
+| コマンド | 経過時間（中央値） | ピークRSS |
+| --- | --- | --- |
+| `liGhtHUB status`（0.1.17） | 207 ms（最小204 / 最大209。スリープ明けの初回は1.9秒） | 2,720 kB |
+| `liGhtHUB probe`（0.1.17） | 279 ms（最小278 / 最大281） | 2,716 kB |
+| `solaar show`（solaar 1.1.20） | 336 ms（最小333 / 最大349） | 100,516 kB |
+
+この日の倍率は 1.6倍だった。2026-12-05 の約14倍と同じ値にはならない。
+比較の絶対値は、そのときの solaar の版・時間帯・機器の起き方に大きく依存する。
+liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
+
 ## インストール規模
 
 | | サイズ |
 | --- | --- |
 | liGhtHUB | 単一ファイル 約0.6 MB（0.1.8で 593,960 bytes） |
+| liGhtHUB 0.1.17（linux x86_64） | 432,336 bytes（公開アーカイブ 214,239 bytes） |
+| liGhtHUB 0.1.17（linux aarch64） | 477,448 bytes（musl静的リンク。公開アーカイブ 267,709 bytes） |
+| liGhtHUB 0.1.17（windows exe） | 440,320 bytes（zip 216,913 bytes） |
 | Solaar+Piper+libratbag | 13.4 MB + Python/GTK一式 |
 | G HUB（報告値） | 4 GB超 |
 
@@ -49,3 +69,17 @@
 `bench.py` / `bench2.py`、`bench-results.json` / `bench2-results.json`。
 比較ページ `comparison.html`（同フォルダ）は `make_comparison.py` が
 このJSONから再生成する。
+
+2026-12-12 の測りは `bench/bench-version.py`（標準ライブラリのみ）:
+
+```
+bash: cd ~/projects/liGhtHUB
+bash: systemctl --user stop liGhtHUB-monitor.service
+bash: python3 bench/bench-version.py ./target/release/liGhtHUB 0.1.17 out.json
+bash: systemctl --user start liGhtHUB-monitor.service
+```
+
+`--run "status"` で測るコマンドを替え、`--ab <別のバイナリ>` で2つのビルドを
+交互に実行できる（機器の状態を揃えたまま比較するため）。生データは
+`bench/version-0.1.17-vs-0.1.1-2026-12-12.json` と `bench/solaar-2026-12-12.json`、
+測定ノートは `bench/bench-0.1.17-2026-12-12.md`。

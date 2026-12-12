@@ -1,0 +1,60 @@
+{
+ "label": "solaar 1.1.20 (/usr/bin/solaar show)",
+ "binaries": {
+  "/usr/bin/solaar": {
+   "label": "solaar 11.10.4",
+   "size_bytes": 208
+  }
+ },
+ "measured_at": "2026-12-12 08:54:20+0900",
+ "hidraw_visible": true,
+ "one_shot": [
+  {
+   "args": [
+    "show"
+   ],
+   "results": [
+    {
+     "binary": "/usr/bin/solaar",
+     "runs": [
+      {
+       "wall_ms": 344.4,
+       "peak_rss_kb": 99904,
+       "exit": 0
+      },
+      {
+       "wall_ms": 336.3,
+       "peak_rss_kb": 99752,
+       "exit": 0
+      },
+      {
+       "wall_ms": 349.1,
+       "peak_rss_kb": 99196,
+       "exit": 0
+      },
+      {
+       "wall_ms": 333.0,
+       "peak_rss_kb": 99684,
+       "exit": 0
+      },
+      {
+       "wall_ms": 336.1,
+       "peak_rss_kb": 99992,
+       "exit": 0
+      },
+      {
+       "wall_ms": 333.9,
+       "peak_rss_kb": 99804,
+       "exit": 0
+      }
+     ],
+     "median_wall_ms": 336.3,
+     "min_wall_ms": 333.0,
+     "max_wall_ms": 349.1,
+     "peak_rss_kb": 99992
+    }
+   ]
+  }
+ ],
+ "note": "measured in the same session as bench/version-0.1.17-vs-0.1.1-2026-12-12.json; solaar show printed the receiver and mouse, exit code 0"
+}

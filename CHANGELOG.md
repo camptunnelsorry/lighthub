@@ -14,6 +14,51 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## Docs-only — 2026-12-12（ベンチマークを 0.1.17 で測り直し / benchmarks re-measured on 0.1.17）
+
+**日本語**
+- `docs/ja/common/benchmarks.md` と `docs/en/common/benchmarks.md` に 2026-12-12 の
+  0.1.17 行を追加。既存の 0.1.6（2026-12-05）行はそのまま残した
+- 実測（同一マシン・同一セッションで交互に6回）: `status` 中央値207 ms / ピークRSS
+  2,720 kB、`probe` 279 ms / 2,716 kB、`monitor 60` の常駐RSS 2,712 kB（15秒と45秒）→
+  2,848 kB（90秒）。比較対象 `solaar 1.1.20` の `show` は 336 ms / 100,516 kB で、
+  この日は 1.6倍。2026-12-05 に測った約14倍と同じ倍率にはならず、比較の絶対値は
+  solaar の版・時間帯・機器の起き方に依存する
+- 追加（検査ではなく測定用具）: `bench/bench-version.py`。標準ライブラリのみ。
+  `--run "status"` で測るコマンドを指定、`--ab <別バイナリ>` で2つのビルドを交互に走らせて
+  機器状態を揃える。ピークRSSは exec 後の `VmHWM` を直接サンプリングする — fork直後の子は
+  python親の約10 MBを引き継ぎ、execでも `VmHWM` は消えないので、`wait4` の rusage を使うと
+  9,000 kB台という誤った値になる。方法の妥当性はバイナリ自身の `--peak-rss`（2,716 kB）と
+  一致することで確認
+- v0.1.1 の tag を今日のstableでビルドして同じ測定をした: 実行ファイル 480,456 B（0.1.17 の
+  linux x86_64は 432,336 B で約10%小さい）、ピークRSSは同じ（2,724 kB）、`status` は 0.1.1 が
+  171 ms で 0.1.17 より約36 ms 速い。現在の `status` が `link_status` と `led_info` を照会する
+  ためで、v0.1.1 の `src/hidpp.rs` にこれらのメソッドはない（grep 0件）
+- 測定ノートは `bench/bench-0.1.17-2026-12-12.md`、生データは
+  `bench/version-0.1.17-vs-0.1.1-2026-12-12.json` と `bench/solaar-2026-12-12.json`
+- バージョン番号は上げない（ソース・パッケージは不変で、変更は docs と bench/ のみ）
+
+**English**
+- Added 2026-12-12 / 0.1.17 rows to `docs/{ja,en}/common/benchmarks.md`. The existing
+  0.1.6 (2026-12-05) rows are kept, so every number keeps its date and version
+- Measured on the same machine, six alternating runs in one session: `status` median
+  207 ms with peak RSS 2,720 kB, `probe` 279 ms / 2,716 kB, resident `monitor 60`
+  2,712 kB at 15 s and 45 s, 2,848 kB at 90 s. `solaar 1.1.20 show` in the same window:
+  336 ms / 100,516 kB — a 1.6x ratio that day, not the ~14x of 2026-12-05. Absolute
+  comparison numbers depend on the solaar build, the hour and how awake the device is
+- Added `bench/bench-version.py` (stdlib only): `--run` selects the command, `--ab`
+  alternates two builds so both see the same device state. Peak RSS is sampled from
+  `VmHWM` only after exec — right after fork the child inherits this python parent's
+  ~10 MB and exec does not clear `VmHWM`, so `wait4`'s rusage reports ~9,000 kB. The
+  method agrees with the binary's own `--peak-rss` report (2,716 kB)
+- Built the v0.1.1 tag with today's stable toolchain and measured it the same way:
+  480,456 bytes (0.1.17 linux x86_64 is 432,336, about 10% smaller), identical peak RSS
+  (2,724 kB), and `status` at 171 ms — about 36 ms faster than 0.1.17, because the
+  current `status` queries `link_status` and `led_info`, which v0.1.1 does not have
+- Notes: `bench/bench-0.1.17-2026-12-12.md`; raw data:
+  `bench/version-0.1.17-vs-0.1.1-2026-12-12.json`, `bench/solaar-2026-12-12.json`
+- No version bump (no source or packaging change: docs and bench/ only)
+
 ## 0.1.17 — 2026-12-12 (aarch64配布 / リリースビルドのstd再ビルドで約25%減 / 検査の自動化)
 
 **日本語**

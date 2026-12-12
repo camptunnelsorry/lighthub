@@ -1,0 +1,233 @@
+{
+ "label": "liGhtHUB 0.1.17",
+ "binaries": {
+  "/home/cats/projects/liGhtHUB/target/release/liGhtHUB": {
+   "label": "liGhtHUB 0.1.17",
+   "size_bytes": 432336
+  },
+  "/tmp/lh-v011-target/release/liGhtHUB": {
+   "label": "ab",
+   "size_bytes": 480456
+  }
+ },
+ "measured_at": "2026-12-12 08:51:11+0900",
+ "hidraw_visible": true,
+ "one_shot": [
+  {
+   "args": [
+    "status"
+   ],
+   "results": [
+    {
+     "binary": "/home/cats/projects/liGhtHUB/target/release/liGhtHUB",
+     "runs": [
+      {
+       "wall_ms": 1879.3,
+       "peak_rss_kb": 2716,
+       "exit": 0
+      },
+      {
+       "wall_ms": 206.8,
+       "peak_rss_kb": 2696,
+       "exit": 0
+      },
+      {
+       "wall_ms": 208.7,
+       "peak_rss_kb": 2716,
+       "exit": 0
+      },
+      {
+       "wall_ms": 207.0,
+       "peak_rss_kb": 2720,
+       "exit": 0
+      },
+      {
+       "wall_ms": 207.2,
+       "peak_rss_kb": 2716,
+       "exit": 0
+      },
+      {
+       "wall_ms": 207.6,
+       "peak_rss_kb": 2688,
+       "exit": 0
+      }
+     ],
+     "median_wall_ms": 207.6,
+     "min_wall_ms": 206.8,
+     "max_wall_ms": 1879.3,
+     "peak_rss_kb": 2720
+    },
+    {
+     "binary": "/tmp/lh-v011-target/release/liGhtHUB",
+     "runs": [
+      {
+       "wall_ms": 171.4,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      },
+      {
+       "wall_ms": 169.9,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      },
+      {
+       "wall_ms": 169.7,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      },
+      {
+       "wall_ms": 171.4,
+       "peak_rss_kb": 2700,
+       "exit": 0
+      },
+      {
+       "wall_ms": 172.1,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      },
+      {
+       "wall_ms": 171.7,
+       "peak_rss_kb": 2660,
+       "exit": 0
+      }
+     ],
+     "median_wall_ms": 171.4,
+     "min_wall_ms": 169.7,
+     "max_wall_ms": 172.1,
+     "peak_rss_kb": 2724
+    }
+   ]
+  },
+  {
+   "args": [
+    "probe"
+   ],
+   "results": [
+    {
+     "binary": "/home/cats/projects/liGhtHUB/target/release/liGhtHUB",
+     "runs": [
+      {
+       "wall_ms": 279.4,
+       "peak_rss_kb": 2680,
+       "exit": 0
+      },
+      {
+       "wall_ms": 278.0,
+       "peak_rss_kb": 2716,
+       "exit": 0
+      },
+      {
+       "wall_ms": 280.0,
+       "peak_rss_kb": 2712,
+       "exit": 0
+      },
+      {
+       "wall_ms": 277.7,
+       "peak_rss_kb": 2696,
+       "exit": 0
+      },
+      {
+       "wall_ms": 279.4,
+       "peak_rss_kb": 2692,
+       "exit": 0
+      },
+      {
+       "wall_ms": 278.6,
+       "peak_rss_kb": 2708,
+       "exit": 0
+      }
+     ],
+     "median_wall_ms": 279.4,
+     "min_wall_ms": 277.7,
+     "max_wall_ms": 280.0,
+     "peak_rss_kb": 2716
+    },
+    {
+     "binary": "/tmp/lh-v011-target/release/liGhtHUB",
+     "runs": [
+      {
+       "wall_ms": 279.2,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      },
+      {
+       "wall_ms": 287.1,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      },
+      {
+       "wall_ms": 279.5,
+       "peak_rss_kb": 2660,
+       "exit": 0
+      },
+      {
+       "wall_ms": 282.1,
+       "peak_rss_kb": 2704,
+       "exit": 0
+      },
+      {
+       "wall_ms": 279.9,
+       "peak_rss_kb": 2720,
+       "exit": 0
+      },
+      {
+       "wall_ms": 279.0,
+       "peak_rss_kb": 2724,
+       "exit": 0
+      }
+     ],
+     "median_wall_ms": 279.9,
+     "min_wall_ms": 279.0,
+     "max_wall_ms": 287.1,
+     "peak_rss_kb": 2724
+    }
+   ]
+  }
+ ],
+ "resident": {
+  "args": [
+   "monitor",
+   "60"
+  ],
+  "samples": [
+   {
+    "t_s": 15,
+    "rss_kb": 2712,
+    "cpu_ms": 0.0
+   },
+   {
+    "t_s": 45,
+    "rss_kb": 2712,
+    "cpu_ms": 0.0
+   },
+   {
+    "t_s": 90,
+    "rss_kb": 2848,
+    "cpu_ms": 0.0
+   }
+  ]
+ },
+ "resident_ab": {
+  "args": [
+   "monitor",
+   "60"
+  ],
+  "samples": [
+   {
+    "t_s": 15,
+    "rss_kb": 2660,
+    "cpu_ms": 0.0
+   },
+   {
+    "t_s": 45,
+    "rss_kb": 2660,
+    "cpu_ms": 0.0
+   },
+   {
+    "t_s": 90,
+    "rss_kb": 2812,
+    "cpu_ms": 0.0
+   }
+  ]
+ }
+}
