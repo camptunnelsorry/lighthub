@@ -10,7 +10,7 @@ Japanese: [ja/linux/monitor.md](../../ja/linux/monitor.md)
 
 ```
 liGhtHUB monitor 60            Plasma 6 applet
-(user service, ~3 MB RSS) ---> status.json ---> (reads the file only)
+(user service, ~2.7 MB RSS) ---> status.json ---> (reads the file only)
 ```
 
 - The **monitor** talks to the mouse: writes a small status JSON every 60 s —

@@ -52,10 +52,10 @@ unchanged since 0.1.6.
 
 | | size |
 | --- | --- |
-| liGhtHUB binary | ~0.6 MB single file (593,960 bytes at 0.1.8) |
-| liGhtHUB 0.1.17 (linux x86_64) | 432,336 bytes (published archive 214,239 bytes) |
-| liGhtHUB 0.1.17 (linux aarch64) | 477,448 bytes (musl static; published archive 267,709 bytes) |
-| liGhtHUB 0.1.17 (windows exe) | 440,320 bytes (zip 216,913 bytes) |
+| liGhtHUB binary (as of 0.1.8) | ~0.6 MB single file (593,960 bytes) |
+| liGhtHUB 0.1.17 (linux x86_64) | 432,696 bytes (published archive 214,239 bytes; a local `scripts/build-release.sh` build is 432,336 bytes) |
+| liGhtHUB 0.1.17 (linux aarch64) | 477,640 bytes (musl static; published archive 267,709 bytes) |
+| liGhtHUB 0.1.17 (windows exe) | 418,816 bytes (zip 216,913 bytes; the Windows CI job runs plain `cargo build --release`, no size-tuned recipe) |
 | Solaar + Piper + libratbag | 13.4 MB + a Python/GTK stack |
 | G HUB (reported) | > 4 GB |
 

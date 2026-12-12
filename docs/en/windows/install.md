@@ -95,6 +95,7 @@ Install Rust via rustup, then:
 cargo build --release    # -> target\release\liGhtHUB.exe
 ```
 
-Measured locally: 578,560 bytes, zero dependency crates
-(`x86_64-pc-windows-gnullvm` toolchain, rustc 1.100.1); release zips are
-built by CI on GitHub's default Windows toolchain (439,808 bytes at 0.1.10).
+The published v0.1.17 exe is 418,816 bytes with zero dependency crates — CI
+builds it with plain `cargo build --release` on GitHub's default Windows
+toolchain. Building locally with the size-tuned nightly recipe gives 440,320
+bytes, so that recipe is not applied on Windows: it only pays off on Linux.

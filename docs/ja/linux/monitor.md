@@ -10,7 +10,7 @@
 
 ```
 liGhtHUB monitor 60            Plasma 6 applet
-（user service・約3MB） ---> status.json --->（ファイルを読むだけ）
+（user service・約2.7MB） ---> status.json --->（ファイルを読むだけ）
 ```
 
 - **monitor** がデバイスと会話する側です。60秒ごとに小さな status JSON を

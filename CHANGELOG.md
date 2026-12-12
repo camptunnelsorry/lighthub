@@ -36,6 +36,17 @@ winget-pkgs への申請は当面行わない。
   ためで、v0.1.1 の `src/hidpp.rs` にこれらのメソッドはない（grep 0件）
 - 測定ノートは `bench/bench-0.1.17-2026-12-12.md`、生データは
   `bench/version-0.1.17-vs-0.1.1-2026-12-12.json` と `bench/solaar-2026-12-12.json`
+- 公開アセットを展開して実行ファイルサイズを実測し、README と docs の古い数値を追随させた:
+  linux x86_64 432,696 B（tar.gz 214,239 B）、linux aarch64 477,640 B（tar.gz 267,709 B）、
+  windows exe 418,816 B（zip 216,913 B）。`scripts/build-release.sh` のローカルビルドは
+  432,336 / 477,448 / 440,320 B で、数百バイトの差はツールチェーンのパッチ差。
+  Windows の公開 exe は 418,816 B で 0.1.16（418,304 B）とほぼ同じ。理由は
+  `release.yml` の windows job が stable の `cargo build --release` を使っていて、
+  サイズ最適化の手順が適用されていないため（効くのは Linux 側だけ）
+- README と docs の linux/README・windows/install・linux/monitor に残っていた
+  「0.58 MB」「常駐 3 MB」「常駐 1 MB 未満」「578,560 bytes」「status 約0.1秒」を実測値へ更新
+  （0.58→0.43 MB、3MB→2.7MB、1MB未満→約2.7MB、578,560→418,816、0.1秒→0.2秒）。
+  CHANGELOG の過去の節にある 432,336 B はローカルビルドの値なのでそのまま
 - バージョン番号は上げない（ソース・パッケージは不変で、変更は docs と bench/ のみ）
 
 **English**
@@ -57,6 +68,18 @@ winget-pkgs への申請は当面行わない。
   current `status` queries `link_status` and `led_info`, which v0.1.1 does not have
 - Notes: `bench/bench-0.1.17-2026-12-12.md`; raw data:
   `bench/version-0.1.17-vs-0.1.1-2026-12-12.json`, `bench/solaar-2026-12-12.json`
+- Unpacked the published assets and measured the real binary sizes, then updated the
+  stale numbers in README and docs: linux x86_64 432,696 B (tar.gz 214,239 B), linux
+  aarch64 477,640 B (tar.gz 267,709 B), windows exe 418,816 B (zip 216,913 B). A
+  local `scripts/build-release.sh` build gives 432,336 / 477,448 / 440,320 B — a few
+  hundred bytes of toolchain drift. The published windows exe is 418,816 B, i.e. the
+  same as 0.1.16 (418,304 B), because the windows job in `release.yml` runs stable
+  `cargo build --release` and never applies the size-tuned recipe
+- Replaced the remaining stale claims in README, docs/*/linux/README.md,
+  docs/*/windows/install.md and docs/*/linux/monitor.md: 0.58 MB → 0.43 MB, "3 MB
+  resident" → 2.7 MB, "under 1 MB RSS" → about 2.7 MB, 578,560 bytes → 418,816,
+  status 0.1 s → 0.2 s. Earlier CHANGELOG entries quoting 432,336 B stay as they
+  were: those are local-build numbers
 - No version bump (no source or packaging change: docs and bench/ only)
 
 ## 0.1.17 — 2026-12-12 (aarch64配布 / リリースビルドのstd再ビルドで約25%減 / 検査の自動化)

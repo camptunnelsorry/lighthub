@@ -94,6 +94,7 @@ rustup で Rust を導入してから:
 cargo build --release    # -> target\release\liGhtHUB.exe
 ```
 
-ローカル実測 578,560 bytes・依存クレートゼロ
-（`x86_64-pc-windows-gnullvm` ツールチェーン、rustc 1.100.1）。Releases の zip
-は GitHub既定のWindowsツールチェーンでCIビルド（0.1.10 で 439,808 bytes）。
+Releases に載っている exe は 418,816 bytes・依存クレートゼロです
+（GitHub既定のWindowsツールチェーンで `cargo build --release` を実行してビルド）。
+サイズ最適化用のnightly手順でローカルビルドすると 440,320 bytes になったため、
+Windows ではその手順を使っていません。効くのはLinux側だけのようです。

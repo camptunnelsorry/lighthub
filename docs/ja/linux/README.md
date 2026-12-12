@@ -10,12 +10,13 @@ LIGHTSPEED USBレシーバー（`046d:c547`）経由。他の HID++ マウスは
 liGhtHUB は HID++ 2.0 でマウスを直接読み書きします（バッテリー、DPI、
 ポーリングレート、ボタン割当、DPIシフト）。設定はすべてマウスのオンボード
 メモリに保存され、アプリ終了後や別のOSでもそのまま効きます。バイナリは
-約0.58 MB・依存クレートゼロ、常駐monitorは RSS 1 MB 未満です。
+0.43 MB（v0.1.17 のアーカイブで 432,696 bytes）・依存クレートゼロ、常駐monitorは
+RSS 約2.7 MB です。
 
 ## まず試す
 
 ```sh
-liGhtHUB status      # バッテリー・DPI・レート・profile — 約0.1秒
+liGhtHUB status      # バッテリー・DPI・レート・profile — 約0.2秒
 liGhtHUB watch       # リアルタイム: バッテリー + DPIシフト + ボタンイベント (Ctrl-Cで終了)
 ```
 

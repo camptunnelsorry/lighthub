@@ -65,15 +65,23 @@ HID の往復が競合して全部の数値が悪くなる。
 
 ## 4. 実行ファイルサイズ
 
-| | サイズ |
-| --- | --- |
-| v0.1.1（tag を今日のstableでビルド。当時の Cargo プロファイル opt-level=3） | 480,456 B |
-| 0.1.17 linux x86_64（nightly + `-Z build-std` + `-C force-unwind-tables=n`） | 432,336 B |
-| 0.1.17 linux aarch64（musl static-pie） | 477,448 B |
-| 0.1.17 windows exe | 440,320 B |
+ローカルビルド（`scripts/build-release.sh`）と、公開アセットの中身は別々に確認した:
 
-v0.1.1 と比較して x86_64版は 48,120 B 小さい（約10%減）。0.1.16 系（577,304 B）と比較すると
-約25%減で、これは 0.1.17 の配布ビルド手順の変更分。
+| | ローカルビルド | 公開アセットの中身 |
+| --- | --- | --- |
+| v0.1.1（tag を今日のstableでビルド。当時の Cargo プロファイル opt-level=3） | 480,456 B | （当時のReleaseにアセットなし） |
+| 0.1.17 linux x86_64（nightly + `-Z build-std` + `-C force-unwind-tables=n`） | 432,336 B | 432,696 B（tar.gz 214,239 B） |
+| 0.1.17 linux aarch64（musl static-pie） | 477,448 B | 477,640 B（tar.gz 267,709 B） |
+| 0.1.17 windows exe | 440,320 B | 418,816 B（zip 216,913 B） |
+
+CI とローカルで数百バイト違うのはツールチェーンのパッチ差。Windows の公開 exe が
+ローカルより小さいのは、`release.yml` の windows job が stable の
+`cargo build --release`（サイズ最適化手順なし）でビルドしているため。0.1.16 の
+418,304 B とほぼ同じで、Windows 側はサイズ最適化の手順を使っていない。
+サイズ最適化が効いているのは Linux の job だけ。
+
+ローカルビルド同士で比較すると x86_64版は 48,120 B 小さい（約10%減）。0.1.16 と同じ手順で
+577,304 B → 432,336 B なので約25%減。これは 0.1.17 のビルド手順の変更分。
 
 ## 5. docs の更新方針
 
