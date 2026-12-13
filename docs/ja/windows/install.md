@@ -6,8 +6,10 @@
 
 ## 実行（インストール不要）
 
-[Releases](https://github.com/camptunnelsorry/lighthub/releases) から zip
-（`liGhtHUB-<tag>-windows-x86_64.zip`、0.1.10〜）をダウンロードして解凍。中身:
+[Releases](https://github.com/camptunnelsorry/lighthub/releases) に残っている zip
+（`liGhtHUB-<tag>-windows-x86_64.zip`、0.1.10〜v0.1.20）をダウンロードして解凍。
+新しい版は Windows 向けアーカイブを同梱しないので、新しい版が必要な場合は
+「ソースからビルドする場合」の節へ。中身:
 
 | ファイル | 内容 |
 |---|---|

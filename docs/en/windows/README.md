@@ -2,7 +2,8 @@
 # liGhtHUB on Windows
 
 > **Beta.** Since 2026-12-10 the Windows build's development is paused:
-> releases keep shipping the zip, but only reported breakage gets fixed here.
+> newer releases do not carry a Windows zip (the last one that did was
+> v0.1.20). Only reported breakage gets fixed here.
 > Linux is the main development target.
 
 This page covers **Windows only**. Other pages:

@@ -6,9 +6,11 @@ Japanese: [ja/windows/install.md](../../ja/windows/install.md)
 
 ## Run it (nothing to install)
 
-Download the zip from
+Download the zip still listed in
 [Releases](https://github.com/camptunnelsorry/lighthub/releases)
-(`liGhtHUB-<tag>-windows-x86_64.zip`, since 0.1.10). It contains:
+(`liGhtHUB-<tag>-windows-x86_64.zip`, 0.1.10 through v0.1.20). Newer releases
+carry no Windows archive, so for anything newer use the "build from source"
+section below. It contains:
 
 | File | What it is |
 |---|---|

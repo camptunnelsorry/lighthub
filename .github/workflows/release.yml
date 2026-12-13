@@ -1,61 +1,49 @@
 name: release
+
 on:
   push:
-    tags: ["v*"]
-
-permissions:
-  contents: write
+    tags:
+      - "v*"
 
 jobs:
   linux:
-    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            asset: linux-x86_64
+            runs-on: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            asset: linux-aarch64
+            runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runs-on }}
     steps:
       - uses: actions/checkout@v4
-      # the release binaries are built against a rebuilt std (scripts/build-release.sh),
-      # which needs nightly + rust-src. src/ itself stays stable-compatible.
       - uses: dtolnay/rust-toolchain@nightly
         with:
-          components: rust-src
-      - name: Build
+          targets: ${{ matrix.target }}
+      - run: sudo apt-get update && sudo apt-get -y install musl-tools gcc-aarch64-linux-gnu
+      # -C force-unwind-tables=n is required with build-std: unwinding tables
+      # are the single biggest item in the binary, and the code has no panics.
+      - run: >-
+          cargo build --release --locked
+          -Z build-std=core,alloc,std,panic_abort
+          -C force-unwind-tables=n
+          --target ${{ matrix.target }}
+      - name: package
         run: |
-          bash scripts/build-release.sh x86_64-unknown-linux-gnu
-          bash scripts/build-release.sh aarch64-unknown-linux-musl
-      - name: Package
-        run: |
-          mkdir pkg-x86_64 pkg-aarch64
-          cp target/x86_64-unknown-linux-gnu/release/liGhtHUB 99-liGhtHUB.rules pkg-x86_64/
-          cp target/aarch64-unknown-linux-musl/release/liGhtHUB 99-liGhtHUB.rules pkg-aarch64/
-          tar czf "liGhtHUB-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" \
-              -C pkg-x86_64 liGhtHUB 99-liGhtHUB.rules
-          tar czf "liGhtHUB-${GITHUB_REF_NAME}-linux-aarch64.tar.gz" \
-              -C pkg-aarch64 liGhtHUB 99-liGhtHUB.rules
-      - name: Release notes (from CHANGELOG.md)
-        run: python3 scripts/release-notes.py "$GITHUB_REF_NAME" release-notes.md
+          mkdir -p pkg-${{ matrix.asset }}
+          cp target/${{ matrix.target }}/release/liGhtHUB pkg-${{ matrix.asset }}/
+          cp packaging/linux/99-liGhtHUB.rules pkg-${{ matrix.asset }}/
+          # GNU tar so the --owner flags work on both runners
+          tar --owner=0 --group=0 --mtime='2020-01-01 00:00:00' \
+              -C pkg-${{ matrix.asset }} liGhtHUB 99-liGhtHUB.rules \
+              -czf liGhtHUB-${GITHUB_REF_NAME}-${{ matrix.asset }}.tar.gz
       - uses: softprops/action-gh-release@v2
         with:
-          files: liGhtHUB-*.tar.gz
-          body_path: release-notes.md
-          overwrite: true
+          files: liGhtHUB-${{ github.ref_name }}-${{ matrix.asset }}.tar.gz
 
-  windows-x86_64:
-    needs: linux
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release
-      - name: Package
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory pkg | Out-Null
-          Copy-Item target/release/liGhtHUB.exe, uninstall.ps1, uninstall.bat pkg/
-          Compress-Archive -Path pkg/* `
-            -DestinationPath "liGhtHUB-$env:GITHUB_REF_NAME-windows-x86_64.zip"
-      - name: Release notes (from CHANGELOG.md)
-        shell: pwsh
-        run: python scripts/release-notes.py $env:GITHUB_REF_NAME release-notes.md
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: liGhtHUB-*.zip
-          body_path: release-notes.md
-          overwrite: true
+  # Windows is built and tested on every push (.github/workflows/test.yml has a
+  # windows job that runs cargo test). Its binary is not published as a release
+  # asset for now; packaging/windows/winget and bucket/lighthub.json stay pinned
+  # to the last release that shipped a Windows archive.

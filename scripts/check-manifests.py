@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Check the install manifests against the release that is actually published.
 
-Every release needs the same three files moved to a new version and, for two of
+Every release needs the same files moved to a new version and, for some of
 them, a new sha256 of an asset that only exists after CI built it. Writing those
 hashes by hand once produced the wrong one (a local build instead of the
 published asset), so the values are read from the GitHub release API instead.
+
+The release assets are Linux archives only. The Windows install manifests (scoop
+bucket, winget) therefore follow WINDOWS_TAG, the last release that published a
+Windows archive, and are not moved when a Linux-only release ships.
 
     python3 scripts/check-manifests.py          report drift, exit 1 if any
     python3 scripts/check-manifests.py --fix    rewrite them from the release
@@ -18,6 +22,11 @@ import urllib.request
 REPO = "camptunnelsorry/lighthub"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 UA = {"User-Agent": "lighthub-manifest-check"}
+
+# Last release that shipped a Windows zip. Newer releases build Windows in CI
+# (.github/workflows/test.yml) but publish no Windows asset, so the two Windows
+# install manifests stay here until a Windows asset is published again.
+WINDOWS_TAG = "v0.1.20"
 
 MANIFESTS = [
     "bucket/lighthub.json",
@@ -49,6 +58,16 @@ def latest_release() -> dict:
     return out
 
 
+def release_at(tag: str) -> dict:
+    """One release by tag. Only the Windows asset is read here."""
+    rel = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/tags/{tag}").decode())
+    out = {"tag": rel["tag_name"], "version": rel["tag_name"].lstrip("v")}
+    for asset in rel["assets"]:
+        if asset["name"].endswith("-windows-x86_64.zip"):
+            out["windows"] = (asset["browser_download_url"], asset["digest"].removeprefix("sha256:"))
+    return out
+
+
 def cargo_version() -> str:
     text = open("Cargo.toml").read()
     return re.search(r'^version = "([^"]+)"', text, re.M).group(1)
@@ -76,12 +95,12 @@ def check(path: str, want: dict) -> list:
 # What each file must say. Regexes capture only the value.
 PATTERNS = {
     "bucket/lighthub.json": [
-        ("version", r'"version": "([^"]+)"'),
+        ("win_version", r'"version": "([^"]+)"'),
         ("windows_url", r'"url": "(https://[^"]+windows-x86_64\.zip)"'),
         ("windows_hash", r'"hash": "([0-9a-f]{64})"'),
     ],
     "packaging/winget/CamptunnelSorry.liGhtHUB.yaml": [
-        ("version", r"^PackageVersion: (\S+)"),
+        ("win_version", r"^PackageVersion: (\S+)"),
         ("windows_url", r"^    InstallerUrl: (\S+)"),
         ("windows_hash", r"^    InstallerSha256: ([0-9a-f]{64})"),
     ],
@@ -92,12 +111,12 @@ PATTERNS = {
 
 REWRITE = {
     "bucket/lighthub.json": [
-        ("version", r'"version": "[^"]+"', lambda v: f'"version": "{v}"'),
+        ("win_version", r'"version": "[^"]+"', lambda v: f'"version": "{v}"'),
         ("windows_url", r'"url": "https://[^"]+windows-x86_64\.zip"', lambda v: f'"url": "{v}"'),
         ("windows_hash", r'"hash": "[0-9a-f]{64}"', lambda v: f'"hash": "{v}"'),
     ],
     "packaging/winget/CamptunnelSorry.liGhtHUB.yaml": [
-        ("version", r"^PackageVersion: \S+", lambda v: f"PackageVersion: {v}", re.M),
+        ("win_version", r"^PackageVersion: \S+", lambda v: f"PackageVersion: {v}", re.M),
         ("windows_url", r"^    InstallerUrl: \S+", lambda v: f"    InstallerUrl: {v}", re.M),
         ("windows_hash", r"^    InstallerSha256: [0-9a-f]{64}", lambda v: f"    InstallerSha256: {v}", re.M),
     ],
@@ -128,10 +147,15 @@ def fix(path: str, want: dict) -> int:
 def main() -> int:
     fix_it = "--fix" in sys.argv
     rel = latest_release()
+    win = release_at(WINDOWS_TAG)
+    if "windows" not in win:
+        print(f"{WINDOWS_TAG} has no Windows asset; fix WINDOWS_TAG", file=sys.stderr)
+        return 1
     want = {
         "version": rel["version"],
-        "windows_url": rel["windows"][0],
-        "windows_hash": rel["windows"][1],
+        "win_version": win["version"],
+        "windows_url": win["windows"][0],
+        "windows_hash": win["windows"][1],
         "source_hash": rel["source_hash"],
     }
     problems = 0
@@ -140,6 +164,7 @@ def main() -> int:
         if name in rel:
             print(f"  {name:14} {rel[name][1]}")
     print(f"  {'source (AUR)':14} {rel['source_hash']}")
+    print(f"windows install manifests follow {win['tag']} (no Windows asset in newer releases)")
     mine = cargo_version()
     if mine != rel["version"]:
         # A newer Cargo.toml than the published release is normal between a

@@ -9,15 +9,5 @@
       "hash": "bebe27372f850f6689c03ac6c0ffb5fc39e148820041ad2e79b523efb42501b4"
     }
   },
-  "bin": "liGhtHUB.exe",
-  "checkver": {
-    "github": "https://github.com/camptunnelsorry/lighthub"
-  },
-  "autoupdate": {
-    "architecture": {
-      "64bit": {
-        "url": "https://github.com/camptunnelsorry/lighthub/releases/download/v$version/liGhtHUB-v$version-windows-x86_64.zip"
-      }
-    }
-  }
+  "bin": "liGhtHUB.exe"
 }
