@@ -80,6 +80,38 @@ Windows 向けアーカイブを最後に同梱した版に固定する。winget
 
 ---
 
+## Docs-only — 2026-12-14（公開アセットの数値を v0.1.21 に追随 / docs follow the published v0.1.21 assets）
+
+**日本語**
+- v0.1.21 の公開アセットを展開して実行ファイルサイズを実測した:
+  linux x86_64 449.4 KB（tar.gz 221.9 KB）、linux aarch64 492.4 KB（tar.gz 275.3 KB）。
+  `scripts/build-release.sh` のローカルビルドは 448.9 KB と 492.2 KB で、1 KB 前後の差は
+  CI側ツールチェーンのパッチ差（0.1.19以降同じ傾向）。0.1.20からの増分は x86_64 で +1.0 KB、
+  aarch64 で +0.9 KB
+- README と docs の「単一バイナリ」の数値を、上の実測に追随させた。比較表の各版の行は残し、
+  0.1.21 の行を追加。Windows の行は最後に同梱された 0.1.20 で止め、以後はアーカイブを
+  出していないことを表の下に記した
+- 「単一バイナリで0.5 MB未満」は v0.1.21でも成立（最大は aarch64 の 492.4 KB）
+- `packaging/aur/PKGBUILD` の pkgver を 0.1.21 に更新。scoop と winget の manifest は
+  v0.1.20 のまま（`scripts/check-manifests.py` が一致を確認）
+
+**English**
+- Unpacked the published v0.1.21 assets and measured the binaries: linux x86_64
+  449.4 KB (tar.gz 221.9 KB), linux aarch64 492.4 KB (tar.gz 275.3 KB). A local
+  `scripts/build-release.sh` build gives 448.9 KB and 492.2 KB — the ~1 KB gap is the
+  CI toolchain patch difference, the same as since 0.1.19. The step from 0.1.20 is
+  +1.0 KB on x86_64 and +0.9 KB on aarch64
+- README and the docs now quote those numbers. The per-version rows in the comparison
+  table stay, with a 0.1.21 row added; the Windows rows stop at the last release that
+  shipped an archive (0.1.20), and a note under the table says the newer releases
+  publish none
+- "single binary under 0.5 MB" still holds for v0.1.21 (largest is the aarch64 build
+  at 492.4 KB)
+- `packaging/aur/PKGBUILD` moved to 0.1.21. The scoop and winget manifests stay at
+  v0.1.20, which `scripts/check-manifests.py` confirms
+
+---
+
 ## Docs-only — 2026-12-13（サイズ表記を v0.1.20 の公開アセットに追随 / size claims moved to the published v0.1.20 assets）
 
 **日本語**

@@ -60,6 +60,8 @@ unchanged since 0.1.6.
 | | size |
 | --- | --- |
 | liGhtHUB binary (as of 0.1.8) | ~594.0 KB single file |
+| liGhtHUB 0.1.21 (linux x86_64) | 449.4 KB (published archive 221.9 KB; a local `scripts/build-release.sh` build is 448.9 KB) |
+| liGhtHUB 0.1.21 (linux aarch64) | 492.4 KB (musl static; published archive 275.3 KB) |
 | liGhtHUB 0.1.20 (linux x86_64) | 448.4 KB (published archive 221.6 KB; a local `scripts/build-release.sh` build is 447.9 KB) |
 | liGhtHUB 0.1.20 (linux aarch64) | 491.5 KB (musl static; published archive 275.1 KB) |
 | liGhtHUB 0.1.20 (windows exe) | 434.7 KB (zip 224.4 KB; the Windows CI job runs plain `cargo build --release`, no size-tuned recipe) |

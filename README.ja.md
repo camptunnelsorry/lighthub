@@ -8,11 +8,12 @@ GUIスイート不要、常駐は自分で入れたときだけ動きます。
 
 Rust製・**依存クレートゼロ**（stdのみ）:
 
-- 単一バイナリ: linux x86_64 で 448.4 KB（tar.gz 221.6 KB）、
-  linux aarch64 で 491.5 KB（tar.gz 275.1 KB）、Windows で 434.7 KB
-  （zip 224.4 KB）。数値は v0.1.20 の公開アセットの中身そのものです。
-  `scripts/build-release.sh` でのローカルビルドは 447.9 KBで、
-  Windows の CI はサイズ最適化手順ではなく `cargo build --release` でビルドしています
+- 単一バイナリ: linux x86_64 で 449.4 KB（tar.gz 221.9 KB）、
+  linux aarch64 で 492.4 KB（tar.gz 275.3 KB）。数値は v0.1.21 の公開アセットの
+  中身そのもので、リリースに載るのは Linux のアーカイブだけです。
+  `scripts/build-release.sh` を自分の端末で実行すると 448.9 KB。
+  Windows 向けのビルドはテストされ続けていますが（v0.1.20 で 434.7 KB）、
+  アーカイブは公開していません。
 - 任意の常駐モニタ: Linux で約2.7MB RSS（2026-12-12 実測）/ Windows で起動時 5.4MB WorkingSet
   （1試行。[数値と指標名](docs/ja/windows/README.md)）
 - 検証機2台: **Logitech G PRO X SUPERLIGHT**（国内: Logicool 型番 G-PPD-003WL）を
@@ -58,7 +59,7 @@ Rust製・**依存クレートゼロ**（stdのみ）:
 | Solaar | GUI/CLI | 実質なし（Linux中心） | Linuxの定番、電池管理 | Windowsポートは要望止まり |
 | OpenLogi | GUI+CLI | あり（Rust製） | JSON自動化API、DPI/SmartShift | GUI同梱のぶん大きい |
 | Freenapse（Razer向け） | 単一EXE | ネイティブ | 約1MB、インストーラ不要 | Razer専用でLogitech非対応 |
-| liGhtHUB | CLI特化 | あり | 単一バイナリ約434.7KB（Windows）/ 約448.4KB（Linux x86_64）・依存ゼロ・書込みはマウス内蔵Flashへ | Windows版はGUIなし（Linux版はKDEパネルウィジェットあり）、検証済みは2機種 |
+| liGhtHUB | CLI特化 | あり | 単一バイナリ約449.4KB（Linux x86_64）・依存ゼロ・書込みはマウス内蔵Flashへ | Windows版はGUIなし（Linux版はKDEパネルウィジェットあり）、検証済みは2機種 |
 
 直接の競合は **OpenLogi** です。「CLIがあること」自体はもう差別化では
 ないため、前面に出すのは **GUIレス・単一バイナリ・依存ゼロ** という
@@ -170,7 +171,7 @@ HID++ 2.0のプロトコル層は両OSで同一コードです。違うのはデ
 | 目的 | 多ブランドの機器セットアップ | 検証済み1機種向けの監視・CLI自動化 |
 | 使う場所 | ブラウザ（Chromium限定）+ 任意でBridge | ターミナル・スクリプト・cron/SSH・KDEパネル（Linux） |
 | 電池/DPIの常時表示 | ブラウザを開いている間だけ | 常に（常駐サービス 約2.7MB） |
-| 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約2.7MB・バイナリ約448.4KB |
+| 常駐コスト | 常駐なし（起動中はブラウザタブ分の負荷） | 常駐約2.7MB・バイナリ約449.4KB |
 | 対応の広さ | 269機種 / 40ブランド以上 | 2機種検証済み（G PRO X SUPERLIGHT、PRO X2 SUPERSTRIKE） |
 | マウス内蔵Flashへの書き込み | セットアップ変更 | CRC検証付きプロファイル/DPI書き込み・バックアップ/復元/コピー |
 | ライセンス | AGPL-3.0 | MIT（独立実装） |

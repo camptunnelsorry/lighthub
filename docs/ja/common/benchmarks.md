@@ -59,6 +59,8 @@ liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
 | | サイズ |
 | --- | --- |
 | liGhtHUB（0.1.8 時点） | 単一ファイル 約594.0 KB |
+| liGhtHUB 0.1.21（linux x86_64） | 449.4 KB（公開アーカイブ 221.9 KB。`scripts/build-release.sh` のローカルビルドは 448.9 KB） |
+| liGhtHUB 0.1.21（linux aarch64） | 492.4 KB（musl静的リンク。公開アーカイブ 275.3 KB） |
 | liGhtHUB 0.1.20（linux x86_64） | 448.4 KB（公開アーカイブ 221.6 KB。`scripts/build-release.sh` のローカルビルドは 447.9 KB） |
 | liGhtHUB 0.1.20（linux aarch64） | 491.5 KB（musl静的リンク。公開アーカイブ 275.1 KB） |
 | liGhtHUB 0.1.20（windows exe） | 434.7 KB（zip 224.4 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
@@ -73,6 +75,10 @@ liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
 | liGhtHUB 0.1.17（windows exe） | 418.8 KB（zip 216.9 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
 | Solaar+Piper+libratbag | 13.4 MB + Python/GTK一式 |
 | G HUB（報告値） | 4 GB超 |
+
+0.1.21 から、リリースには Windows 向けアーカイブを含めない。Windows の数値は
+最後に同梱された 0.1.20（434.7 KB。zip 224.4 KB）までが実測で、それ以降の版の
+Windows バイナリは作っていない。
 
 ## G HUB の数値の出典
 
