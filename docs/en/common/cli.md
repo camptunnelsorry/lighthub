@@ -132,6 +132,18 @@ PRO X2 SUPERSTRIKE (HID++ 4.2, profile format 8):
 - DPI (0x2201) and report rate (0x8060): this model does not have them. The
   same numbers come from `0x2202` (per-axis DPI, sensor defaults) and
   `0x8061` (125-8000 Hz)
+- there is no live write path at all. `0x2202` function 6 (set DPI) answers
+  `HID++ error 0x05` for every payload shape tried, and so do functions 7-10.
+  `0x8061` has only functions 0-2: function 1 is the supported-rate bitmap,
+  function 2 answers the rate per connection index, and function 3 and above
+  answer `InvalidFunctionId`, so the report rate cannot be written there
+  either. Reading works; the only write path is the onboard profile
+- what the profile writes is what the mouse runs on: after
+  `profile set-dpi active 800,1200,1600`, `0x2202` function 3 (the live DPI
+  list) and function 4 (the per-stage flags) answered three stages, and
+  restoring the saved sector brought the original five back. `0x2202`
+  function 1 answered `00 05 0F` in both states, so that value is the
+  model's capacity, not the number of stages in use
 - LED: there is no lighting feature to talk to at all (it is not in `probe`).
   The light is driven by the mouse itself and there is nothing for liGhtHUB
   to control

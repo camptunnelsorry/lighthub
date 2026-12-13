@@ -110,7 +110,7 @@ const QUIRKS: &[(u16, &str, &str, &str, &str)] = &[
         "link",
         "リンク",
         "not queryable on this unit (push events only)",
-        "この機体は照会非対応（プッシュ通知経由で検知）",
+        "この機種は照会非対応（プッシュ通知経由で検知）",
     ),
     (
         0x8070,
@@ -635,7 +635,7 @@ fn note_dpi_write_refused(d: &mut Hidpp) {
             "{}",
             t(
                 "note: this model carries its DPI inside the onboard profile and the firmware refused the live change. profile set-dpi writes the same value into the profile, and the sensor answers with it after that.",
-                "注: この機体はDPIをオンボードプロファイルに載せており、ライブ変更はfirmwareに拒否されました。profile set-dpi で同じ値をプロファイルに書き込めます（書き込んだ後はセンサーがその値で答えることを実機で確認）。",
+                "注: この機種はDPIをオンボードプロファイルに載せており、ライブ変更はfirmwareに拒否されました。profile set-dpi で同じ値をプロファイルに書き込めます（書き込んだ後はセンサーがその値で答えることを実機で確認）。",
             )
         );
     }
@@ -650,7 +650,7 @@ fn note_rate_write_refused(d: &mut Hidpp) {
             "{}",
             t(
                 "note: this model refuses the live rate change and its report rate was not found inside the onboard profile sectors either. Reading it works; no write route is known yet.",
-                "注: この機体はライブのレート変更を拒否し、オンボードプロファイルのセクター内にもレートは見つかりませんでした。読み取りはできますが、書き込み先はまだ特定できていません。",
+                "注: この機種はライブのレート変更を拒否し、オンボードプロファイルのセクター内にもレートは見つかりませんでした。読み取りはできますが、書き込み先はまだ特定できていません。",
             )
         );
     }
@@ -896,7 +896,7 @@ fn show_profile(
                         t("note", "注"),
                         fmt(
                             "the mouse is running on stage index {at} ({cur}), not on the index this sector stores ({default_idx}). Writing that byte did not move the sensor; what it is used for is unknown. profile set-dpi is the way that changes the DPI.",
-                            "機体は index {at}（{cur}）で動いており、このセクターが持つ index（{default_idx}）ではありません。このバイトを書き換えてもセンサーは動きませんでした（実測）。何に使われる値かは未確認です。DPIを変えるには profile set-dpi を使ってください。",
+                            "デバイスは index {at}（{cur}）で動いており、このセクターが持つ index（{default_idx}）ではありません。このバイトを書き換えてもセンサーは動きませんでした（実測）。何に使われる値かは未確認です。DPIを変えるには profile set-dpi を使ってください。",
                             &[
                                 ("{at}", at.to_string()),
                                 ("{cur}", cur.to_string()),
@@ -1036,7 +1036,7 @@ fn cmd_buttons(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             "{}",
             t(
                 "No button events observed (this device may not push the bitmap; try clicking).",
-                "ボタンイベントは観測されませんでした（この機体はビットマップ未通知の可能性あり。クリックして試してください）。"
+                "ボタンイベントは観測されませんでした（この機種はボタン情報を通知しない可能性があります。クリックして試してください）。"
             )
         );
     }
@@ -1070,7 +1070,7 @@ fn refuse_button_write(prof_fmt: u8) -> bool {
             "{}",
             fmt(
                 "writing button fields is not supported for profile format {prof_fmt} (read-only). The button table is read; a record has never been written back. profile backup and restore still work.",
-                "プロファイル形式 {prof_fmt} のボタン欄の書き込みには未対応です（読み取りのみ）。ボタン欄は読めますが、割り当てを機体に戻したことがありません。profile backup / restore はそのまま使えます。",
+                "プロファイル形式 {prof_fmt} のボタン欄の書き込みには未対応です（読み取りのみ）。ボタン欄は読めますが、割り当てをデバイスへ書き戻したことがありません。profile backup / restore はそのまま使えます。",
                 &[("{prof_fmt}", prof_fmt.to_string())]
             )
         );
@@ -1310,7 +1310,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                     "{}",
                     t(
                         "note: this index was stored, but on the tested format 8 device the sensor stayed on the stage it was already on. The DPI itself is written by profile set-dpi.",
-                        "注: 値は保存されましたが、実測した形式8の機体ではセンサーは元のステージのまま動きました。DPIそのものは profile set-dpi で書き換えます。"
+                        "注: 値は保存されましたが、実測した形式8の機種ではセンサーは元のステージのまま動きました。DPIそのものは profile set-dpi で書き換えます。"
                     )
                 );
             }
@@ -2410,8 +2410,13 @@ fn update_entry(args: &[String]) -> Result<(), HidError> {
     }
     let json = String::from_utf8_lossy(&o.stdout).to_string();
     let needle = linux_asset_needle();
-    let (tag, url) = release_tag_and_url(&json, &needle)
-        .ok_or_else(|| HidError::Io(format!("no {needle} asset in the latest release")))?;
+    let (tag, url) = release_tag_and_url(&json, &needle).ok_or_else(|| {
+        HidError::Io(fmt(
+            "no {needle} asset in the latest release — that release ships no package for this platform: keep the current copy or build from source",
+            "最新リリースに {needle} がありません。このプラットフォーム向けのパッケージは出ていません。現在の版のまま使うか、ソースからビルドしてください",
+            &[("{needle}", needle.clone())],
+        ))
+    })?;
     let latest = tag.trim_start_matches('v');
     let cur = env!("CARGO_PKG_VERSION");
     if cur == latest {
@@ -2554,19 +2559,22 @@ fn usage() {
              \x20 liGhtHUB notify-test              デスクトップ通知の経路を確認（低バッテリー通知の動作確認）\n\
              \x20 liGhtHUB dpi [get|list|set <値>]\n\
              \x20 liGhtHUB rate [get|list|set <Hz>]\n\
-             \x20 liGhtHUB profile list|show|show-all\n\
+             \x20 liGhtHUB profile [list|show <番号|active>|show-all]\n\
              \x20 liGhtHUB profile select <n>        オンボードプロファイル切替\n\
              \x20 liGhtHUB profile copy <元> <先>    プロファイルをコピー（検証付き）\n\
              \x20 liGhtHUB profile set-dpi <番号|active> <v1,v2,...>   DPIステージ保存\n\
              \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
              \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
+             \x20 liGhtHUB profile set-default <番号|active> <i>   プロファイル既定のstage番号\n\
+             \x20 liGhtHUB profile dpi-index [i]     セクター内の既定stage番号（読み取り/設定）\n\
              \x20 liGhtHUB probe                     HID++機能テーブル\n\
+             \x20 liGhtHUB raw <featureID> <fn> [hex...]  HID++機能へ直接フレームを出す（デバッグ）\n\
              \x20 liGhtHUB devices                   接続中のデバイスと、どれが使われるかの一覧\n\
              \x20 liGhtHUB device [<語>|clear]       追従するデバイスの表示・固定\n\
              {upd_ja}\
              \n\
              オプション: --lang en|ja で出力言語（既定は{lang_note_ja}）\n\
-             オプション: --device <語> で対象指定（devices のノード名/製品ID/機名の部分一致。設定 file の device = \"語\" が既定値）\n\
+             オプション: --device <語> で対象指定（devices に出るノード名・製品ID・製品名の部分一致。設定 file の device = \"語\" が既定値）\n\
              オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
              {foot_ja}"
              );
@@ -2585,13 +2593,16 @@ fn usage() {
              \x20 liGhtHUB notify-test               check the desktop-notification path (for the low-battery notice)\n\
              \x20 liGhtHUB dpi [get|list|set <value>]\n\
              \x20 liGhtHUB rate [get|list|set <Hz>]\n\
-             \x20 liGhtHUB profile list|show|show-all\n\
+             \x20 liGhtHUB profile [list|show <number|active>|show-all]\n\
              \x20 liGhtHUB profile select <n>        switch onboard profile\n\
              \x20 liGhtHUB profile copy <from> <to>  copy a profile (verified)\n\
              \x20 liGhtHUB profile set-dpi <number|active> <v1,v2,...>   save DPI stages\n\
              \x20 liGhtHUB profile set-button <number|active> <b> <binding>   button remap\n\
              \x20 liGhtHUB profile backup|restore <number|active> <file>\n\
+             \x20 liGhtHUB profile set-default <number|active> <i>   default stage in the profile\n\
+             \x20 liGhtHUB profile dpi-index [i]      default stage index inside the sector\n\
              \x20 liGhtHUB probe                     HID++ feature table\n\
+             \x20 liGhtHUB raw <featureID> <fn> [hex...]   send a frame to a feature by hand (debug)\n\
              \x20 liGhtHUB devices                   list what is connected and which one wins\n\
              \x20 liGhtHUB device [<word>|clear]     show or pin the device to follow\n\
              {upd_en}\
