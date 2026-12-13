@@ -37,7 +37,7 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 | DPI の一時変更 | `liGhtHUB dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る。`dpi list` に出る値のみ受け付ける。HID++ 4.2 の機種では機体が拒否する（「機体固有の挙動」）|
 | 設定可能なDPI一覧 | `liGhtHUB dpi list` | 機種によって数百個になることがある（新しい機種は5刻みの域が広い） |
 | ポーリングレート表示・一覧・一時変更 | `liGhtHUB rate get` / `rate list` / `rate set 1000` | 揮発性。値はHz指定。設定できる値は機種依存で `rate list` に出る（古い機種は125-1000、新しい機種は8000まで）。HID++ 4.2 の機種では読み取りのみで、書き込みは機体が拒否する |
-| オンボードプロファイル一覧・中身の表示 | `liGhtHUB profile show / show-all` | G HUBで設定した内容がそのまま読める |
+| オンボードプロファイル一覧・中身の表示 | `liGhtHUB profile show` / `profile show 3` / `show-all` | G HUBで設定した内容がそのまま読める。番号か `active` でprofileを名指しでき、`backup`/`restore`/`set-dpi`も同じ指定 |
 | DPIステージの永続保存 | `liGhtHUB profile set-dpi active 400,800,1600` | 書き込み後に読み戻し検証+CRC |
 | 既定DPIステージ | `liGhtHUB profile set-default active 1` | |
 | 現在のDPIステージ表示 | `liGhtHUB profile dpi-index` | |

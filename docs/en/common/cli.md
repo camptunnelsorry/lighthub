@@ -40,7 +40,7 @@ writes `dpi set` / `rate set`, on the other hand, were refused by this device
 | DPI (temporary) | `liGhtHUB dpi set 1600` | Volatile; resets to the onboard profile value after sleep. Only values listed by `dpi list` are accepted. On the HID++ 4.2 model the device refuses the write (see "Device quirks") |
 | List settable DPI values | `liGhtHUB dpi list` | On newer models this is hundreds of values (fine steps over a wide range) |
 | Polling rate get / list / set | `liGhtHUB rate get` / `rate list` / `set 1000` | Volatile. Values are Hz; what is allowed is per model and `rate list` shows it (older models up to 1000, newer ones up to 8000) |
-| List/show onboard profiles | `liGhtHUB profile show / show-all` | Reads what G HUB wrote, as-is |
+| List/show onboard profiles | `liGhtHUB profile show` / `profile show 3` / `show-all` | Reads what G HUB wrote, as-is; a number or `active` names the profile, and `backup`/`restore`/`set-dpi` take the same form |
 | Persist DPI stages | `liGhtHUB profile set-dpi active 400,800,1600` | Written to mouse flash, read-back verified + CRC |
 | Default DPI stage | `liGhtHUB profile set-default active 1` | |
 | Current DPI stage | `liGhtHUB profile dpi-index` | |
