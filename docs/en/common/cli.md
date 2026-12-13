@@ -26,7 +26,8 @@ DPI stages and button assignments inside the onboard profiles (5, format 8),
 the current and default DPI with the full set of settable values, and the
 report rate with its settable values all read. This model has no old `0x2201`
 / `0x8060`, so the same numbers are read through `0x2202` and `0x8061`
-instead.
+instead. The writes `dpi set` / `rate set`, on the other hand, were refused by
+this device (measured; the error codes are under "Device quirks" below).
 
 ## Commands
 
