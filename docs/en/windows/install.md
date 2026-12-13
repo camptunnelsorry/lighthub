@@ -12,7 +12,7 @@ Download the zip from
 
 | File | What it is |
 |---|---|
-| `liGhtHUB.exe` | the app (~431.6 KB, zero dependency crates; background app + CLI in one) |
+| `liGhtHUB.exe` | the app (~434.7 KB, zero dependency crates; background app + CLI in one) |
 | `uninstall.ps1` / `uninstall.bat` | remove everything (bat = double-click) |
 
 The exe is a **background app**. It runs with no console window: **double-click
@@ -95,7 +95,7 @@ Install Rust via rustup, then:
 cargo build --release    # -> target\release\liGhtHUB.exe
 ```
 
-The published v0.1.19 exe is 431.6 KB with zero dependency crates — CI
+The published v0.1.20 exe is 434.7 KB with zero dependency crates — CI
 builds it with plain `cargo build --release` on GitHub's default Windows
 toolchain. The size-tuned nightly recipe was tried for a Windows build once, at
 v0.1.18, and came out larger than the plain build (440.3 KB against 426.0 KB),

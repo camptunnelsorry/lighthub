@@ -6,7 +6,7 @@
 同一マシンで 2026-12-05 に 0.1.6時点のコードで実測。G HUB の数値のみ
 ユーザー報告（Linuxネイティブビルドが無いため本マシンでは直接比較不可）。
 
-**サイズの表記は KB / MB、小数点1桁まで**（445.6 KB、2.8 MB。1 KB = 1000 B で、
+**サイズの表記は KB / MB、小数点1桁まで**（448.4 KB、2.8 MB。1 KB = 1000 B で、
 `/proc` の kB 目盛りと同じ）。1000バイトに満たない値（プロトコルの欄、小さな差分）
 と、コマンドの出力をそのまま引用した箇所（`VmHWM: 2716 kB` のようなコード）だけは
 そのまま書きます。これは `scripts/check-size-units.py` が検査し、
@@ -59,6 +59,9 @@ liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
 | | サイズ |
 | --- | --- |
 | liGhtHUB（0.1.8 時点） | 単一ファイル 約594.0 KB |
+| liGhtHUB 0.1.20（linux x86_64） | 448.4 KB（公開アーカイブ 221.6 KB。`scripts/build-release.sh` のローカルビルドは 447.9 KB） |
+| liGhtHUB 0.1.20（linux aarch64） | 491.5 KB（musl静的リンク。公開アーカイブ 275.1 KB） |
+| liGhtHUB 0.1.20（windows exe） | 434.7 KB（zip 224.4 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
 | liGhtHUB 0.1.19（linux x86_64） | 445.6 KB（公開アーカイブ 220.6 KB。`scripts/build-release.sh` のローカルビルドは 445.2 KB） |
 | liGhtHUB 0.1.19（linux aarch64） | 488.9 KB（musl静的リンク。公開アーカイブ 274.1 KB） |
 | liGhtHUB 0.1.19（windows exe） | 431.6 KB（zip 223.4 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |

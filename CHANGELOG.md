@@ -14,6 +14,35 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## Docs-only — 2026-12-13（サイズ表記を v0.1.20 の公開アセットに追随 / size claims moved to the published v0.1.20 assets）
+
+**日本語**
+- v0.1.20 の公開アセットを展開して実行ファイルサイズを実測した:
+  linux x86_64 448.4 KB（tar.gz 221.6 KB）、linux aarch64 491.5 KB（tar.gz 275.1 KB）、
+  windows exe 434.7 KB（zip 224.4 KB）。`scripts/build-release.sh` のローカルビルドは
+  447.9 KB（0.1.19の 445.2 KB から約 +2.7 KB）
+- README.md / README.ja.md、`docs/ja/common/benchmarks.md`、`docs/en/common/benchmarks.md`、
+  `docs/ja/linux/README.md`、`docs/en/linux/README.md` の公開アセット値をこの実測に差し替え、
+  benchmarks には 0.1.20 行を追加（0.1.19以下の行は残す）
+- 「単一バイナリで0.5 MB未満」は v0.1.20でも成立（最大は aarch64 の 491.5 KB）
+- `docs/ja/windows/install.md` / `docs/en/windows/install.md` の公開exe値を v0.1.20 の実測へ更新
+- scoopのbucket、wingetのmanifest、AURのPKGBUILDは `python3 scripts/check-manifests.py --fix`
+  で 0.1.20 とCIが公開したハッシュへ追随させた
+
+**English**
+- Unpacked the published v0.1.20 assets and measured the binaries: linux x86_64
+  448.4 KB (tar.gz 221.6 KB), linux aarch64 491.5 KB (tar.gz 275.1 KB),
+  windows exe 434.7 KB (zip 224.4 KB). A local `scripts/build-release.sh` build
+  is 447.9 KB (about +2.7 KB over 0.1.19)
+- Replaced the published-asset numbers in both READMEs, both benchmarks pages and
+  both Linux README pages, and added 0.1.20 rows to the benchmark tables
+  (the older rows stay)
+- "Single binary under 0.5 MB" still holds for v0.1.20: the largest is the
+  aarch64 build at 491.5 KB
+- The Windows install pages now quote the v0.1.20 exe size
+- The scoop bucket, winget manifest and AUR PKGBUILD were moved to 0.1.20 and the
+  hashes CI published with `python3 scripts/check-manifests.py --fix`
+
 ## Docs-only — 2026-12-13（サイズとメモリの表記を KB / MB の小数点1桁に統一 / sizes and memory rewritten in KB and MB）
 
 **日本語**

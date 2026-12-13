@@ -6,7 +6,7 @@ Back to [README](../../../README.md) · Japanese: [benchmarks.md](../../ja/commo
 Same machine, measured 2026-12-05 on the 0.1.6 codebase. G HUB figures are
 user reports (there is no Linux build to measure directly).
 
-**Sizes are written as KB / MB with at most one decimal** (445.6 KB, 2.8 MB, with
+**Sizes are written as KB / MB with at most one decimal** (448.4 KB, 2.8 MB, with
 1 KB = 1000 B — the same scale `/proc` reports in). Only values under 1000 bytes —
 protocol fields, small deltas — and quoted command output (code such as
 `VmHWM: 2716 kB`) keep their original digits. `scripts/check-size-units.py`
@@ -60,6 +60,9 @@ unchanged since 0.1.6.
 | | size |
 | --- | --- |
 | liGhtHUB binary (as of 0.1.8) | ~594.0 KB single file |
+| liGhtHUB 0.1.20 (linux x86_64) | 448.4 KB (published archive 221.6 KB; a local `scripts/build-release.sh` build is 447.9 KB) |
+| liGhtHUB 0.1.20 (linux aarch64) | 491.5 KB (musl static; published archive 275.1 KB) |
+| liGhtHUB 0.1.20 (windows exe) | 434.7 KB (zip 224.4 KB; the Windows CI job runs plain `cargo build --release`, no size-tuned recipe) |
 | liGhtHUB 0.1.19 (linux x86_64) | 445.6 KB (published archive 220.6 KB; a local `scripts/build-release.sh` build is 445.2 KB) |
 | liGhtHUB 0.1.19 (linux aarch64) | 488.9 KB (musl static; published archive 274.1 KB) |
 | liGhtHUB 0.1.19 (windows exe) | 431.6 KB (zip 223.4 KB; the Windows CI job runs plain `cargo build --release`, no size-tuned recipe) |
