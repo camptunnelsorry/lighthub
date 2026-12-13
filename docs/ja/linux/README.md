@@ -6,7 +6,9 @@
 Windows版: windows.ja.md
 
 検証機: Logicool G PRO X SUPERLIGHT（自己申告名 "PRO X Wireless"）、
-LIGHTSPEED USBレシーバー（`046d:c547`）経由。他の HID++ マウスは未検証です。
+LIGHTSPEED USBレシーバー（`046d:c547`）経由。2台目の検証機として
+**Logicool PRO X2 SUPERSTRIKE**（HID++ 4.2、レシーバー `046d:c54d`、本体
+`046d:40bd`）でも Linux で実機確認しました。それ以外の機種は未検証です。
 liGhtHUB は HID++ 2.0 でマウスを直接読み書きします（バッテリー、DPI、
 ポーリングレート、ボタン割当、DPIシフト）。設定はすべてマウスのオンボード
 メモリに保存され、アプリ終了後や別のOSでもそのまま効きます。バイナリは

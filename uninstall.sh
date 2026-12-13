@@ -11,9 +11,12 @@ rm -f "$HOME/.config/systemd/user/plasma-plasmashell.service.d/liGhtHUB.conf"
 rmdir "$HOME/.config/systemd/user/plasma-plasmashell.service.d" 2>/dev/null || true
 rm -rf "$HOME/.local/share/plasma/plasmoids/$ID"
 rm -rf "${XDG_RUNTIME_DIR:-$HOME/.local/share/liGhtHUB}/liGhtHUB"
+rm -f "$HOME/.config/liGhtHUB/config.toml"
+rmdir "$HOME/.config/liGhtHUB" 2>/dev/null || true
 systemctl --user daemon-reload
 
-echo "removed: liGhtHUB-monitor service, applet ($ID), plasmashell drop-in, status files"
+echo "removed: liGhtHUB-monitor service, applet ($ID), plasmashell drop-in, status files,"
+echo "         settings (~/.config/liGhtHUB/config.toml: monitor switch, device pin)"
 echo
 echo "the panel placeholder disappears after: systemctl --user restart plasma-plasmashell.service"
 echo "(or just right-click the widget -> Remove from Panel)"

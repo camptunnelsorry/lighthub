@@ -9,18 +9,26 @@
 として販売（型番 G-PPD-003WL）。マウス自身が HID++ の `deviceName` で
 報告する「PRO X Wireless」は内部コードネームです（USB ID台帳でもマウス
 本体 `046d:c094` の名称はこの名。LIGHTSPEED レシーバーは `046d:c547`）。
-他の HID++ 2.0 ゲーミングマウスで動く可能性は高いですが**未検証**です。
+他の機種で動く可能性は高いですが、実機で確認しているのは下記2機種だけです。
 
 実機で確認済み: ステータス、バッテリー、DPI読取、プロファイル5件すべての
 CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 プロファイル有効化・切替・復元、電源再投入後のDPI自動復帰。
 検証環境: CachyOS, kernel 7.3, Wayland。
 
+2機種目として実機確認（2026-12-13）: **Logicool PRO X2 SUPERSTRIKE**
+（HID++ **4.2**。LIGHTSPEEDレシーバー `046d:c54d`、マウス本体 `046d:40bd`）。
+`status` / `devices` / `device` / `probe` を実機で確認 — 電池、ブートローダと
+ファームウェア、オンボードプロファイル（5件・format 8）が読めます。DPIと
+ポーリングレートは未取得で、「未取得」と出します（この機種向けの照会が未実装）
+
 ## コマンド一覧
 
 | 機能 | コマンド | 備考 |
 | --- | --- | --- |
 | 状態表示（デバイス/FW/バッテリー/DPI/ポーリング） | `liGhtHUB status` | |
+| 接続中のマウス一覧 | `liGhtHUB devices` | ノード / product ID / device-index / 機種名 / 電池。この順で試し、最初に答えた1台が使われる（応答なしの行も表示される） |
+| 使う1台の指定・解除 | `liGhtHUB device <語>` / `device clear` | 機種名の一部・product ID（`c547`）・ノード名のいずれか。設定に保存され、常駐 `monitor` も同じ1台を見る。その実行だけ変えるには `--device <語>` |
 | DPI の一時変更 | `liGhtHUB dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る |
 | 設定可能なDPI一覧 | `liGhtHUB dpi list` | |
 | ポーリングレート表示・一時変更 | `liGhtHUB rate get/set 1000` | 揮発性 |
@@ -45,6 +53,27 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 | RAW HID++ リクエスト | `liGhtHUB raw 2201 2` | デバッグ用。`--idx N`で対象機指定 |
 | HID++ 機能テーブル | `liGhtHUB probe` | |
 | バージョン表示 | `liGhtHUB --version` / `-V` | |
+
+## マウスを2台以上つないでいるとき
+
+liGhtHUB は1プロセスで1台を扱います（status JSON も1件）。2台以上がつながって
+いるときの選び方:
+
+1. 既定: HID++ の話せるレシーバーノードをOSが並べた順に試し、**最初に答えた
+   1台**を使います。スリープ中のマウスは答えないのでもう1台が選ばれ、
+   起きた方が先に来れば表示も入れ替わります
+2. 固定する: `liGhtHUB device <語>`。設定に保存されるので、以後の実行も
+   常駐 `monitor`（＝パネルapplet）も同じ1台を見ます。`liGhtHUB device clear`
+   で解除（既定に戻る）
+3. その実行だけ変える: `liGhtHUB --device <語> status`
+
+`<語>` は機種名の一部（`x2` など）、product ID（`c547`）、ノード名
+（`hidraw10`）のどれでもかまいません。候補は `liGhtHUB devices` に出ます。
+`device-index` は1台のレシーバーが複数のマウスを区別する番号で、1台1レシーバー
+なら常に 1 です。
+
+設定（`monitor on|off` と `device`）は Linux では `~/.config/liGhtHUB/config.toml`、
+Windows では `%LOCALAPPDATA%\liGhtHUB\config.toml` に保存されます。
 
 ## 出力言語
 

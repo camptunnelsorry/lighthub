@@ -14,6 +14,118 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## 0.1.18 — 2026-12-13 (パネルが動き続ける修正 / マウス2台の選び方 / PRO X2 SUPERSTRIKE 実機確認)
+
+**日本語**
+- 修正（applet）: Plasmaパネルのウィジェットが status.json を1度しか読んで
+  いませんでした。`contents/ui/main.qml` の `Timer` に `repeat: true` が無く、
+  plasmashell 起動の5秒後に1度発火して終わっていた（`git log -S "repeat: true"
+  -- tray/` は0件で、当初から無い）。monitor は60秒ごとに正しく書いているのに
+  数値が動かない状態。1行たし、実測で確認: installed applet に一時ログを入れて
+  journal を見ると読み取りが 14:57:41 の1件だけ。修正後は5秒間隔で読み、
+  monitor が PRO X Wireless（59% / DPI 1800）へ切り替わるとパネルも 71% → 59% と
+  DPI 1800 に追随した（スクリーンショットで確認）
+- 追加（applet）: status.json の `t` が無い、または15分以上古いときは電池グリフを
+  薄くしてツールチップに「(更新停止)」（0.1.18 の追記）。書き手の monitor が
+  止まっていることに panel 上で気付けるようにする
+- 追加（CLI）: マウスが複数つながっているときの入口。`devices` は HID++ の
+  話せるノードを一覧し（node / product ID / device-index / 機種名 / 電池）、
+  実際に使われる1台を先頭に置く。`device <語>` で1台に固定（機種名の一部、
+  product ID（`c547`）、ノード名のいずれか。設定に保存され、常駐 monitor も
+  同じ1台を見る）、`device clear` で解除、`--device <語>` はその実行だけ上書き。
+  2台をつないだ実機で `devices` が4ノードを出し、`device c547` で固定後に
+  monitor を再起動すると status.json が PRO X Wireless（59% / DPI 1800）になり、
+  `device clear` で応答した方（PRO X2 SUPERSTRIKE / 71%）に戻ることを確認
+- 変更（既定は固定しない）: 既定は「OSが並べた順で最初に答えた1台」のまま。
+  以前は `pid == 0xC547` の受信機だけを優先していて2台環境で順序が不安定、
+  同じ hidraw 一覧のまま hidraw3（c547）→ hidraw10（c54d）に反転するのを観測した。
+  判定を `is_receiver_pid()`（product ID が 0xC530..0xC54F。Bolt など他
+  レシーバーも含む）に汎用化し、受信機ノードを前に並べるようにした
+- 変更（設定の保存場所）: Linux で settings を `$XDG_RUNTIME_DIR/liGhtHUB/config.toml`
+  から `$XDG_CONFIG_HOME/liGhtHUB/config.toml`（既定は
+  `~/.config/liGhtHUB/config.toml`）へ移した。runtime dir はログアウトで消えるため、
+  `monitor on` や pin が毎回初期化されていた。古い場所のファイルは初回に1度だけ
+  自動で引き継ぐ。`uninstall.sh` はその settings ファイルと空のフォルダも消す。
+  Windows は `%LOCALAPPDATA%\liGhtHUB\config.toml` のまま（消えない場所）
+- 変更（手で触る設定）: `parse_settings` は値の前後の引用符を落とすので、
+  `device = "PRO X2"` と TOML 風に書いても読める。`device clear` は
+  空を明示する書き方（`device = ""`）にする
+- 実機確認（機種追加）: **Logicool PRO X2 SUPERSTRIKE**（HID++ 4.2。受信機
+  `046d:c54d` / hidraw10、本体 `046d:40bd` / hidraw11）。`status` は機種名、
+  ブートローダ BL2 73.00 (build 0011)、ファームウェア MPM 42.01 (build 0014)、
+  電池71%、オンボードプロファイル（format 8・5個・ボタン数5・sector 255B、
+  active sector 1）を返した。`probe` は HID++ 4.2・機能35。未取得: DPIと
+  レポートレート（`status` は「未取得」と出す。この機体は 0x8061
+  extendedReportRate を持つが、現在の照会先は別の機能）とリンク状態（0x1D4B は
+  機能表にあるが照会は error）
+- 変更（applet の版）: `tray/metadata.json` の Version を 0.1.9 → 0.1.18（CLI と
+  そろう）。導入済みでも `bash install-tray.sh` の再実行で反映される
+- 検査: `cargo test` 17 passed（追加4: ノードの照合規則、`--device` が値を
+  吞み込まないこと、受信機 product ID、settings の引用符と空白）。
+  `bash scripts/check.sh` 合格（docs の内部リンク 137 broken 0 / SAFETY 注記）
+- 実サイズ: 同じリリース手順（nightly + `-Z build-std` +
+  `-C force-unwind-tables=n`）で linux x86_64 が 439,448 B。0.1.17 の
+  432,336 B から +7,112 B（約1.6%増）で、0.5 MB 未満は維持
+
+**English**
+- Fixed (applet): the panel widget read status.json only once. The `Timer` in
+  `contents/ui/main.qml` had no `repeat: true`, so it fired a single time, five
+  seconds after plasmashell started (`git log -S "repeat: true" -- tray/`: no
+  commits — it was never there). The monitor kept writing every 60 s while the
+  numbers stood still. One line added, verified on the device: with a temporary
+  log in the installed applet the journal showed exactly one read at 14:57:41;
+  after the fix reads happen on the 5 s interval, and when the monitor switched
+  to PRO X Wireless (59% / DPI 1800) the widget followed from 71% to 59% and
+  showed DPI 1800 (checked on screenshots)
+- Added (applet): when status.json has no `t` or one older than 15 minutes the
+  battery glyph dims and the tooltip says "(not updating)", so a stopped monitor
+  is visible in the panel itself
+- Added (CLI): entry points for several mice. `devices` lists the nodes that can
+  speak HID++ (node / product id / device-index / name / battery) with the one
+  actually used first. `device <word>` pins one (part of a name, a product id
+  like `c547`, or a node name; saved, so the resident monitor follows the same
+  mouse), `device clear` removes the pin, `--device <word>` overrides a single
+  run. On a machine with two mice, `devices` printed four nodes; pinning
+  `c547` and restarting the monitor moved status.json to PRO X Wireless
+  (59% / DPI 1800), and `device clear` returned it to whichever answered
+  (PRO X2 SUPERSTRIKE / 71%)
+- Unchanged by design: no pin by default — the first node that answers wins.
+  The old code preferred only `pid == 0xC547`, which made the order unstable
+  with two receivers (the same hidraw list flipped from hidraw3 (c547) to
+  hidraw10 (c54d)). The check is now `is_receiver_pid()` (product ids
+  0xC530..0xC54F, which also covers Bolt and other receivers) and receiver
+  nodes are simply sorted first
+- Changed (where settings live): on Linux settings moved from
+  `$XDG_RUNTIME_DIR/liGhtHUB/config.toml` to
+  `$XDG_CONFIG_HOME/liGhtHUB/config.toml` (default
+  `~/.config/liGhtHUB/config.toml`). The runtime directory is cleared at logout,
+  so `monitor on` and any pin were reset on every session. A file in the old
+  place is carried over once; `uninstall.sh` now removes that settings file and
+  the empty directory too. Windows keeps `%LOCALAPPDATA%\liGhtHUB\config.toml`,
+  which is not wiped
+- Changed (hand-edited settings): `parse_settings` strips surrounding quotes, so
+  `device = "PRO X2"` reads fine, and `device clear` writes the empty value
+  explicitly (`device = ""`)
+- Verified on new hardware: **Logicool PRO X2 SUPERSTRIKE** (HID++ 4.2; receiver
+  `046d:c54d` / hidraw10, mouse `046d:40bd` / hidraw11). `status` reported the
+  device name, bootloader BL2 73.00 (build 0011), firmware MPM 42.01
+  (build 0014), 71% battery and the onboard profiles (format 8, 5 profiles,
+  5 buttons, 255 B sectors, active sector 1); `probe` reported HID++ 4.2 with 35
+  features. Still not read: DPI and report rate (`status` prints "not reported" —
+  this device does expose 0x8061 extendedReportRate, while the current query
+  targets another feature) and link state (0x1D4B is in the table but the query
+  returns an error)
+- Changed (applet version): `tray/metadata.json` Version 0.1.9 → 0.1.18 so it
+  matches the CLI; re-running `bash install-tray.sh` applies it to an existing
+  install
+- Checks: `cargo test` 17 passed (4 new: node matching rules, `--device` not
+  swallowing the subcommand, receiver product ids, quoting and spacing in the
+  settings file). `bash scripts/check.sh` passes (137 internal doc links, 0
+  broken; SAFETY note check)
+- Size: with the same release recipe (nightly + `-Z build-std` +
+  `-C force-unwind-tables=n`) linux x86_64 is 439,448 B — +7,112 B over
+  0.1.17's 432,336 B (about 1.6%), still under 0.5 MB
+
 ## Docs-only — 2026-12-12（ベンチマークを 0.1.17 で測り直し / benchmarks re-measured on 0.1.17）
 
 **日本語**

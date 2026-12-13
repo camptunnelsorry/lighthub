@@ -42,6 +42,12 @@ What `install-tray.sh` does:
   Plasma 6 blocks `file://` XHR by default; without this the glyph shows but
   the numbers stay empty
 
+The applet reads status.json every 5 s and never touches the device. With no
+file it shows its waiting state; when the JSON says `"ok": false` the tooltip
+carries the reason (for example "device unavailable") and the last update time.
+[How the monitor and applet are built](monitor.md) covers which mouse shows up
+when two are connected.
+
 CLI-only (no applet): `liGhtHUB monitor on` registers the same user service
 itself since 0.1.14, pointing at the running binary — no script needed.
 `liGhtHUB monitor status` shows whether it is enabled and running;
@@ -58,5 +64,5 @@ The panel configuration survives logout, so it reappears automatically.
 ## Removing
 
 `bash uninstall.sh` (from the clone) removes service, applet, drop-in and
-status files — see [linux.md(install.md#uninstall-if-you-do-not-like-it).
+status files — see [Install](install.md#uninstall-if-you-do-not-like-it).
 To remove only the widget: right-click it → Remove from Panel.

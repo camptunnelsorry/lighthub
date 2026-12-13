@@ -24,7 +24,7 @@ mod win;
 #[cfg(windows)]
 use win::*;
 
-use hidpp::{crc_ccitt_false, find_nodes, HidError, Hidpp};
+use hidpp::{crc_ccitt_false, find_nodes, HidError, Hidpp, Node};
 use lang::{fmt, lang, t, Lang};
 use std::io::Write;
 use std::process::Command;
@@ -161,12 +161,34 @@ fn describe_button(b: &[u8]) -> String {
     }
 }
 
+/// Does this node answer to the request? An empty request matches everything.
+/// Otherwise it may be a piece of the OS node path (`hidraw10`), a product id
+/// (`c54d`, `0x40bd`) or a piece of the device name (`superlight`, `x2`) -
+/// anything the `devices` list prints.
+fn node_matches(n: &Node, name: &str, want: &str) -> bool {
+    let want = want.trim().to_lowercase();
+    if want.is_empty() {
+        return true;
+    }
+    let hex = want.trim_start_matches("0x");
+    let pid = format!("{:04x}", n.pid);
+    n.path.to_lowercase().contains(&want)
+        || n.name.to_lowercase().contains(&want)
+        || name.to_lowercase().contains(&want)
+        || (!hex.is_empty() && (pid == hex || pid.trim_start_matches('0') == hex))
+}
+
+/// Open the device to talk to: the one the user asked for when they asked for
+/// one, otherwise the first node that answers (`find_nodes` documents that
+/// order). Two mice can be connected at once; one call answers one of them.
 fn open_device() -> Result<Hidpp, HidError> {
+    let want = device_request();
     let nodes: Vec<_> = find_nodes().into_iter().filter(|n| n.hidpp).collect();
     if nodes.is_empty() {
         return Err(HidError::NoNode);
     }
     let mut last = HidError::NoDevice;
+    let mut others: Vec<String> = Vec::new();
     for n in &nodes {
         let mut d = match Hidpp::open(&n.path) {
             Ok(d) => d,
@@ -177,14 +199,32 @@ fn open_device() -> Result<Hidpp, HidError> {
         };
         match d.probe_index() {
             Ok(()) => {
-                eprintln!(
-                    "{} {} (product 0x{:04X}) device-index {}",
-                    t("# node", "# ノード"),
+                // the name costs one round trip, so ask only when filtering
+                let name = if want.is_empty() {
+                    String::new()
+                } else {
+                    d.device_name().unwrap_or_default()
+                };
+                if node_matches(n, &name, &want) {
+                    eprintln!(
+                        "{} {} (product 0x{:04X}) device-index {}{}",
+                        t("# node", "# ノード"),
+                        n.path,
+                        n.pid,
+                        d.idx,
+                        if name.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {name}")
+                        }
+                    );
+                    return Ok(d);
+                }
+                others.push(format!(
+                    "{} {}",
                     n.path,
-                    n.pid,
-                    d.idx
-                );
-                return Ok(d);
+                    if name.is_empty() { "?" } else { &name }
+                ));
             }
             Err(e) => {
                 last = e;
@@ -192,7 +232,113 @@ fn open_device() -> Result<Hidpp, HidError> {
             }
         }
     }
+    if !want.is_empty() {
+        // Nothing matched. Say what *is* there: with two mice the wanted one
+        // is usually asleep rather than unsupported.
+        for o in others {
+            eprintln!("{} {}", t("# not a match", "# 一致しません"), o);
+        }
+    }
     Err(last)
+}
+
+/// List every node that can be talked to, in the order the code would try
+/// them, with what answered there. This is what a `--device` / `device` filter
+/// is picked from.
+fn cmd_devices() -> Result<(), HidError> {
+    let nodes: Vec<_> = find_nodes().into_iter().filter(|n| n.hidpp).collect();
+    if nodes.is_empty() {
+        return Err(HidError::NoNode);
+    }
+    let pin = setting("device", "");
+    if !pin.trim().is_empty() {
+        println!(
+            "{}: device = {pin}",
+            t("# pinned by config", "# 設定で固定中")
+        );
+    }
+    println!(
+        "{:<16} {:<9} {:<4} {}",
+        t("node", "ノード"),
+        "product",
+        "idx",
+        t("device", "デバイス")
+    );
+    for n in &nodes {
+        let mut d = match Hidpp::open(&n.path) {
+            Ok(d) => d,
+            Err(e) => {
+                println!(
+                    "{:<16} 0x{:04X}   {:<4} {} ({e})",
+                    n.path,
+                    n.pid,
+                    "-",
+                    t("cannot open", "開けません")
+                );
+                continue;
+            }
+        };
+        if d.probe_index().is_err() {
+            println!(
+                "{:<16} 0x{:04X}   {:<4} {}",
+                n.path,
+                n.pid,
+                "-",
+                t("no answer", "応答なし")
+            );
+            continue;
+        }
+        let name = d.device_name().unwrap_or_else(|_| "?".into());
+        let battery = match d.battery() {
+            Ok((pct, _, _)) => format!("{pct}%"),
+            Err(_) => "-".into(),
+        };
+        println!(
+            "{:<16} 0x{:04X}   {:<4} {} ({})",
+            n.path, n.pid, d.idx, name, battery
+        );
+    }
+    println!(
+        "{}",
+        t(
+            "# the first line that answers is the one used; `liGhtHUB device <name>` pins another",
+            "# 最初に応答した行が使われます。他を選ぶには `liGhtHUB device <名前>`"
+        )
+    );
+    Ok(())
+}
+
+/// Show or change which device the panel and every command should follow.
+fn cmd_device(args: &[String]) -> Result<(), HidError> {
+    match args.first().map(|s| s.as_str()) {
+        None => {
+            let cur = setting("device", "");
+            if cur.trim().is_empty() {
+                println!(
+                    "{}",
+                    t(
+                        "not pinned: the first device that answers is used",
+                        "固定していません: 最初に応答したデバイスが使われます"
+                    )
+                );
+            } else {
+                println!("device = {cur}");
+            }
+            Ok(())
+        }
+        Some("clear") | Some("none") | Some("") => {
+            set_setting("device", "")?;
+            println!("{}", t("pin removed", "固定を解除しました"));
+            Ok(())
+        }
+        Some(want) => {
+            set_setting("device", want)?;
+            println!("device = {want}");
+            // Resolve it now, so a typo is a message here and not a panel that
+            // quietly stops updating later.
+            open_device().map(|_| ())
+        }
+    }
 }
 
 fn cmd_probe(mut d: Hidpp) -> Result<(), HidError> {
@@ -1266,8 +1412,45 @@ const HIST_MAX: usize = 720; // 12h at the 60s default
 // whether it runs. On Windows `liGhtHUB monitor on|off` also enables or
 // disables the logon task that starts it — no separate script required.
 
+/// Settings that must outlive a session: the monitor switch and the `device`
+/// pin. On Windows they sit next to status.json, which lives in
+/// %LOCALAPPDATA% and stays. On Linux the runtime directory that holds
+/// status.json is cleared at logout, so these go to ~/.config/liGhtHUB.
 fn settings_path() -> std::path::PathBuf {
-    status_json_path().with_file_name("config.toml")
+    #[cfg(windows)]
+    return status_json_path().with_file_name("config.toml");
+    #[cfg(not(windows))]
+    {
+        let conf = std::env::var("XDG_CONFIG_HOME")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| format!("{}/.config", std::env::var("HOME").unwrap_or_default()));
+        let to = std::path::PathBuf::from(conf)
+            .join("liGhtHUB")
+            .join("config.toml");
+        carry_old_settings(&to);
+        to
+    }
+}
+
+/// Builds up to 0.1.17 kept the settings file next to status.json, which on
+/// Linux is the runtime directory and is gone after logout. Copy it once so the
+/// monitor switch and a device pin survive the update.
+#[cfg(not(windows))]
+fn carry_old_settings(to: &std::path::Path) {
+    if to.exists() {
+        return;
+    }
+    let old = status_json_path().with_file_name("config.toml");
+    if old == to || !old.exists() {
+        return;
+    }
+    if let Some(dir) = to.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(text) = std::fs::read_to_string(&old) {
+        let _ = std::fs::write(to, text);
+    }
 }
 
 fn parse_settings(text: &str) -> Vec<(String, String)> {
@@ -1275,8 +1458,14 @@ fn parse_settings(text: &str) -> Vec<(String, String)> {
         .map(|l| l.split('#').next().unwrap_or("").trim())
         .filter(|l| !l.is_empty())
         .filter_map(|l| {
-            l.split_once('=')
-                .map(|(k, v)| (k.trim().to_lowercase(), v.trim().to_lowercase()))
+            l.split_once('=').map(|(k, v)| {
+                // a hand-edited file may quote the value; the pin is matched
+                // case-insensitively, so normalising here is safe
+                (
+                    k.trim().to_lowercase(),
+                    v.trim().trim_matches('"').to_lowercase(),
+                )
+            })
         })
         .collect()
 }
@@ -1422,6 +1611,20 @@ mod tests {
             Some("keep me")
         );
         assert!(!s.iter().any(|(k, _)| k == "broken line"));
+        // quoting by hand is the TOML habit
+        let q = parse_settings("device = \"PRO X2\"\nempty = \"\"\n");
+        assert_eq!(
+            q.iter()
+                .find(|(k, _)| k == "device")
+                .map(|(_, v)| v.as_str()),
+            Some("pro x2")
+        );
+        assert_eq!(
+            q.iter()
+                .find(|(k, _)| k == "empty")
+                .map(|(_, v)| v.as_str()),
+            Some("")
+        );
     }
 }
 
@@ -2058,9 +2261,12 @@ fn usage() {
              \x20 liGhtHUB profile set-button <番号|active> <b> <指定> ボタン割当\n\
              \x20 liGhtHUB profile backup|restore <番号|active> <ファイル>\n\
              \x20 liGhtHUB probe                     HID++機能テーブル\n\
+             \x20 liGhtHUB devices                   接続中のデバイスと、どれが使われるかの一覧\n\
+             \x20 liGhtHUB device [<語>|clear]       追従するデバイスの表示・固定\n\
              {upd_ja}\
              \n\
              オプション: --lang en|ja で出力言語（既定は{lang_note_ja}）\n\
+             オプション: --device <語> で対象指定（devices のノード名/製品ID/機名の部分一致。設定 file の device = \"語\" が既定値）\n\
              オプション: --peak-rss で終了時に自プロセスのピークRSSを表示\n\
              {foot_ja}"
              );
@@ -2086,12 +2292,29 @@ fn usage() {
              \x20 liGhtHUB profile set-button <number|active> <b> <binding>   button remap\n\
              \x20 liGhtHUB profile backup|restore <number|active> <file>\n\
              \x20 liGhtHUB probe                     HID++ feature table\n\
+             \x20 liGhtHUB devices                   list what is connected and which one wins\n\
+             \x20 liGhtHUB device [<word>|clear]     show or pin the device to follow\n\
              {upd_en}\
              \n\
              Options: --lang en|ja sets the output language (default: {lang_note_en})\n\
+             Options: --device <word> picks the device (a part of the node, product id or name shown by `devices`; the settings file's device = \"word\" is the default)\n\
              Options: --peak-rss prints this process's peak RSS at exit\n\
              {foot_en}"
              );
+    }
+}
+
+/// The device this process was told to talk to (`--device <x>`). The `device`
+/// key in the settings file is the persistent form of the same request, so the
+/// panel can follow one mouse when two are connected.
+static DEVICE_REQUEST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// What to match nodes against: `--device` wins over the saved setting, and an
+/// empty string means "whatever answers first".
+fn device_request() -> String {
+    match DEVICE_REQUEST.get() {
+        Some(d) => d.clone(),
+        None => setting("device", ""),
     }
 }
 
@@ -2105,8 +2328,11 @@ fn main() {
     let inv = cli::parse(&raw);
     let show_rss = inv.show_rss;
     lang::init(inv.lang_arg.as_deref());
+    if let Some(d) = inv.device.as_deref() {
+        let _ = DEVICE_REQUEST.set(d.to_string());
+    }
+    let cmd = inv.cmd.as_str();
     let args = inv.args;
-    let cmd = args.first().map(|s| s.as_str()).unwrap_or("");
     #[cfg(windows)]
     // default ON: on first run (config.toml carries no `monitor` line yet)
     // quietly register the resident task, so the monitor starts without the
@@ -2161,6 +2387,8 @@ fn main() {
     }
     let r = match cmd {
         "probe" => open_device().and_then(cmd_probe),
+        "devices" => cmd_devices(),
+        "device" => cmd_device(&args[1..]),
         "status" => open_device().and_then(cmd_status),
         "dpi" => open_device().and_then(|d| cmd_dpi(&args[1..], d)),
         "rate" => open_device().and_then(|d| cmd_rate(&args[1..], d)),
@@ -2243,5 +2471,46 @@ mod self_update_tests {
             json_str_after(r#"{ "tag_name" : "v1.2.3" }"#, "\"tag_name\""),
             Some("v1.2.3")
         );
+    }
+}
+
+#[cfg(test)]
+mod device_tests {
+    use super::*;
+
+    fn node(path: &str, pid: u32, name: &str) -> Node {
+        Node {
+            path: path.into(),
+            pid,
+            hidpp: true,
+            name: name.into(),
+        }
+    }
+
+    #[test]
+    fn an_empty_request_matches_everything() {
+        let rx = node("/dev/hidraw10", 0xC54D, "Logitech USB Receiver");
+        assert!(node_matches(&rx, "", ""));
+        assert!(node_matches(&rx, "PRO X2 SUPERSTRIKE", "   "));
+    }
+
+    #[test]
+    fn a_request_matches_node_product_or_name() {
+        // the two receivers and the two direct mouse nodes of the test desk
+        let x2_rx = node("/dev/hidraw10", 0xC54D, "Logitech USB Receiver");
+        let x2 = node("/dev/hidraw11", 0x40BD, "Logitech X2 SUPERSTRIKE");
+        let pro_rx = node("/dev/hidraw3", 0xC547, "Logitech USB Receiver");
+        assert!(node_matches(&x2_rx, "PRO X2 SUPERSTRIKE", "hidraw10"));
+        assert!(node_matches(&x2_rx, "PRO X2 SUPERSTRIKE", "C54D"));
+        assert!(node_matches(&x2_rx, "PRO X2 SUPERSTRIKE", "0xc54d"));
+        assert!(node_matches(&x2_rx, "PRO X2 SUPERSTRIKE", "x2 super"));
+        assert!(node_matches(&x2, "", "40bd"));
+        assert!(node_matches(&x2, "", "superstrike"));
+        assert!(node_matches(&pro_rx, "PRO X Wireless", "pro x wireless"));
+        assert!(node_matches(&pro_rx, "PRO X Wireless", "hidraw3"));
+        // the other mouse stays unmatched
+        assert!(!node_matches(&pro_rx, "PRO X Wireless", "c54d"));
+        assert!(!node_matches(&pro_rx, "PRO X Wireless", "x2"));
+        assert!(!node_matches(&x2_rx, "", "0x"));
     }
 }

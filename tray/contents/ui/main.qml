@@ -26,6 +26,7 @@ PlasmoidItem {
     property int dpiValue: 0
     property string version: ""
     property var hist: []
+    property bool stale: false
 
     // tooltip language follows the system locale (same rule as the CLI)
     readonly property bool useJa: Qt.locale().name.substring(0, 2) === "ja"
@@ -34,6 +35,7 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: root.haveData
         ? (root.deviceName || "liGhtHUB") + " " + root.tr("battery", "バッテリー")
+          + (root.stale ? " " + root.tr("(not updating)", "(更新停止)") : "")
         : "liGhtHUB: " + root.tr("waiting for measurement", "計測待ち")
     toolTipSubText: root.haveData
         ? (root.charging ? root.tr("charging", "充電中") : (root.stateText || "—"))
@@ -66,6 +68,7 @@ PlasmoidItem {
             updatedAt = (d && d.t) ? fmtTime(d.t) : "";
             // the monitor keeps writing its version even while the mouse sleeps
             version = (d && typeof d.ver === "string") ? d.ver : "";
+            stale = false;
             return;
         }
         haveData = true;
@@ -78,6 +81,10 @@ PlasmoidItem {
         hist = Array.isArray(d.hist) ? d.hist : [];
         updatedAt = fmtTime(d.t);
         version = (typeof d.ver === "string") ? d.ver : "";
+        // The monitor rewrites the file every 60 s. A file much older than
+        // that means the monitor is gone: show the old numbers as old, do not
+        // present them as a current reading.
+        stale = !d.t || (Date.now() / 1000 - d.t) > 900;
     }
 
     function readStatus() {
@@ -131,7 +138,12 @@ PlasmoidItem {
         // poll here is what makes a DPI/rate change show up in about a second.
         interval: 5000
         running: true
+        repeat: true
         triggeredOnStart: false
+        // repeat is what makes this a poll. Without it a QML Timer fires once,
+        // so the panel froze on whatever the file held five seconds after
+        // plasmashell started - including "?" when the monitor had not read
+        // the mouse yet at that moment.
         onTriggered: root.readStatus()
     }
 
@@ -149,6 +161,7 @@ PlasmoidItem {
         Column {
             anchors.centerIn: parent
             spacing: 1
+            opacity: root.stale ? 0.45 : 1.0
             Item {
                 id: bat
                 width: 24

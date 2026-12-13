@@ -83,17 +83,27 @@ pub struct Node {
     pub pid: u32,
     /// True when the report descriptor declares the HID++ report ids 0x10 and 0x11.
     pub hidpp: bool,
-    #[allow(dead_code)]
-    /// Description as the OS reports it; kept for debugging, not used by any command.
+    /// Description as the OS reports it ("Logitech USB Receiver", ...); also
+    /// what a `--device` filter may name.
     pub name: String,
+}
+
+/// Product ids of the unified receivers, Bolt included. Such a node speaks for
+/// one or more mice and addresses them by device index; a direct mouse node
+/// only exists while that mouse is talking to the host.
+pub fn is_receiver_pid(pid: u32) -> bool {
+    matches!(pid, 0xC530..=0xC54F)
 }
 
 /// Scan for Logitech nodes that expose HID++ report ids 0x10/0x11.
 /// Linux: /sys/class/hidraw. Windows: SetupAPI device interfaces.
 pub fn find_nodes() -> Vec<Node> {
     let mut out = collect_nodes();
-    // Prefer the unified receiver node (we address the mouse by index there).
-    out.sort_by_key(|n| !(n.hidpp && n.pid == 0xC547));
+    // Receiver nodes first: they address their mouse by device index and stay
+    // there even while the mouse itself is asleep. Between two receivers the
+    // order is the one the OS lists them in, so with two mice on two
+    // receivers whichever answers first wins - `device` / --device chooses.
+    out.sort_by_key(|n| !(n.hidpp && is_receiver_pid(n.pid)));
     out
 }
 
@@ -852,6 +862,18 @@ fn platform_open(path: &str) -> Result<(win::HidHandle, Receiver<Vec<u8>>), HidE
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn receivers_are_recognised() {
+        // both receivers on the test desk, plus older ones
+        for pid in [0xC531u32, 0xC539, 0xC547, 0xC548, 0xC54D] {
+            assert!(is_receiver_pid(pid), "{pid:04X}");
+        }
+        // mice are not receivers
+        for pid in [0x4093u32, 0x40BD, 0xC094, 0xC08B] {
+            assert!(!is_receiver_pid(pid), "{pid:04X}");
+        }
+    }
 
     #[test]
     fn hidpp_descriptor_fingerprint() {

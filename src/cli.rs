@@ -13,12 +13,15 @@ pub(crate) struct Invocation {
     pub(crate) args: Vec<String>,
     pub(crate) lang_arg: Option<String>,
     pub(crate) show_rss: bool,
+    pub(crate) device: Option<String>,
 }
 
-/// `--lang ja`, `--lang=ja` and `--peak-rss` are accepted anywhere, including
-/// after the subcommand, so that `liGhtHUB dpi --lang=ja` works as well.
+/// `--lang ja`, `--lang=ja`, `--device c54d`, `--peak-rss` and the like are
+/// accepted anywhere, including after the subcommand, so that
+/// `liGhtHUB dpi --lang=ja` works as well.
 pub(crate) fn parse(raw: &[String]) -> Invocation {
     let mut lang_arg: Option<String> = None;
+    let mut device: Option<String> = None;
     let mut show_rss = false;
     let mut args: Vec<String> = Vec::new();
     let mut i = 0usize;
@@ -31,6 +34,11 @@ pub(crate) fn parse(raw: &[String]) -> Invocation {
         } else if a == "--lang" {
             lang_arg = raw.get(i + 1).cloned();
             i += 1;
+        } else if a == "--device" {
+            device = raw.get(i + 1).cloned();
+            i += 1;
+        } else if let Some(v) = a.strip_prefix("--device=") {
+            device = Some(v.to_string());
         } else {
             args.push(a);
         }
@@ -41,6 +49,7 @@ pub(crate) fn parse(raw: &[String]) -> Invocation {
         args,
         lang_arg,
         show_rss,
+        device,
     }
 }
 
@@ -87,6 +96,21 @@ mod tests {
 
     fn words(text: &str) -> Vec<String> {
         text.split_whitespace().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn the_device_option_is_a_single_string() {
+        assert_eq!(
+            parse(&words("--device c54d status")).device.as_deref(),
+            Some("c54d")
+        );
+        assert_eq!(
+            parse(&words("status --device=x2")).device.as_deref(),
+            Some("x2")
+        );
+        // the value is consumed, not left behind as a subcommand
+        assert_eq!(parse(&words("--device c54d status")).cmd, "status");
+        assert_eq!(parse(&words("status")).device, None);
     }
 
     #[test]

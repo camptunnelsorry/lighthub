@@ -9,19 +9,28 @@ In Japan the same mouse is sold by **Logicool** (Logitech's Japanese brand)
 as "PRO X SUPERLIGHT ワイヤレス ゲーミングマウス", model G-PPD-003WL.
 The mouse self-reports the internal codename "PRO X Wireless" via the HID++
 `deviceName` feature (usb.ids lists the mouse itself, `046d:c094`, under that
-same name); its LIGHTSPEED receiver enumerates as `046d:c547`. Other HID++ 2.0
-gaming mice are likely to work but are **untested**.
+same name); its LIGHTSPEED receiver enumerates as `046d:c547`. Other HID++
+mice are likely to work, but the only devices tested on real hardware are the
+two below.
 
 Verified on real hardware: status, battery, DPI read; all 5 onboard profiles
 match CRC-16/CCITT-FALSE; DPI-stage write → read-back match; profile
 enable/switch/restore; DPI auto-restore after power cycle. Test environment:
 CachyOS, kernel 7.3, Wayland.
 
+A second device tested on real hardware (2026-12-13): **Logicool PRO X2
+SUPERSTRIKE** (HID++ **4.2**; LIGHTSPEED receiver `046d:c54d`, mouse itself
+`046d:40bd`). `status` / `devices` / `device` / `probe` were all run against it —
+battery, bootloader and firmware, and the onboard profiles (5, format 8) all
+read. Its DPI and report rate are not read yet and show as "not reported".
+
 ## Commands
 
 | Feature | Command | Notes |
 | --- | --- | --- |
 | Status (device/FW/battery/DPI/rate) | `liGhtHUB status` | |
+| List the mice that are connected | `liGhtHUB devices` | node / product id / device-index / name / battery. They are tried in this order and the first one that answers is used (rows that do not answer are shown too) |
+| Choose which mouse to use | `liGhtHUB device <word>` / `device clear` | part of a name, a product id (`c547`) or a node name. Saved, so the resident `monitor` follows the same mouse; `--device <word>` overrides one run only |
 | DPI (temporary) | `liGhtHUB dpi set 1600` | Volatile; resets to the onboard profile value after sleep |
 | List settable DPI values | `liGhtHUB dpi list` | |
 | Polling rate get/set | `liGhtHUB rate get` / `set 1000` | Volatile |
@@ -46,6 +55,28 @@ CachyOS, kernel 7.3, Wayland.
 | Raw HID++ request | `liGhtHUB raw 2201 2` | Debug; `--idx N` selects the device |
 | HID++ feature table | `liGhtHUB probe` | |
 | Version | `liGhtHUB --version` / `-V` | |
+
+## When more than one mouse is connected
+
+One process handles one device (the status JSON holds one device too). With two
+mice attached:
+
+1. By default the receiver nodes that can speak HID++ are tried in the order the
+   operating system lists them, and **the first one that answers** is used. A
+   sleeping mouse does not answer, so the other one takes its place, and the
+   panel follows whichever answers first
+2. Pin one: `liGhtHUB device <word>`. It is saved, so later runs, the resident
+   `monitor` and therefore the panel applet all follow that same mouse.
+   `liGhtHUB device clear` removes the pin and returns to the rule above
+3. Override one run only: `liGhtHUB --device <word> status`
+
+`<word>` may be part of a device name (`x2`), a product id (`c547`) or a node
+name (`hidraw10`); `liGhtHUB devices` prints the candidates. `device-index` is
+how a receiver tells several mice apart — it is always 1 for one mouse per
+receiver.
+
+Settings (`monitor on|off` and `device`) live in `~/.config/liGhtHUB/config.toml`
+on Linux and `%LOCALAPPDATA%\liGhtHUB\config.toml` on Windows.
 
 ## Output language
 

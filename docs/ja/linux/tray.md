@@ -38,6 +38,11 @@ bash install-tray.sh           # applet + systemd user service を導入
 - plasmashell への `QML_XHR_ALLOW_FILE_READ=1` drop-in 配置（Plasma 6 は
   `file://` XHR が既定で無効。無いとアイコンの枠だけ出て % 数値が表示されない）
 
+applet が status.json を読むのは5秒ごとで、デバイスには触れません。ファイルが
+無いときは「計測待ち」、`"ok": false` が書かれているときはツールチップに理由
+（例: デバイス取得不可）と最終更新時刻が出ます。マウスを2台つないでいるときに
+どの1台が出るかは [monitorとappletの構成](monitor.md) を参照。
+
 applet なしで常駐monitorだけの場合は、0.1.14〜は `liGhtHUB monitor on` が
 同じuser serviceを自分で登録します（実行中のbinaryを指す。スクリプト不要）。
 `liGhtHUB monitor status` で有効・稼働の状態が見え、`liGhtHUB monitor off`
@@ -54,5 +59,6 @@ applet なしで常駐monitorだけの場合は、0.1.14〜は `liGhtHUB monitor
 ## 削除
 
 `bash uninstall.sh`（clone 内で実行）でサービス・applet・drop-in・状態ファイルを
-一括削除します（[linux.ja.md(install.md#削除気に入らなかった場合)）。
+一括削除します（[インストール](install.md#削除気に入らなかった場合)の「削除」も
+参照）。
 ウィジェットだけ消す場合は、パネルで右クリック → パネルから削除。
