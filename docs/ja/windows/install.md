@@ -11,7 +11,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| `liGhtHUB.exe` | 本体（約0.42 MB、依存クレートゼロ。背景アプリ兼CLI） |
+| `liGhtHUB.exe` | 本体（約0.43 MB、依存クレートゼロ。背景アプリ兼CLI） |
 | `uninstall.ps1` / `uninstall.bat` | 削除（bat はダブルクリックで実行） |
 
 exe は**バックグラウンド アプリ**です。コンソール窓を作らずに稼働し、
@@ -94,7 +94,7 @@ rustup で Rust を導入してから:
 cargo build --release    # -> target\release\liGhtHUB.exe
 ```
 
-Releases に載っている exe は 418,816 bytes・依存クレートゼロです
+Releases に載っている exe は 425,984 bytes・依存クレートゼロです
 （GitHub既定のWindowsツールチェーンで `cargo build --release` を実行してビルド）。
 サイズ最適化用のnightly手順でローカルビルドすると 440,320 bytes になったため、
 Windows ではその手順を使っていません。効くのはLinux側だけのようです。

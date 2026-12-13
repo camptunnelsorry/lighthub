@@ -12,8 +12,8 @@ receiver `046d:c54d`, mouse itself `046d:40bd`), is also verified on Linux;
 other models remain untested. liGhtHUB reads and writes the
 mouse over HID++ 2.0: battery, DPI, polling rate, button remaps and DPI
 shift — all stored on the mouse's onboard memory, so settings survive after
-the app closes and on other operating systems. The binary is 0.43 MB
-(432,696 bytes in the v0.1.17 archive) with zero dependency crates; the resident
+the app closes and on other operating systems. The binary is 0.44 MB
+(439,880 bytes in the v0.1.18 archive) with zero dependency crates; the resident
 monitor uses about 2.7 MB RSS.
 
 ## Try it

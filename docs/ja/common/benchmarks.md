@@ -20,6 +20,7 @@
 | --- | --- | --- |
 | liGhtHUB monitor | 約3.0 MB（稼働中サービス実測・夕再測。朝は約2.9 MB） | 0.00 秒/45秒 |
 | liGhtHUB watch | 2.8 MB（夕再測。朝は2.7 MB） | 0.00 秒/45秒 |
+| liGhtHUB monitor（0.1.18 / 2026-12-13） | 2.8 MB（`monitor 60` を13分動かした後の `VmRSS` と `VmHWM` が 2,824 kB。受信機2台つながった状態） | 上の行と同じ |
 | liGhtHUB monitor（0.1.17 / 2026-12-12） | 2.7 MB（`monitor 60` を90秒: 15秒と45秒で 2,712 kB、90秒で 2,848 kB） | 90秒窓では測定不能（`/proc` のCPU目盛りが10ms単位で、`monitor 60` は90秒で1回しか動かない）。59分間の strace 実測では 149.6 ms / 3,422 回 = CPU 0.004%（2026-12-11） |
 | ratbagd (libratbag) | 7.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 24.0 MB | 0.07 秒/45秒 |
@@ -52,6 +53,9 @@ liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
 | | サイズ |
 | --- | --- |
 | liGhtHUB（0.1.8 時点） | 単一ファイル 約0.6 MB（593,960 bytes） |
+| liGhtHUB 0.1.18（linux x86_64） | 439,880 bytes（公開アーカイブ 217,789 bytes。`scripts/build-release.sh` のローカルビルドは 439,448 bytes） |
+| liGhtHUB 0.1.18（linux aarch64） | 484,264 bytes（musl静的リンク。公開アーカイブ 271,094 bytes） |
+| liGhtHUB 0.1.18（windows exe） | 425,984 bytes（zip 220,341 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
 | liGhtHUB 0.1.17（linux x86_64） | 432,696 bytes（公開アーカイブ 214,239 bytes。`scripts/build-release.sh` のローカルビルドは 432,336 bytes） |
 | liGhtHUB 0.1.17（linux aarch64） | 477,640 bytes（musl静的リンク。公開アーカイブ 267,709 bytes） |
 | liGhtHUB 0.1.17（windows exe） | 418,816 bytes（zip 216,913 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |

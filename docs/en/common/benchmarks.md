@@ -20,6 +20,7 @@ date and version of every number remain visible.
 | --- | --- | --- |
 | liGhtHUB monitor | ~3.0 MB (measured, live service, evening re-run; ~2.9 MB morning) | 0.00 s/45 s |
 | liGhtHUB watch | 2.8 MB (evening re-run; 2.7 MB morning) | 0.00 s/45 s |
+| liGhtHUB monitor (0.1.18 / 2026-12-13) | 2.8 MB (`VmRSS` = `VmHWM` 2,824 kB after 13 min of `monitor 60`, with two receivers connected) | same interval |
 | liGhtHUB monitor (0.1.17 / 2026-12-12) | 2.7 MB (`monitor 60` for 90 s: 2,712 kB at 15 s and 45 s, 2,848 kB at 90 s) | not measurable in a 90 s window (`/proc` CPU is counted in 10 ms ticks and `monitor 60` runs once in 90 s). Over 59 min under strace: 149.6 ms of CPU / 3,422 calls = 0.004% (2026-12-11) |
 | ratbagd (libratbag) | 7.8 MB | ~0 |
 | pxmouse daemon (Python) | 24.0 MB | 0.07 s/45 s |
@@ -53,6 +54,9 @@ unchanged since 0.1.6.
 | | size |
 | --- | --- |
 | liGhtHUB binary (as of 0.1.8) | ~0.6 MB single file (593,960 bytes) |
+| liGhtHUB 0.1.18 (linux x86_64) | 439,880 bytes (published archive 217,789 bytes; a local `scripts/build-release.sh` build is 439,448 bytes) |
+| liGhtHUB 0.1.18 (linux aarch64) | 484,264 bytes (musl static; published archive 271,094 bytes) |
+| liGhtHUB 0.1.18 (windows exe) | 425,984 bytes (zip 220,341 bytes; the Windows CI job runs plain `cargo build --release`, no size-tuned recipe) |
 | liGhtHUB 0.1.17 (linux x86_64) | 432,696 bytes (published archive 214,239 bytes; a local `scripts/build-release.sh` build is 432,336 bytes) |
 | liGhtHUB 0.1.17 (linux aarch64) | 477,640 bytes (musl static; published archive 267,709 bytes) |
 | liGhtHUB 0.1.17 (windows exe) | 418,816 bytes (zip 216,913 bytes; the Windows CI job runs plain `cargo build --release`, no size-tuned recipe) |

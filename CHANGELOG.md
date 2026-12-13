@@ -66,6 +66,11 @@ winget-pkgs への申請は当面行わない。
 - 実サイズ: 同じリリース手順（nightly + `-Z build-std` +
   `-C force-unwind-tables=n`）で linux x86_64 が 439,448 B。0.1.17 の
   432,336 B から +7,112 B（約1.6%増）で、0.5 MB 未満は維持
+- 公開アセットの実数（v0.1.18）: linux x86_64 の liGhtHUB が 439,880 B
+  （tar.gz 217,789 B）、linux aarch64 が 484,264 B（271,094 B）、windows exe が
+  425,984 B（zip 220,341 B）。0.1.17 の公開値から +6,624〜+7,184 B。
+  常駐 monitor の RSS は 13分後に VmRSS=VmHWM=2,824 kB（受信機2台つながった状態）
+  で、0.1.17 の 2,712〜2,848 kB と同水準
 
 **English**
 - Fixed (applet): the panel widget read status.json only once. The `Timer` in
@@ -125,6 +130,11 @@ winget-pkgs への申請は当面行わない。
 - Size: with the same release recipe (nightly + `-Z build-std` +
   `-C force-unwind-tables=n`) linux x86_64 is 439,448 B — +7,112 B over
   0.1.17's 432,336 B (about 1.6%), still under 0.5 MB
+- Published assets (v0.1.18): linux x86_64 binary 439,880 B (tar.gz 217,789 B),
+  linux aarch64 484,264 B (271,094 B), windows exe 425,984 B (zip 220,341 B) —
+  +6,624 to +7,184 B over the 0.1.17 assets. The resident monitor held
+  VmRSS=VmHWM=2,824 kB after 13 min with two receivers connected, in line with
+  0.1.17's 2,712-2,848 kB
 
 ## Docs-only — 2026-12-12（ベンチマークを 0.1.17 で測り直し / benchmarks re-measured on 0.1.17）
 

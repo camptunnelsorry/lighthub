@@ -9,11 +9,11 @@ No GUI suite, and no daemon unless you opt in.
 
 Written in Rust with **zero dependencies** (std only):
 
-- one binary: 432,696 bytes on Linux x86_64 (inside a 214,239-byte .tar.gz),
-  477,640 on Linux aarch64 (267,709-byte .tar.gz), 418,816 on Windows
-  (216,913-byte .zip) — these are the contents of the published v0.1.17 assets; a
-  local `scripts/build-release.sh` build gives 432,336 / 477,448, and the Windows
-  CI job builds with plain `cargo build --release` rather than the size-tuned recipe
+- one binary: 439,880 bytes on Linux x86_64 (inside a 217,789-byte .tar.gz),
+  484,264 on Linux aarch64 (271,094-byte .tar.gz), 425,984 on Windows
+  (220,341-byte .zip) — these are the contents of the published v0.1.18 assets; a
+  local `scripts/build-release.sh` build gives 439,448, and the Windows CI job
+  builds with plain `cargo build --release` rather than the size-tuned recipe
 - optional resident monitor: ~2.7 MB RSS (Linux, measured 2026-12-12) / 5.4 MB
   WorkingSet at start
   (Windows, 1 sample; [numbers](docs/en/windows/README.md))
@@ -62,7 +62,7 @@ Written in Rust with **zero dependencies** (std only):
 | Solaar | GUI/CLI | effectively none (Linux-centric) | the Linux standard, battery management | Windows port never landed |
 | OpenLogi | GUI+CLI | yes (Rust) | JSON automation API, DPI/SmartShift | ships a GUI, larger footprint |
 | Freenapse (Razer) | single EXE | native | ~1 MB, no installer, no resident | Razer only, no Logitech support |
-| liGhtHUB | CLI only | yes | ~0.42 MB single binary (Windows) / 0.43 MB (Linux), zero deps, writes to the mouse's own flash | no GUI on Windows (KDE panel widget on Linux), two verified devices |
+| liGhtHUB | CLI only | yes | ~0.43 MB single binary (Windows) / 0.44 MB (Linux), zero deps, writes to the mouse's own flash | no GUI on Windows (KDE panel widget on Linux), two verified devices |
 
 The closest competitor is **OpenLogi** — having a CLI is no longer the
 differentiator, so the pitch is the extreme weightlessness (**no GUI, one
@@ -179,7 +179,7 @@ different roles:
 | goal | device setup across many brands | monitoring + CLI automation for one verified device |
 | where you use it | browser (Chromium only) + optional Bridge | terminal, scripts, cron/SSH, KDE panel (Linux) |
 | battery/DPI always visible | while the browser page is open | always (resident service ~2.7 MB) |
-| resident cost | nothing resident; while open = browser-tab cost | ~2.7 MB resident, ~0.43 MB binary |
+| resident cost | nothing resident; while open = browser-tab cost | ~2.7 MB resident, ~0.44 MB binary |
 | device breadth | 269 devices / 40+ brands | 2 verified models (G PRO X SUPERLIGHT, PRO X2 SUPERSTRIKE) |
 | onboard-flash writes | setup changes | CRC-verified profile/DPI writes, backup/restore/copy |
 | license | AGPL-3.0 | MIT (independent implementation) |
