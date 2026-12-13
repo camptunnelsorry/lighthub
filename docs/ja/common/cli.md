@@ -18,9 +18,13 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 
 2機種目として実機確認（2026-12-13）: **Logicool PRO X2 SUPERSTRIKE**
 （HID++ **4.2**。LIGHTSPEEDレシーバー `046d:c54d`、マウス本体 `046d:40bd`）。
-`status` / `devices` / `device` / `probe` を実機で確認 — 電池、ブートローダと
-ファームウェア、オンボードプロファイル（5件・format 8）が読めます。DPIと
-ポーリングレートは未取得で、「未取得」と出します（この機種向けの照会が未実装）
+`status` / `devices` / `device` / `probe` / `rate` / `dpi` / `profile show` を
+実機で確認 — 電池、ブートローダとファームウェア、オンボードプロファイル
+（5件・format 8）のDPIステージとボタン割当、DPI（現在値・既定値・設定可能な
+値）、ポーリングレート（現在値・設定可能な値）が読めます。この機種は古い
+`0x2201` / `0x8060` を持たないので、DPIは `0x2202`、レートは `0x8061` 経由で
+同じ意味になるよう読みます。逆に `dpi set` / `rate set` の書き込みはこの機体に
+拒否された（実測。下記「機体固有の挙動」にerrorコードを残してある）。
 
 ## コマンド一覧
 
@@ -29,9 +33,9 @@ CRC-16/CCITT-FALSE 一致、DPIステージ書き込み→読み戻し一致、
 | 状態表示（デバイス/FW/バッテリー/DPI/ポーリング） | `liGhtHUB status` | |
 | 接続中のマウス一覧 | `liGhtHUB devices` | ノード / product ID / device-index / 機種名 / 電池。この順で試し、最初に答えた1台が使われる（応答なしの行も表示される） |
 | 使う1台の指定・解除 | `liGhtHUB device <語>` / `device clear` | 機種名の一部・product ID（`c547`）・ノード名のいずれか。設定に保存され、常駐 `monitor` も同じ1台を見る。その実行だけ変えるには `--device <語>` |
-| DPI の一時変更 | `liGhtHUB dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る |
-| 設定可能なDPI一覧 | `liGhtHUB dpi list` | |
-| ポーリングレート表示・一時変更 | `liGhtHUB rate get/set 1000` | 揮発性 |
+| DPI の一時変更 | `liGhtHUB dpi set 1600` | 揮発性。スリープ復帰後はプロファイル値に戻る。`dpi list` に出る値のみ受け付ける。HID++ 4.2 の機種では機体が拒否する（「機体固有の挙動」）|
+| 設定可能なDPI一覧 | `liGhtHUB dpi list` | 機種によって数百個になることがある（新しい機種は5刻みの域が広い） |
+| ポーリングレート表示・一覧・一時変更 | `liGhtHUB rate get` / `rate list` / `rate set 1000` | 揮発性。値はHz指定。設定できる値は機種依存で `rate list` に出る（古い機種は125-1000、新しい機種は8000まで）。HID++ 4.2 の機種では読み取りのみで、書き込みは機体が拒否する |
 | オンボードプロファイル一覧・中身の表示 | `liGhtHUB profile show / show-all` | G HUBで設定した内容がそのまま読める |
 | DPIステージの永続保存 | `liGhtHUB profile set-dpi active 400,800,1600` | 書き込み後に読み戻し検証+CRC |
 | 既定DPIステージ | `liGhtHUB profile set-default active 1` | |
@@ -102,11 +106,35 @@ PCを再起動しても維持したい設定（DPIなど）は、**オンボー�
 Flashに保存されるため、PC側に何も常駐させなくても電源投入時に復帰します。
 書き込みは必ず読み戻し+CRC検証を行いますが、不安な場合は先に
 `profile backup` をおすすめします。
+PRO X2 SUPERSTRIKEではどちらも行わない（ライブ変更は機体に拒否され、形式8の
+profileはまだ書き戻していない。下記「機体固有の挙動」）。
 
 ## 機体固有の挙動（「照会非対応」と出る行の理由）
+
+PRO X SUPERLIGHT（HID++ 4.1、プロファイル形式4）:
 
 - リンク (0x1D4B): この機体は照会非対応。リンク・スリープはプッシュ通知で
   届く（`listen` で確認）
 - LED (0x8070): ファームウェア駆動。すべての照会が error 0x05 を返す
 - ホスト側ボタン再定義 (0x1B04): この機種は非搭載
 - リフトオフ距離・軸別DPI: 機能なし／書き込み拒否（根拠は CHANGELOG.md）
+
+PRO X2 SUPERSTRIKE（HID++ 4.2、プロファイル形式8）:
+
+- DPI (0x2201) とポーリングレート (0x8060): この機種は持たない。同じ情報を
+  `0x2202`（軸別DPI・センサー既定値）と `0x8061`（125-8000 Hz）から読む
+- LED: 発光機能のfeature自体が無い（`probe` に出ない）。点灯は機体側で、
+  liGhtHUB 側から制御できるものがない
+- プロファイル形式8ではDPI欄・ボタン欄の位置が違うため、`profile show` での
+  読み取りのみ対応。`profile set-dpi` / `set-default` / `set-button` の
+  書き込みは並びが未確認なので行わない
+- `dpi set` と `rate set` は機体に拒否された（実測）。`dpi set` は
+  `HID++ error 0x05（LogitechInternal）`、`rate set` は値を変えても
+  `HID++ error 0x02（InvalidArgument）`。この機種のDPIとレポートレートは
+  オンボードプロファイルに載っており（`profile show` で読める）、拒否する
+  理由はfirmwareの実装依存で未確認。拒否された場合は読み取り専用である旨の
+  「注」もあわせて表示する
+- 既定DPIが2箇所に分かれている: sector の 0x01 に入っている index（実測では 3 =
+  2400）と、`dpi get` が答えるセンサー側の既定値（実測では 800）が食い違った。
+  `profile show` は sector の値を「既定ステージ」として出し、違う値のときに限り
+  「注」としてセンサーの値も書く。どちらを既定として扱うべきかは未確認

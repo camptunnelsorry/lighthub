@@ -79,10 +79,14 @@ const FEATURE_NAMES: &[(u16, &str)] = &[
     (0x1D4B, "wirelessDeviceStatus"),
     (0x2200, "mousePointer"),
     (0x2201, "adjustableDpi"),
+    (0x2202, "extendedAdjustableDpi"),
+    (0x2250, "xyStats"),
+    (0x2251, "wheelStats"),
     (0x8060, "reportRate"),
     (0x8061, "extendedReportRate"),
     (0x8070, "colorLedEffects"),
     (0x8071, "rgbLedEffects"),
+    (0x8090, "modeStatus"),
     (0x8100, "onboardProfiles"),
     (0x8110, "mouseButtonSpy"),
     (0x8111, "latencyMonitoring"),
@@ -383,27 +387,43 @@ fn print_status_core(d: &mut Hidpp) -> Result<(), HidError> {
             t("unavailable", "取得できず")
         ),
     }
-    match (d.dpi_get(), d.rate_get_ms(), d.rate_list()) {
-        (Ok((cur, def)), Ok(ms), Ok(rates)) if ms > 0 => {
-            println!(
-                "DPI: {} {cur} ({} {def})",
-                t("current", "現在"),
-                t("profile default", "プロファイル既定")
-            );
-            let hz: Vec<String> = rates.iter().map(|r| r.to_string()).collect();
-            println!(
-                "{}: {} Hz ({}: {})",
-                t("polling", "ポーリング"),
-                1000 / ms as u32,
-                t("configurable", "設定可能な値"),
-                hz.join(", ")
-            );
-        }
-        _ => println!(
+    // The two features are independent: a device can answer one and not the other, and each
+    // generation answers on a different feature id.
+    let dpi = d.dpi_get().ok().filter(|(cur, _)| *cur > 0);
+    let rate = d.rate_hz().ok().filter(|hz| *hz > 0);
+    match (dpi, rate) {
+        (None, None) => println!(
             "DPI/{}: {}",
             t("polling", "ポーリング"),
             t("not available", "未取得")
         ),
+        (dpi, rate) => {
+            if let Some((cur, def)) = dpi {
+                if def > 0 {
+                    println!(
+                        "DPI: {} {cur} ({} {def})",
+                        t("current", "現在"),
+                        t("profile default", "プロファイル既定")
+                    );
+                } else {
+                    println!("DPI: {} {cur}", t("current", "現在"));
+                }
+            }
+            if let Some(hz) = rate {
+                match d.rate_list() {
+                    Ok(list) if !list.is_empty() => println!(
+                        "{}: {hz} Hz ({}: {})",
+                        t("polling", "ポーリング"),
+                        t("configurable", "設定可能な値"),
+                        list.iter()
+                            .map(|r| r.to_string())
+                            .collect::<Vec<String>>()
+                            .join(", ")
+                    ),
+                    _ => println!("{}: {hz} Hz", t("polling", "ポーリング")),
+                }
+            }
+        }
     }
     if let Ok(info) = d.profiles_info() {
         let (_, fmt, _, count, _count_oob, buttons, _sectors, sector_size) = info;
@@ -448,7 +468,7 @@ fn cmd_ratemeter(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(5)
         .clamp(1, 60);
-    let configured = d.rate_get_ms().map(|ms| 1000 / ms as u32).ok();
+    let configured = d.rate_hz().ok();
     println!(
         "{}",
         fmt(
@@ -564,8 +584,8 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 );
                 return Ok(());
             };
-            let list = d.dpi_list()?;
-            if !list.contains(&(v as u32)) {
+            let list = d.dpi_list().unwrap_or_default();
+            if !list.is_empty() && !list.contains(&(v as u32)) {
                 println!(
                     "{}: {v} {}",
                     t("warning", "警告"),
@@ -575,7 +595,10 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                     )
                 );
             }
-            d.dpi_set(v)?;
+            if let Err(e) = d.dpi_set(v) {
+                note_write_refused(&mut d);
+                return Err(e);
+            }
             let (cur, _) = d.dpi_get()?;
             println!(
                 "{}",
@@ -602,17 +625,39 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     Ok(())
 }
 
+/// On the HID++ 4.2 models the live DPI and rate writes are answered with an
+/// error by the firmware (measured on the PRO X2 SUPERSTRIKE: `0x2202`
+/// SetSensorDpiParameters -> LogitechInternal, `0x8061` SetReportRate ->
+/// InvalidArgument) because those values are carried inside the on-board
+/// profile. A note pointing at where the value lives is more use than a bare
+/// protocol code.
+fn note_write_refused(d: &mut Hidpp) {
+    if d.has(0x2202) || d.has(0x8061) {
+        println!(
+            "{}",
+            t(
+                "note: this model carries that value inside its onboard profile and the firmware refused the live change. liGhtHUB can read it (profile show) but cannot rewrite a format 8 sector yet; the vendor software can.",
+                "注: この機体はその値をオンボードプロファイルに載せており、ライブ変更はfirmwareに拒否されました。liGhtHUB は読み取り（profile show）に対応していますが、形式8のセクターはまだ書き換えられません。書き換えはメーカーのソフトウェア側で行えます。",
+            )
+        );
+    }
+}
+
 fn cmd_rate(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     let sub = args.first().map(|s| s.as_str()).unwrap_or("get");
     match sub {
         "get" => {
-            let ms = d.rate_get_ms()?;
-            println!(
-                "{}: {} Hz ({} ms)",
-                t("polling", "ポーリング"),
-                1000 / ms as u32,
-                ms
-            );
+            let hz = d.rate_hz()?;
+            if hz <= 1000 {
+                println!(
+                    "{}: {} Hz ({} ms)",
+                    t("polling", "ポーリング"),
+                    hz,
+                    1000 / hz as u32
+                );
+            } else {
+                println!("{}: {} Hz", t("polling", "ポーリング"), hz);
+            }
         }
         "list" => {
             let rates = d.rate_list()?;
@@ -624,22 +669,22 @@ fn cmd_rate(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             );
         }
         "set" => {
-            let Some(hz) = args.get(1).and_then(|s| s.parse::<u32>().ok()) else {
-                println!("usage: liGhtHUB rate set <125|250|500|1000>");
+            let Some(hz) = args.get(1).and_then(|s| s.parse::<u16>().ok()) else {
+                println!("usage: liGhtHUB rate set <125|250|500|1000|2000|4000|8000>");
                 return Ok(());
             };
-            if d.rate_list()?.contains(&(hz as u16)) {
-                d.rate_set_ms((1000 / hz) as u8)?;
-                let cur = d.rate_get_ms()?;
+            if d.rate_list()?.contains(&hz) {
+                if let Err(e) = d.rate_set_hz(hz) {
+                    note_write_refused(&mut d);
+                    return Err(e);
+                }
+                let cur = d.rate_hz()?;
                 println!(
                     "{}",
                     fmt(
                         "polling: {hz} Hz set (current: {cur} Hz)",
                         "ポーリング: {hz} Hz を設定（現在値: {cur} Hz）",
-                        &[
-                            ("{hz}", (1000 / cur as u32).to_string()),
-                            ("{cur}", (1000 / cur as u32).to_string()),
-                        ]
+                        &[("{hz}", hz.to_string()), ("{cur}", cur.to_string())]
                     )
                 );
                 println!(
@@ -739,11 +784,43 @@ fn write_verified(d: &mut Hidpp, sector: u16, sec: &[u8]) -> Result<(), HidError
     Ok(())
 }
 
+/// Where a profile sector keeps its DPI stages and its button table.
+///
+/// Format 4 (G PRO X SUPERLIGHT, read off a live sector) keeps five DPI values as u16-LE
+/// two bytes apart from byte 3, and its button table at 0x20. Format 8 (PRO X2 SUPERSTRIKE,
+/// read off all five of its sectors) starts the same list at byte 4 with one five-byte
+/// record per stage — X and Y as u16-LE followed by a marker byte — and moves the button
+/// table to 0x30. The default stage index stays at byte 1 in both.
+fn sector_layout(fmt: u8) -> (usize, usize, usize) {
+    match fmt {
+        8 => (4, 5, 0x30),
+        _ => (3, 2, 0x20),
+    }
+}
+
+/// DPI stages inside a sector, stopping at the first empty entry.
+fn profile_stages(sec: &[u8], dpi_at: usize, stride: usize) -> Vec<u16> {
+    let mut out: Vec<u16> = Vec::new();
+    for k in 0..8 {
+        let at = dpi_at + k * stride;
+        if at + 1 >= sec.len() {
+            break;
+        }
+        let v = u16::from_le_bytes([sec[at], sec[at + 1]]);
+        if v == 0 || v == 0xFFFF {
+            break;
+        }
+        out.push(v);
+    }
+    out
+}
+
 fn show_profile(
     d: &mut Hidpp,
     sector: u16,
     sector_size: u16,
     button_count: u8,
+    prof_fmt: u8,
 ) -> Result<(), HidError> {
     let sec = d.dump_sector(sector, sector_size)?;
     println!(
@@ -762,11 +839,18 @@ fn show_profile(
         },
         t("stored", "記憶")
     );
-    let default_idx = sec[1];
-    let stages: Vec<u16> = (0..5)
-        .map(|k| u16::from_le_bytes([sec[3 + 2 * k], sec[4 + 2 * k]]))
-        .filter(|v| *v != 0 && *v != 0xFFFF)
-        .collect();
+    let (dpi_at, stride, buttons_at) = sector_layout(prof_fmt);
+    if prof_fmt != 4 && prof_fmt != 8 {
+        println!(
+            "{}: format {prof_fmt} {}",
+            t("warning", "警告"),
+            t(
+                "layout not confirmed; reading it as format 4",
+                "の並びは未確認のため format 4 として読みます"
+            )
+        );
+    }
+    let stages = profile_stages(&sec, dpi_at, stride);
     println!(
         "{}: {}",
         t("DPI stages", "DPIステージ"),
@@ -776,16 +860,39 @@ fn show_profile(
             .collect::<Vec<_>>()
             .join(", ")
     );
-    if (default_idx as usize) < stages.len() {
+    // Byte 1 of a sector holds the default stage index in both layouts on the tested devices,
+    // so it is reported as what the profile itself stores. A format 8 device also keeps a
+    // default inside the sensor, and on the tested one the two differ (byte 1 said stage 3 =
+    // 2400 while the sensor answered 800). Rather than picking a side, the difference is shown.
+    let default_idx = sec[1] as usize;
+    if default_idx < stages.len() {
         println!(
             "{}: {} (index {default_idx})",
             t("default stage", "既定ステージ"),
-            stages[default_idx as usize]
+            stages[default_idx]
         );
+    }
+    if prof_fmt != 4 {
+        if let Ok((_, def)) = d.dpi_get() {
+            if stages.iter().position(|v| *v == def) != Some(default_idx) {
+                println!(
+                    "{}: {}",
+                    t("note", "注"),
+                    fmt(
+                        "the sensor itself answers {def} as its default, which is not this stage",
+                        "センサー自身が既定値として答えた {def} は、このステージではありません",
+                        &[("{def}", def.to_string())]
+                    )
+                );
+            }
+        }
     }
     let buttons = mouse_buttons();
     for b in 0..button_count as usize {
-        let off = 0x20 + 4 * b;
+        let off = buttons_at + 4 * b;
+        if off + 3 >= sec.len() {
+            break;
+        }
         let desc = describe_button(&sec[off..off + 4]);
         let label = buttons.get(b).copied().unwrap_or(t("button", "ボタン"));
         println!(
@@ -915,6 +1022,24 @@ fn cmd_buttons(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     Ok(())
 }
 
+/// Field edits inside a sector assume the format 4 layout above. A format 8 sector has not
+/// been written back and re-read by a device yet, so those three commands stay read-only
+/// there; `profile dpi-index` and `profile copy/restore` work on both.
+fn refuse_layout_write(prof_fmt: u8) -> bool {
+    if prof_fmt != 4 {
+        println!(
+            "{}",
+            fmt(
+                "writing DPI or button fields is not supported for profile format {prof_fmt} (read-only). profile dpi-index, copy and restore still work.",
+                "プロファイル形式 {prof_fmt} のDPI欄・ボタン欄の書き込みには未対応です（読み取りのみ）。profile dpi-index / copy / restore はそのまま使えます。",
+                &[("{prof_fmt}", prof_fmt.to_string())]
+            )
+        );
+        return true;
+    }
+    false
+}
+
 fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     let (mem_model, prof_fmt, macro_fmt, _count, _count_oob, button_count, _sectors, sector_size) =
         d.profiles_info()?;
@@ -960,10 +1085,10 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     let sub = args.first().map(|s| s.as_str()).unwrap_or("list");
     match sub {
         "list" => {}
-        "show" => show_profile(&mut d, active, sector_size, button_count)?,
+        "show" => show_profile(&mut d, active, sector_size, button_count, prof_fmt)?,
         "show-all" => {
             for (sector, _) in &entries {
-                show_profile(&mut d, *sector, sector_size, button_count)?;
+                show_profile(&mut d, *sector, sector_size, button_count, prof_fmt)?;
             }
         }
         "select" => {
@@ -1005,6 +1130,9 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             }
         }
         "set-dpi" => {
+            if refuse_layout_write(prof_fmt) {
+                return Ok(());
+            }
             let Some(target) = args.get(1) else {
                 println!("usage: liGhtHUB profile set-dpi <number|active> <v1,v2,...>");
                 return Ok(());
@@ -1080,6 +1208,9 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             );
         }
         "set-default" => {
+            if refuse_layout_write(prof_fmt) {
+                return Ok(());
+            }
             let Some(target) = args.get(1) else {
                 println!("usage: liGhtHUB profile set-default <number|active> <0..4>");
                 return Ok(());
@@ -1103,6 +1234,9 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             );
         }
         "set-button" => {
+            if refuse_layout_write(prof_fmt) {
+                return Ok(());
+            }
             let Some(target) = args.get(1) else {
                 println!(
                     "usage: liGhtHUB profile set-button <number|active> <0..{}> <left|right|middle|back|forward|none|key:XX|macro:XX|raw:XXXXXXXX>",
@@ -1339,8 +1473,8 @@ fn cmd_watch(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             Ok((cur, _)) => cur.to_string(),
             Err(_) => "?".into(),
         };
-        let rate = match d.rate_get_ms() {
-            Ok(ms) => format!("{} Hz", 1000 / ms as u32),
+        let rate = match d.rate_hz() {
+            Ok(hz) => format!("{hz} Hz"),
             Err(_) => "?".into(),
         };
         println!(
@@ -1558,6 +1692,34 @@ fn battery_crossing(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn profile_offsets_follow_the_sector_format() {
+        // A format 8 sector as read off the PRO X2 SUPERSTRIKE: default stage index at byte
+        // 1, DPI stages as X/Y pairs from byte 4, button table at 0x30.
+        let mut sec = vec![0u8; 255];
+        sec[1] = 3;
+        for (i, v) in [800u16, 1200, 1600, 2400, 3200].iter().enumerate() {
+            let o = 4 + 5 * i;
+            sec[o..o + 2].copy_from_slice(&v.to_le_bytes());
+            sec[o + 2..o + 4].copy_from_slice(&v.to_le_bytes());
+            sec[o + 4] = 2;
+        }
+        sec[0x30..0x34].copy_from_slice(&[0x80, 0x01, 0x00, 0x01]);
+        assert_eq!(sector_layout(8), (4, 5, 0x30));
+        assert_eq!(
+            profile_stages(&sec, 4, 5),
+            vec![800, 1200, 1600, 2400, 3200]
+        );
+
+        // The older format keeps its own offsets and a two-byte stage record.
+        let mut old = vec![0u8; 255];
+        old[1] = 1;
+        old[3..5].copy_from_slice(&800u16.to_le_bytes());
+        old[5..7].copy_from_slice(&1800u16.to_le_bytes());
+        assert_eq!(sector_layout(4), (3, 2, 0x20));
+        assert_eq!(profile_stages(&old, 3, 2), vec![800, 1800]);
+    }
 
     #[test]
     fn asset_needle_selects_the_machines_arch() {

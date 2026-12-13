@@ -5,7 +5,7 @@
 //! community documentation; this is an independent implementation, not derived
 //! from any Logitech binary or source.
 
-use crate::lang::t;
+use crate::lang::{fmt, t};
 use std::collections::BTreeMap;
 #[cfg(unix)]
 use std::fs::File;
@@ -43,7 +43,19 @@ impl std::fmt::Display for HidError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             HidError::Io(s) => write!(f, "I/O: {s}"),
-            HidError::Proto(c) => write!(f, "HID++ error 0x{c:02X}"),
+            HidError::Proto(c) => write!(
+                f,
+                "{}",
+                fmt(
+                    "HID++ error {code} ({name})",
+                    "HID++ error {code}（{name}）",
+                    &[
+                        ("{code}", format!("0x{c:02X}")),
+                        // The names are the public protocol's own; only the brackets differ.
+                        ("{name}", error_name(*c).to_string()),
+                    ],
+                )
+            ),
             HidError::NoNode => write!(
                 f,
                 "{}",
@@ -72,6 +84,24 @@ impl std::fmt::Display for HidError {
                 )
             }
         }
+    }
+}
+
+/// Name of a HID++ 2.0 protocol error code, as the public specification calls it.
+/// The device only answers the number; naming it is what makes a report like
+/// "rate set was refused" readable without a protocol manual.
+fn error_name(c: u8) -> &'static str {
+    match c {
+        0x01 => "Unknown",
+        0x02 => "InvalidArgument",
+        0x03 => "OutOfRange",
+        0x04 => "HardwareError",
+        0x05 => "LogitechInternal",
+        0x06 => "InvalidFeatureIndex",
+        0x07 => "InvalidFunctionId",
+        0x08 => "Busy",
+        0x09 => "Unsupported",
+        _ => "UnknownCode",
     }
 }
 
@@ -568,77 +598,188 @@ impl Hidpp {
         Err(HidError::Unsupported(0x1000))
     }
 
-    // ---- DPI (0x2201 AdjustableDpi) ----
-    /// GetDPI (0x2201 function 2) for shift index 0: (current dpi, default dpi).
+    // ---- DPI (0x2201 AdjustableDpi; 0x2202 extendedAdjustableDpi on 2025 devices) ----
+    //
+    // The PRO X2 SUPERSTRIKE dropped 0x2201 and answers 0x2202 instead, where X and Y are
+    // separate numbers and the settable values arrive as a paged big-endian stream. Both
+    // paths live here so `dpi get|list|set` means the same thing on either generation.
+
+    /// 0x2202 GetSensorDpiParameters (function 5): reply byte 0 echoes the sensor index, then
+    /// big-endian u16 pairs - current X, default X, current Y, default Y - and LOD at byte 9.
+    /// A short reply is an error: half a parameter set must not be reported as a DPI.
+    fn ext_dpi_params(&mut self) -> Result<Vec<u8>, HidError> {
+        let r = self.call(0x2202, 5, &[0, 0, 0])?;
+        if r.len() < 10 {
+            return Err(HidError::Short("GetSensorDpiParameters"));
+        }
+        Ok(r)
+    }
+
+    /// 0x2202 GetSensorCapabilities (function 1): reply byte 1 counts per-profile DPI levels,
+    /// byte 2 holds the capability bits - 0 = a separate Y value, 1 = LOD, 2 = calibration,
+    /// 3 = a per-profile DPI list.
+    fn ext_dpi_caps(&mut self) -> Result<u8, HidError> {
+        Ok(self
+            .call(0x2202, 1, &[0, 0, 0])?
+            .get(2)
+            .copied()
+            .unwrap_or(0))
+    }
+
+    /// Returns (current, profile-default) DPI values; the default is 0 when the device does
+    /// not name one.
     pub fn dpi_get(&mut self) -> Result<(u16, u16), HidError> {
-        let r = self.call(0x2201, 2, &[0])?;
+        if self.has(0x2201) {
+            // GetDPI (0x2201 function 2) for shift index 0: current at 1..2, default at 3..4.
+            let r = self.call(0x2201, 2, &[0])?;
+            return Ok((
+                u16::from_be_bytes([r[1], r[2]]),
+                u16::from_be_bytes([r[3], r[4]]),
+            ));
+        }
+        let r = self.ext_dpi_params()?;
         Ok((
             u16::from_be_bytes([r[1], r[2]]),
             u16::from_be_bytes([r[3], r[4]]),
         ))
     }
 
-    /// SetDPI (0x2201 function 3) for shift index 0. Not every value is accepted; `dpi_list`
-    /// lists what the device offers.
     pub fn dpi_set(&mut self, dpi: u16) -> Result<(), HidError> {
-        self.call(
-            0x2201,
-            3,
-            &[0u8]
-                .iter()
-                .cloned()
-                .chain(dpi.to_be_bytes().into_iter())
-                .collect::<Vec<u8>>(),
-        )?;
+        if self.has(0x2201) {
+            // SetDPI (0x2201 function 3) for shift index 0. Not every value is accepted;
+            // `dpi_list` lists what the device offers.
+            self.call(
+                0x2201,
+                3,
+                &[0u8]
+                    .iter()
+                    .cloned()
+                    .chain(dpi.to_be_bytes().into_iter())
+                    .collect::<Vec<u8>>(),
+            )?;
+            return Ok(());
+        }
+        // SetSensorDpiParameters (0x2202 function 6). Y is written only when the sensor has a
+        // separate Y capability and LOD is written back unchanged, so a DPI change cannot
+        // silently move the lift-off distance.
+        let caps = self.ext_dpi_caps()?;
+        let y = if caps & 0x01 != 0 { dpi } else { 0 };
+        let lod = if caps & 0x02 != 0 {
+            self.ext_dpi_params()?.get(9).copied().unwrap_or(0)
+        } else {
+            0
+        };
+        let mut p = vec![0u8];
+        p.extend_from_slice(&dpi.to_be_bytes());
+        p.extend_from_slice(&y.to_be_bytes());
+        p.push(lod);
+        p.extend_from_slice(&[0, 0, 0]);
+        self.call(0x2202, 6, &p)?;
         Ok(())
     }
 
     /// Full set of settable DPI values (expands range/step markers).
     pub fn dpi_list(&mut self) -> Result<Vec<u32>, HidError> {
-        let r = self.call(0x2201, 1, &[0])?;
-        let vals: Vec<u16> = (0..7)
-            .map(|i| u16::from_be_bytes([r[1 + 2 * i], r[2 + 2 * i]]))
-            .collect();
-        let mut out: Vec<u32> = Vec::new();
-        let mut i = 0usize;
-        while i < vals.len() && vals[i] != 0 {
-            let v = vals[i];
-            if v >> 13 == 0b111 {
-                let step = (v & 0x1FFF) as u32;
-                let lo = *out.last().ok_or(HidError::Unsupported(0x2201))? as u32;
-                let hi = vals[i + 1] as u32;
-                let mut x = lo + step;
-                while x <= hi {
-                    out.push(x);
-                    x += step;
-                }
-                i += 2;
-                continue;
-            }
-            out.push(v as u32);
-            i += 1;
+        if self.has(0x2201) {
+            let r = self.call(0x2201, 1, &[0])?;
+            let vals: Vec<u16> = (0..7)
+                .map(|i| u16::from_be_bytes([r[1 + 2 * i], r[2 + 2 * i]]))
+                .collect();
+            return Ok(expand_dpi_words(&vals));
         }
-        Ok(out)
+        if self.has(0x2202) {
+            let vals = self.ext_dpi_range_words()?;
+            return Ok(expand_dpi_words(&vals));
+        }
+        Err(HidError::Unsupported(0x2201))
     }
 
-    // ---- Report rate (0x8060) ----
-    /// Settable report rates in Hz, from the ReportRate (0x8060) GetInfo bitmask.
-    pub fn rate_list(&mut self) -> Result<Vec<u16>, HidError> {
-        let mask = self.call(0x8060, 0, &[])?[0];
-        Ok((1..=8u16)
-            .filter(|ms| mask & (1 << (ms - 1)) != 0)
-            .map(|ms| 1000 / ms)
+    /// 0x2202 GetSensorDpiRanges (function 2): the stream is 13 payload bytes per page and a
+    /// u16 may straddle a page boundary, so the pages are concatenated before they are read
+    /// as words. 0x0000 ends the stream.
+    fn ext_dpi_range_words(&mut self) -> Result<Vec<u16>, HidError> {
+        let mut bytes: Vec<u8> = Vec::new();
+        for page in 0..16u8 {
+            let r = self.call(0x2202, 2, &[0, 0, page])?;
+            if r.len() < 16 {
+                return Err(HidError::Short("GetSensorDpiRanges"));
+            }
+            bytes.extend_from_slice(&r[3..16]);
+            if (0..bytes.len() / 2).any(|i| bytes[2 * i] == 0 && bytes[2 * i + 1] == 0) {
+                break;
+            }
+        }
+        Ok(bytes
+            .chunks_exact(2)
+            .map(|w| u16::from_be_bytes([w[0], w[1]]))
             .collect())
     }
 
-    /// Current report rate as the interval between reports in milliseconds (0x8060 function 1).
-    pub fn rate_get_ms(&mut self) -> Result<u8, HidError> {
-        Ok(self.call(0x8060, 1, &[])?[0])
+    // ---- Report rate (0x8060; 0x8061 extendedAdjustableReportRate on 2025 devices) ----
+
+    /// 0x8061 answers per connection: 0 = wired over USB, 1 = 2.4G gaming wireless. A device
+    /// that answered in a receiver slot (`probe_index` picked 1..=6) is on the wireless link.
+    fn ext_conn(&self) -> u8 {
+        if (1..=6).contains(&self.idx) {
+            1
+        } else {
+            0
+        }
     }
 
-    /// Set the report interval in milliseconds (0x8060 function 2); 1 means 1000Hz.
-    pub fn rate_set_ms(&mut self, ms: u8) -> Result<(), HidError> {
-        self.call(0x8060, 2, &[ms])?;
+    pub fn rate_list(&mut self) -> Result<Vec<u16>, HidError> {
+        if self.has(0x8060) {
+            let mask = self.call(0x8060, 0, &[])?[0];
+            return Ok((1..=8u16)
+                .filter(|ms| mask & (1 << (ms - 1)) != 0)
+                .map(|ms| 1000 / ms)
+                .collect());
+        }
+        if self.has(0x8061) {
+            // function 1 = the list in use right now, function 0 = what the current
+            // connection is capable of. The rate value sits in reply byte 1.
+            let mut mask = 0u8;
+            for (func, p0) in [(1u8, 0u8), (0, self.ext_conn())] {
+                if let Ok(r) = self.call(0x8061, func, &[p0, 0, 0]) {
+                    mask = r.get(1).copied().unwrap_or(0);
+                    if mask != 0 {
+                        break;
+                    }
+                }
+            }
+            if mask == 0 {
+                return Err(HidError::Short("GetReportRateList"));
+            }
+            return Ok(extended_rates(mask));
+        }
+        Err(HidError::Unsupported(0x8060))
+    }
+
+    /// Current report rate in Hz (0x8060 function 1 answers milliseconds, 0x8061 function 2
+    /// answers an index into `EXT_RATES`).
+    pub fn rate_hz(&mut self) -> Result<u16, HidError> {
+        if self.has(0x8060) {
+            let ms = self.call(0x8060, 1, &[])?[0];
+            if ms == 0 {
+                return Err(HidError::Short("GetReportRate"));
+            }
+            return Ok(1000 / ms as u16);
+        }
+        let r = self.call(0x8061, 2, &[self.ext_conn(), 0, 0])?;
+        extended_rate_by_index(r.first().copied().unwrap_or(0xFF))
+            .ok_or(HidError::Short("GetReportRate"))
+    }
+
+    pub fn rate_set_hz(&mut self, hz: u16) -> Result<(), HidError> {
+        if self.has(0x8060) {
+            if hz == 0 || 1000 % hz != 0 {
+                return Err(HidError::Unsupported(0x8060));
+            }
+            self.call(0x8060, 2, &[(1000 / hz) as u8])?;
+            return Ok(());
+        }
+        let index = extended_index_of(hz).ok_or(HidError::Unsupported(0x8061))?;
+        self.call(0x8061, 3, &[index, 0, 0])?;
         Ok(())
     }
 
@@ -825,6 +966,61 @@ pub fn crc_ccitt_false(data: &[u8]) -> u16 {
     crc
 }
 
+/// The order 0x8061 uses for both its capability bits and its rate values.
+const EXT_RATES: [u16; 7] = [125, 250, 500, 1000, 2000, 4000, 8000];
+
+/// Rates named by a 0x8061 capability bitmap (reply byte 1, bits 0-6), ascending.
+fn extended_rates(mask: u8) -> Vec<u16> {
+    EXT_RATES
+        .iter()
+        .cloned()
+        .enumerate()
+        .filter(|(i, _)| mask & (1 << *i) != 0)
+        .map(|(_, hz)| hz)
+        .collect()
+}
+
+/// Rate behind a 0x8061 value byte.
+fn extended_rate_by_index(i: u8) -> Option<u16> {
+    EXT_RATES.get(i as usize).copied()
+}
+
+/// The 0x8061 value byte for a rate, if that feature can name it at all.
+fn extended_index_of(hz: u16) -> Option<u8> {
+    EXT_RATES.iter().position(|r| *r == hz).map(|i| i as u8)
+}
+
+/// Expand a DPI word stream the way both features describe it: plain values as they come,
+/// a word with its top three bits set is a step for the range that follows it (lower
+/// eleven bits = step), and 0x0000 ends the stream.
+fn expand_dpi_words(words: &[u16]) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    let mut i = 0usize;
+    while i < words.len() && words[i] != 0 {
+        let v = words[i];
+        if v >> 13 == 0b111 {
+            let step = (v & 0x1FFF) as u32;
+            let lo = match out.last() {
+                Some(v) => *v,
+                None => break,
+            };
+            let hi = *words.get(i + 1).unwrap_or(&0) as u32;
+            if step > 0 {
+                let mut x = lo + step;
+                while x <= hi {
+                    out.push(x);
+                    x += step;
+                }
+            }
+            i += 2;
+            continue;
+        }
+        out.push(v as u32);
+        i += 1;
+    }
+    out
+}
+
 /// Open one node + spawn the reader thread (channel form shared by the
 /// protocol layer on both OSes).
 #[cfg(unix)]
@@ -864,6 +1060,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn protocol_errors_are_named() {
+        // The names come from the public protocol's error table; a code outside
+        // it still has to render without panicking.
+        for (code, name) in [
+            (0x02u8, "InvalidArgument"),
+            (0x05, "LogitechInternal"),
+            (0x07, "InvalidFunctionId"),
+            (0x09, "Unsupported"),
+        ] {
+            assert_eq!(error_name(code), name);
+            let shown = HidError::Proto(code).to_string();
+            assert!(shown.contains(name));
+            // the number has to stay readable next to the name
+            assert!(shown.contains(&format!("0x{code:02X}")));
+        }
+        assert_eq!(error_name(0xFE), "UnknownCode");
+    }
+
+    #[test]
     fn receivers_are_recognised() {
         // both receivers on the test desk, plus older ones
         for pid in [0xC531u32, 0xC539, 0xC547, 0xC548, 0xC54D] {
@@ -895,6 +1110,31 @@ mod tests {
         assert_eq!(normalize(vec![0x11, 1, 2]), vec![0x11, 1, 2]);
         assert_eq!(normalize(vec![1, 2]), vec![0x11, 1, 2]);
         assert_eq!(normalize(vec![]), Vec::<u8>::new());
+    }
+
+    #[test]
+    fn extended_report_rates_follow_the_documented_order() {
+        assert_eq!(extended_rates(0b0000_0001), vec![125]);
+        assert_eq!(
+            extended_rates(0b0111_1111),
+            vec![125, 250, 500, 1000, 2000, 4000, 8000]
+        );
+        // bit 7 is unassigned and must not turn into a rate
+        assert_eq!(extended_rates(0b1000_0001), vec![125]);
+        assert_eq!(extended_rate_by_index(6), Some(8000));
+        assert_eq!(extended_rate_by_index(7), None);
+        assert_eq!(extended_index_of(4000), Some(5));
+        assert_eq!(extended_index_of(600), None);
+    }
+
+    #[test]
+    fn dpi_word_lists_expand_steps_and_stop_at_zero() {
+        // plain values, then a range written as low, step marker, high
+        let words = [50u16, 100, 0xE00A, 150, 0x0000, 400];
+        assert_eq!(
+            expand_dpi_words(&words),
+            vec![50, 100, 110, 120, 130, 140, 150]
+        );
     }
 
     #[cfg(windows)]

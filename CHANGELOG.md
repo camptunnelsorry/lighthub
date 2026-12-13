@@ -14,6 +14,101 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## 0.1.19 — 2026-12-13 (PRO X2 SUPERSTRIKE の DPI・ポーリングレート・プロファイル読み取り)
+
+**日本語**
+
+- 追加（PRO X2 SUPERSTRIKE）: DPI とレポートレートの読み取り。この機種は
+  `0x2201 adjustableDpi` / `0x8060 reportRate` を持たない（`probe` の機能35に
+  無い）ため、`0x2202 extendedAdjustableDpi` と `0x8061 extendedReportRate` を
+  使う。実測で `status` は `DPI: 現在 800 (プロファイル既定 800)` と
+  `ポーリング: 2000 Hz (設定可能な値: 125, 250, 500, 1000, 2000, 4000, 8000)`、
+  `dpi list` は 957 個（範囲 100-44000）、`rate list` は 125-8000 を返した
+- 修正（0x2202 の読み位置）: GetSensorCapabilities の capability は reply の
+  2バイト目（bit0=Y軸、bit1=LOD、bit2=校正、bit3=per-profile list）。実測の
+  応答は `00 05 0f` で level count 5 / capability 0x0f。GetSensorDpiParameters
+  は 1-2 が現在X、3-4 が既定X、5-6 が現在Y、7-8 が既定Y、9 が LOD（実測
+  `00 0320 0320 0320 0320 02` = 800 / 800 / 800 / 800、LOD 2）。短い応答は
+  エラー扱いにし、半分しかない値をDPIとして出さない。DPI range のページ上限は
+  公開仕様の16に上げた（旧8）
+- 追加（プロファイル形式8の読み取り）: sector の並びを `sector_layout(fmt)` の
+  表にした。形式8はDPI欄が 0x04 から5バイト（X を LE、Y を LE、区切りに 0x02）、
+  ボタン表が 0x30。実機 X2 の5つの sector すべてがこの並びで、`profile show` は
+  `CRC: OK (記憶 0x48CD)` / `DPIステージ: 800, 1200, 1600, 2400, 3200` /
+  `既定ステージ: 2400 (index 3)` / ボタン5件を返した。形式4の出力は変わらず、
+  実機の PRO X Wireless で `CRC: OK (記憶 0xA10B)` / `既定ステージ: 1800
+  (index 0)` のまま
+- 追加（書き込まない判断）: 形式8のDPI欄・ボタン欄へは `profile set-dpi` /
+  `set-default` / `set-button` を行わない。読み取りの並びは5 sector で一致したが、
+  書き戻して読み直した実績が無い。Flashを上書きするための並びではなく、
+  `profile dpi-index` / `copy` / `restore` は使える（X2 で dpi-index は 0）
+- 追加（既定DPIが2箇所）: sector の 0x01 に入る index と、センサーが答える
+  既定値が食い違う機体があった（実測で 2400 と 800）。`profile show` は sector
+  の値を既定ステージとして出し、違うときに限りセンサーの値を注として書く。
+  どちらを既定として扱うかは未確認のまま
+- 追加（書き込みが拒否されたときの案内）: X2 では `dpi set` が
+  `HID++ error 0x05（LogitechInternal）`、`rate set` は値を変えても
+  `HID++ error 0x02（InvalidArgument）` を返した（現在の値 2000 Hz でも同じ）。
+  この機の値はオンボードプロファイルに載っているので、読み取り専用である旨の
+  注を表示する。HID++ のエラーには公開仕様側の名前を添える（0x02
+  InvalidArgument など）
+- 追加（probe の機能名）: `0x2202 extendedAdjustableDpi` / `0x2250 xyStats` /
+  `0x2251 wheelStats` / `0x8090 modeStatus`（公開されている機能索引の名前）。
+  `0x80E0` / `0x1B0C` / `0x9403` は索引に載っていないので非公開扱いのまま
+- 検査: `bash scripts/check.sh` 合格。`cargo test` 21 passed（追加4: extended
+  report rate の一覧、DPI word list の step 展開、sector 配置の table、HID++
+  エラー名）。docs の内部リンク 145 broken 0
+- 実サイズ: 同じリリース手順（nightly + `-Z build-std` +
+  `-C force-unwind-tables=n`）で linux x86_64 が 445,168 B。0.1.18 の
+  439,448 B から +5,720 B（約1.3%増）で、0.5 MB 未満は維持
+
+**English**
+
+- Added (PRO X2 SUPERSTRIKE): reading DPI and report rate. This model has no
+  `0x2201 adjustableDpi` / `0x8060 reportRate` (not among its 35 features), so
+  `0x2202 extendedAdjustableDpi` and `0x8061 extendedReportRate` are used.
+  Measured: `status` reports `DPI: now 800 (profile default 800)` and
+  `polling: 2000 Hz (settable: 125, 250, 500, 1000, 2000, 4000, 8000)`,
+  `dpi list` returns 957 values (range 100-44000), `rate list` returns 125-8000
+- Fixed (0x2202 read offsets): the capability byte in GetSensorCapabilities is
+  reply byte 2 (bit0 = Y axis, bit1 = LOD, bit2 = calibration, bit3 = per-profile
+  list); the measured reply is `00 05 0f` = 5 levels, capability 0x0f.
+  GetSensorDpiParameters is 1-2 current X, 3-4 default X, 5-6 current Y, 7-8
+  default Y, 9 = LOD (measured `00 0320 0320 0320 0320 02` = 800/800/800/800,
+  LOD 2); a short reply is now an error instead of half a value. The DPI range
+  page limit follows the published spec at 16 (was 8)
+- Added (profile format 8 reading): sector layout is now a table,
+  `sector_layout(fmt)`. Format 8 keeps DPI at 0x04 as 5-byte rows (X LE, Y LE,
+  0x02 separator) and buttons at 0x30. All five sectors on the real mouse match
+  that layout and `profile show` returns `CRC: OK (memory 0x48CD)`,
+  `DPI stages: 800, 1200, 1600, 2400, 3200`, `default stage: 2400 (index 3)` and
+  five buttons. Format 4 output is unchanged (verified on the real PRO X
+  Wireless: `CRC: OK (memory 0xA10B)`, `default stage: 1800 (index 0)`)
+- Added (a decision not to write): `profile set-dpi` / `set-default` /
+  `set-button` do not touch a format 8 sector. The read layout matched five
+  sectors, but it has never been written back and re-read, and that is what
+  overwriting flash needs. `profile dpi-index` / `copy` / `restore` still work
+  (dpi-index answered 0 on the X2)
+- Added (two defaults): a unit whose sector stage index and sensor default
+  disagreed (measured 2400 and 800). `profile show` prints the sector value as
+  the default stage and, only when they differ, adds the sensor's number as a
+  note. Which one is the profile default is still unresolved
+- Added (note on refused writes): on the X2, `dpi set` answered
+  `HID++ error 0x05 (LogitechInternal)` and `rate set` answered
+  `HID++ error 0x02 (InvalidArgument)` for every rate, including the active
+  2000 Hz. Those values live in the onboard profile on this model, so the CLI
+  says it is read-only here. Protocol error codes are now shown with the name
+  the public specification uses (0x02 InvalidArgument and so on)
+- Added (probe feature names): `0x2202 extendedAdjustableDpi`, `0x2250 xyStats`,
+  `0x2251 wheelStats`, `0x8090 modeStatus`, taken from the public feature index.
+  `0x80E0` / `0x1B0C` / `0x9403` are not in that index and stay unnamed
+- Checks: `bash scripts/check.sh` passed. `cargo test` 21 passed (4 new: the
+  extended report rate table, DPI word-list step expansion, the sector offset
+  table, HID++ error names). 145 local doc links, 0 broken
+- Measured size: same release recipe (nightly + `-Z build-std` +
+  `-C force-unwind-tables=n`) gives linux x86_64 at 445,168 B, +5,720 B over
+  0.1.18's 439,448 B (about 1.3%), still under 0.5 MB
+
 ## 0.1.18 — 2026-12-13 (パネルが動き続ける修正 / マウス2台の選び方 / PRO X2 SUPERSTRIKE 実機確認)
 
 **日本語**

@@ -20,9 +20,13 @@ CachyOS, kernel 7.3, Wayland.
 
 A second device tested on real hardware (2026-12-13): **Logicool PRO X2
 SUPERSTRIKE** (HID++ **4.2**; LIGHTSPEED receiver `046d:c54d`, mouse itself
-`046d:40bd`). `status` / `devices` / `device` / `probe` were all run against it —
-battery, bootloader and firmware, and the onboard profiles (5, format 8) all
-read. Its DPI and report rate are not read yet and show as "not reported".
+`046d:40bd`). `status` / `devices` / `device` / `probe` / `rate` / `dpi` /
+`profile show` were all run against it — battery, bootloader and firmware, the
+DPI stages and button assignments inside the onboard profiles (5, format 8),
+the current and default DPI with the full set of settable values, and the
+report rate with its settable values all read. This model has no old `0x2201`
+/ `0x8060`, so the same numbers are read through `0x2202` and `0x8061`
+instead.
 
 ## Commands
 
@@ -31,9 +35,9 @@ read. Its DPI and report rate are not read yet and show as "not reported".
 | Status (device/FW/battery/DPI/rate) | `liGhtHUB status` | |
 | List the mice that are connected | `liGhtHUB devices` | node / product id / device-index / name / battery. They are tried in this order and the first one that answers is used (rows that do not answer are shown too) |
 | Choose which mouse to use | `liGhtHUB device <word>` / `device clear` | part of a name, a product id (`c547`) or a node name. Saved, so the resident `monitor` follows the same mouse; `--device <word>` overrides one run only |
-| DPI (temporary) | `liGhtHUB dpi set 1600` | Volatile; resets to the onboard profile value after sleep |
-| List settable DPI values | `liGhtHUB dpi list` | |
-| Polling rate get/set | `liGhtHUB rate get` / `set 1000` | Volatile |
+| DPI (temporary) | `liGhtHUB dpi set 1600` | Volatile; resets to the onboard profile value after sleep. Only values listed by `dpi list` are accepted. On the HID++ 4.2 model the device refuses the write (see "Device quirks") |
+| List settable DPI values | `liGhtHUB dpi list` | On newer models this is hundreds of values (fine steps over a wide range) |
+| Polling rate get / list / set | `liGhtHUB rate get` / `rate list` / `set 1000` | Volatile. Values are Hz; what is allowed is per model and `rate list` shows it (older models up to 1000, newer ones up to 8000) |
 | List/show onboard profiles | `liGhtHUB profile show / show-all` | Reads what G HUB wrote, as-is |
 | Persist DPI stages | `liGhtHUB profile set-dpi active 400,800,1600` | Written to mouse flash, read-back verified + CRC |
 | Default DPI stage | `liGhtHUB profile set-default active 1` | |
@@ -103,9 +107,13 @@ only while connected to a PC that receives the key.
 surviving reboots and power cycles, write the **onboard profile** instead
 (`profile set-dpi` + `profile set-default`) — the mouse reloads it on power-up,
 so no software needs to run on the PC at all. Writes are always verified by
-read-back; `profile backup` first if unsure.
+read-back; `profile backup` first if unsure. On the PRO X2 SUPERSTRIKE neither
+kind of write is done today: the device refuses the live one and the format 8
+profile layout has not been written and re-read yet ("Device quirks" below).
 
 ## Device quirks (why some lines read "not queryable")
+
+PRO X SUPERLIGHT (HID++ 4.1, profile format 4):
 
 - link (0x1D4B): not queryable on this unit — link/sleep arrive as push
   events (`listen`)
@@ -113,3 +121,28 @@ read-back; `profile backup` first if unsure.
 - host-side button remap (0x1B04): not present on this device
 - lift-off distance, per-axis DPI: not present / writes rejected
   (evidence in CHANGELOG.md)
+
+PRO X2 SUPERSTRIKE (HID++ 4.2, profile format 8):
+
+- DPI (0x2201) and report rate (0x8060): this model does not have them. The
+  same numbers come from `0x2202` (per-axis DPI, sensor defaults) and
+  `0x8061` (125-8000 Hz)
+- LED: there is no lighting feature to talk to at all (it is not in `probe`).
+  The light is driven by the mouse itself and there is nothing for liGhtHUB
+  to control
+- profile format 8 keeps its DPI and button tables at different offsets, so
+  only reading them is implemented (`profile show`). `profile set-dpi` /
+  `set-default` / `set-button` do not write to it while that layout is
+  unconfirmed
+- `dpi set` and `rate set` were refused by the device (measured): `dpi set`
+  answers `HID++ error 0x05 (LogitechInternal)` and `rate set` answers
+  `HID++ error 0x02 (InvalidArgument)` for every rate tried, including the one
+  already active. This model carries its DPI and report rate inside the onboard
+  profile (readable with `profile show`); why the firmware refuses the live
+  write is not known. When a write is refused, the CLI also prints a note
+  saying the value is read-only on this model
+- there are two defaults: the stage index stored at sector offset 0x01
+  (measured: 3 = 2400) and the sensor's own default that `dpi get` answers
+  (measured: 800). They disagreed. `profile show` prints the value from the
+  sector as the default stage and, only when they differ, adds a note with the
+  sensor's number. Which one counts as the profile default is still unresolved
