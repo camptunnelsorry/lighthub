@@ -18,6 +18,6 @@ build() {
 package() {
   cd "lighthub-${pkgver}"
   install -Dm755 target/release/liGhtHUB "${pkgdir}/usr/bin/liGhtHUB"
-  install -Dm644 99-liGhtHUB.rules \
+  install -Dm644 packaging/linux/99-liGhtHUB.rules \
     "${pkgdir}/usr/lib/udev/rules.d/99-liGhtHUB.rules"
 }

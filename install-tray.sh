@@ -13,7 +13,7 @@ STATUS_PATH="${XDG_RUNTIME_DIR:-$HOME/.local/share/liGhtHUB}/liGhtHUB/status.jso
 printf '{"statusPath": "%s"}\n' "$STATUS_PATH" > "$DEST/contents/ui/config.json"
 
 mkdir -p "$HOME/.config/systemd/user"
-cp "$HERE/liGhtHUB-monitor.service" "$HOME/.config/systemd/user/"
+cp "$HERE/packaging/linux/liGhtHUB-monitor.service" "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user enable --now liGhtHUB-monitor.service
 
