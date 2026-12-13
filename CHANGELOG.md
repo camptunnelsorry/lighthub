@@ -9,8 +9,74 @@ OpenMouse (AGPL-3.0) や Solaar (GPL) からは**機能のアイデアと公開�
 （v0.1.0/v0.1.1 は変更なし。0.1.3 のコミットで Cargo.toml のバージョン番号も 0.1.3 に統一）。
 
 開発対象方針（2026-12-10 決定）: Windows版はベータ版として扱い、開発を停止。以後の変更はLinuxを主対象とする。
-Release への windows-x86_64.zip 同梱とscoop bucketの追随は続け、Windows側の対応は報告された不具合のみ。
-winget-pkgs への申請は当面行わない。
+リリースには Windows 向けアーカイブを同梱しない（2026-12-13 改訂）。scoop bucket と winget の manifest は
+Windows 向けアーカイブを最後に同梱した版に固定する。winget-pkgs への申請は当面行わない。
+
+---
+
+## 0.1.21 — 2026-12-13（表記・配置・公開アーカイブ / wording, layout, published archives）
+
+**日本語**
+- 公開するアーカイブは linux x86_64 と linux aarch64 の2つ。`.github/workflows/release.yml`
+  のビルド行列から Windows を外した。Windows 自体のビルドとテストは
+  `.github/workflows/test.yml` の windows ジョブで続く
+- `scripts/check-manifests.py` に `WINDOWS_TAG = "v0.1.20"` を置き、scoop bucket と
+  winget の manifest は Windows 向けアーカイブを最後に同梱した版を追うようにした
+  （最新リリースに Windows アセットがなくても検査は通る）。scoop の `autoupdate` は
+  存在しない zip を指すため削除
+- `liGhtHUB update` は、最新リリースに自分のプラットフォーム向けアーカイブが無いことを
+  日本語・英語で伝える
+- 配置: `99-liGhtHUB.rules` と `liGhtHUB-monitor.service` を `packaging/linux/` へ、
+  bench の生 trace を `bench/raw/` へ移動。実験用バイナリ、cargoの中間物、`.bak`、
+  `.patch`、v0.1.16 のアーカイブは tracked から削除（gitの履歴には残る）。参照側
+  （`install-tray.sh`、`packaging/aur/PKGBUILD`、`release.yml`、
+  `docs/*/linux/install.md`、`docs/*/linux/tray.md`）を追随させた
+- bench には人が読むファイルだけを残した。数値を出すには測りたい時点のバイナリを
+  一時的にビルドする必要がある、と `bench/optimize-2026-12-10.md` に書いた
+- 日本語の表記を一般的な日本語に直した（docs とCLIの文字列で計45箇所。
+  `機体` のように機種そのものを指す文脈は `この機種`、動き続けている一台を指す
+  文脈は `デバイス`）。
+  usage には `profile show <番号|active>`、`profile set-default`、`profile dpi-index`、
+  `raw` を追記
+- 検査に `scripts/check-ja-terms.py` と `scripts/ja-terms.list` を追加し、
+  `scripts/check.sh` に組み込んだ（docs と文字列テーブルの語を検出する）
+- 実測（PRO X2 SUPERSTRIKE / 0xC54D）: `0x2202` の function 6 は試した全てのペイロードで
+  `0x05`、`0x8061` にあるのは function 0-2 だけで function 3 以降は `InvalidFunctionId`。
+  `profile set-dpi active "800,1200,1600"` の後、`0x2202` の function 3 は3段ぶん、
+  function 4 は3個のフラグを答え、backup からの restore で元の5段に戻った。
+  function 1 はどちらの状態でも `00 05 0F`（機種の収容能力で、使用中の段数ではない）
+
+**English**
+- Releases publish two archives: linux x86_64 and linux aarch64. Windows left the
+  build matrix in `.github/workflows/release.yml`; building and testing Windows
+  itself continues in the windows job of `.github/workflows/test.yml`
+- `scripts/check-manifests.py` now pins the install manifests with
+  `WINDOWS_TAG = "v0.1.20"`, the last release that carried a Windows archive, so
+  the check passes when the newest release has none. The scoop `autoupdate`
+  stanza was removed: it would point at a zip that does not exist
+- `liGhtHUB update` says, in both languages, when the newest release has no
+  archive for the platform it is running on
+- Layout: `99-liGhtHUB.rules` and `liGhtHUB-monitor.service` moved to
+  `packaging/linux/`, and the raw bench traces to `bench/raw/`. Experiment
+  binaries, cargo intermediates, `.bak`, `.patch` and the v0.1.16 archives are no
+  longer tracked (git history keeps them). The referencing side
+  (`install-tray.sh`, `packaging/aur/PKGBUILD`, `release.yml`,
+  `docs/*/linux/install.md`, `docs/*/linux/tray.md`) follows
+- `bench/` keeps only the files a person reads. `bench/optimize-2026-12-10.md`
+  says that reproducing a number needs a temporary build of the binary being
+  measured
+- Rewrote Chinese-flavoured Japanese (45 places across the docs and the CLI
+  strings): the model's capability is 「この機種」, the one device that is answering
+  is 「デバイス」. The usage text gained `profile show <number|active>`,
+  `profile set-default`, `profile dpi-index` and `raw`
+- Added `scripts/check-ja-terms.py` with the word list `scripts/ja-terms.list`, run
+  by `scripts/check.sh` (it scans the docs and the string tables)
+- Measured (PRO X2 SUPERSTRIKE / 0xC54D): `0x2202` function 6 answers `0x05` for
+  every payload shape tried, and `0x8061` only has functions 0-2 (3 and above are
+  `InvalidFunctionId`). After `profile set-dpi active "800,1200,1600"`, function 3
+  answered three stages and function 4 three flags; restoring the backup brought
+  the original five stages back. Function 1 answered `00 05 0F` in both states, so
+  it is the model's capacity, not the number of stages in use
 
 ---
 
@@ -140,17 +206,17 @@ winget-pkgs への申請は当面行わない。
   `DPIステージ: 800, 1200, 1600` と答え、stage 1 を 1500 にすると
   `profile show` が `CRC: OK (記憶 0x110E)` / `DPIステージ: 1500, ...`、
   `dpi get` が `DPI: 現在 1500 (プロファイル既定 1500)` になり、
-  `profile select` も電源入れ直しなしで機体がそのDPIで動いた
+  `profile select` も電源入れ直しなしでデバイスがそのDPIで動いた
 - 追加（形式8で set-default は書くが効かない）: 1バイト目のstage indexは
   形式4・8で同じ位置なので `profile set-default` はそのまま書けるようにした。
   ただし実測では X2 の 0x01 を 3 → 1 に変えても `dpi get` は 800、
   `profile dpi-index` は 0 のまま（`profile select` で選び直しても変わらない）。
-  形式8では「値は保存されたが機体は元のステージのまま」と注を出す。
+  形式8では「値は保存されたがデバイスが元のステージのまま」と注を出す。
   `profile show` も sector の index と実際に動いているステージが違うときに限り、
   その旨の注を出す（0x01 が何に使われる値かは未確認のまま）
 - 追加（書き込まない範囲を分けた）: 従来はDPI欄とボタン欄を一つのガードで
   止めていた。DPIstageは両形式で書き、ボタン欄は形式4のみ（形式8のボタン
-  レコードはまだ機体へ書き戻していない）。メッセージも別々にした
+  レコードはまだデバイスへ書き戻していない）。メッセージも別々にした
 - 変更（拒否されたときの案内）: `note_write_refused` を分けて、DPIは
   「`profile set-dpi` でプロファイルに書けます（書いた後はセンサーがその値で
   答える）」、レートは「プロファイル内にも欄が見つからず、書き込み先が
@@ -243,13 +309,13 @@ winget-pkgs への申請は当面行わない。
   書き戻して読み直した実績が無い。Flashを上書きするための並びではなく、
   `profile dpi-index` / `copy` / `restore` は使える（X2 で dpi-index は 0）
 - 追加（既定DPIが2箇所）: sector の 0x01 に入る index と、センサーが答える
-  既定値が食い違う機体があった（実測で 2400 と 800）。`profile show` は sector
+  既定値が食い違う機種があった（実測で 2400 と 800）。`profile show` は sector
   の値を既定ステージとして出し、違うときに限りセンサーの値を注として書く。
   どちらを既定として扱うかは未確認のまま
 - 追加（書き込みが拒否されたときの案内）: X2 では `dpi set` が
   `HID++ error 0x05（LogitechInternal）`、`rate set` は値を変えても
   `HID++ error 0x02（InvalidArgument）` を返した（現在の値 2000 Hz でも同じ）。
-  この機の値はオンボードプロファイルに載っているので、読み取り専用である旨の
+  このデバイスの値はオンボードプロファイルに載っているので、読み取り専用である旨の
   注を表示する。HID++ のエラーには公開仕様側の名前を添える（0x02
   InvalidArgument など）
 - 追加（probe の機能名）: `0x2202 extendedAdjustableDpi` / `0x2250 xyStats` /
@@ -350,7 +416,7 @@ winget-pkgs への申請は当面行わない。
   ブートローダ BL2 73.00 (build 0011)、ファームウェア MPM 42.01 (build 0014)、
   電池71%、オンボードプロファイル（format 8・5個・ボタン数5・sector 255B、
   active sector 1）を返した。`probe` は HID++ 4.2・機能35。未取得: DPIと
-  レポートレート（`status` は「未取得」と出す。この機体は 0x8061
+  レポートレート（`status` は「未取得」と出す。この機種は 0x8061
   extendedReportRate を持つが、現在の照会先は別の機能）とリンク状態（0x1D4B は
   機能表にあるが照会は error）
 - 変更（applet の版）: `tray/metadata.json` の Version を 0.1.9 → 0.1.18（CLI と
@@ -505,7 +571,7 @@ winget-pkgs への申請は当面行わない。
 - 追加（配布）: Linuxのaarch64資産 `liGhtHUB-<ver>-linux-aarch64.tar.gz`。
   musl静的リンク（static-pie）で、Raspberry Pi OS arm64など追加のランタイムなしで
   動く。Raspberry Pi 5（DietPi / aarch64）で `--version` が 0.1.17 を返し、
-  マウスを繋いでいないその機体では `status` が「hidrawノードが見つかりません」
+  マウスを繋いでいないその環境では `status` が「hidrawノードが見つかりません」
   （rc=1）を返すことを確認。中身はx86_64版と同じバイナリ＋同じudevルール
 - 変更（サイズ）: リリースビルドを nightly の `-Z build-std` と
   `-C force-unwind-tables=n` に切り替え。panic巻き戻し用のテーブルが消えて
@@ -878,7 +944,7 @@ winget-pkgs への申請は当面行わない。
   自己宣言（extern "system"）し、依存クレートゼロを維持。読み取りは
   OVERLAPPED+WaitForSingleObject。他アプリがエミュレートする仮想機器
   （パスに "lghubdevice" を含むもの）には通信しない。
-- 実機確認（Windows 11、Linuxと同じ機体: PRO X Wireless / レシーバー046D:C547）:
+- 実機確認（Windows 11、Linuxと同じ機種: PRO X Wireless / レシーバー046D:C547）:
   status（英語/日本語）、バッテリー83%（discharging）、DPI現在1800、
   ポーリング1000Hz、オンボードプロファイル5件。exe 578.6 KB（0.1.10）。
   udevルール・ドライバ導入・管理者権限は不要（通常ユーザーで動作）。
@@ -935,7 +1001,7 @@ README をランドページ化（参考: readme-checklist, GitHub Docs「セク
 Documentation 101 の分割指針）。613行の日英1ファイル →
 - README.md / README.ja.md（各 ~160行、うち折りたたみ済み。言語リンクで分岐）
 - docs/install-linux.md / .ja.md（ビルド・udev・更新・削除・トラブル）
-- docs/cli.md / cli.ja.md（コマンド全表・出力言語・ボタンシンボル・永続化・機体固有挙動）
+- docs/cli.md / cli.ja.md（コマンド全表・出力言語・ボタンシンボル・永続化・機種固有挙動）
 - docs/panel.md / panel.ja.md（applet+monitor構成）
 - docs/benchmarks.md / benchmarks.ja.md（実測比較・再現手順）
 内容は削除せず移動。折衷: OS別分割は「運用資料(install)のみOS単位」。CLI表と実測は
@@ -1015,7 +1081,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
 ## 0.1.6 — 2026-12-05
 
 ### 修正
-- スリープ復帰直後のチャンク読み（デバイス名やメモリ-read）で機体が短い応答を
+- スリープ復帰直後のチャンク読み（デバイス名やメモリ-read）でデバイスが短い応答を
   返すことがあり、従来は Rust の panic（range end index out of range）で
   プロセスが落ちていた（実機で1回再現）。短い応答はエラーとして案内を返す
   （「デバイスからの応答が短い（起動直後？もう一度実行）」）ようにした。
@@ -1023,7 +1089,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
 ### 数値
 - バイナリ 593.6 KB → 593.9 KB。
 - 同日夜（19:50-20:15）にこのビルドで再測し、朝の実測と併記した（README比較表）。
-  夜間は機体の応答が遅くなる: monitor常駐 VmRSS 約3.0 MB、`watch` 2.9 MB、
+  夜間はデバイスの応答が遅くなる: monitor常駐 VmRSS 約3.0 MB、`watch` 2.9 MB、
   ワンショット VmHWM 2.8 MB、プロセス起動のみ 0.445 ms、`status` 約207 ms
   （スリープからの初回は約3.4秒）。同セッションで再測した `solaar show` は
   約2.9秒で、倍率（約14倍）は朝・夕で変わらなかった。
@@ -1057,7 +1123,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   1回観測して確認。
 
 ### 変更
-- 機体ごとの feature 挙動フォールバックを **QUIRKS テーブル**（静的データ）に集約
+- 機種ごとの feature 挙動フォールバックを **QUIRKS テーブル**（静的データ）に集約
   （libratbag の機種クィークの考え方。コード流用なし）。0x1D4B「照会非対応
   （プッシュ通知経由で検知）」と 0x8070「ファームウェア駆動」は 0.1.3 と同じ文言。
   今後機種を増やすとき、ここに行を足すだけで新規 I/O はゼロ。
@@ -1106,16 +1172,16 @@ monitor（常駐）側の強化版です。依存クレートは引き続きゼ�
 - `listen [秒]` — デバイスからのプッシュ通知（設定変更 configChange、リンク状態など）を表示。
   実装確認用の素直なストリーム出力。
 - `buttons [秒]` — マウスボタンスパイ（0x8110）。押下/離スをイベントとして表示。
-  USB に何も出ないファームウェア内ボタンも見える設計（対応機の例: G502 HERO の
+  USB に何も出ないファームウェア内ボタンも見える設計（対応機種の例: G502 HERO の
   libratbag レポート）。検証機ではボタン数読み出し（5）まで成功、通知配信は未確認。
 - `profile copy <元> <先>` — 読み戻し検証付きのプロファイルコピー。
   実機で `copy 1 2` → 内容一致 → 元ファイルへ復元まで確認済み。
 - 電池履歴 — `monitor` が電池パーセントの**変化点**を最大720点（既定60秒間隔で約12時間）
   `status.hist` に保存。パネルアプリットのツールチップにスパークラインで表示。
-- `status` にリンク状態・LED 能力の行を追加。**非対応の機体は「照会非対応」等と正直に表示**し、
+- `status` にリンク状態・LED 能力の行を追加。**非対応の機種は「照会非対応」等と正直に表示**し、
   値を捏造しない（検証機: リンク照会 0x1D4B は error 0x07、LED 照会 0x8070 は error 0x05。
   どちらも推測ではなくエラーコードに基づく表示）。
-- `raw <featureID> <fn> [hex...]]` — デバッグ用 RAW HID++ リクエスト。`--idx` で対象機指定。
+- `raw <featureID> <fn> [hex...]]` — デバッグ用 RAW HID++ リクエスト。`--idx` で対象デバイスを指定。
 
 ### 変更
 - `monitor` は接続を開きっぱなしにし、プッシュ通知（設定変更・リンク・スリープ復帰など）を
@@ -1125,9 +1191,9 @@ monitor（常駐）側の強化版です。依存クレートは引き続きゼ�
 - アプレット: ツールチップに電池履歴グラフ（2点以上ある時だけ表示）。
 
 ### 実機で実装見送り（プロトコルの証拠あり）
-- **リフトオフ距離調整**: 検証機の feature table（27件）に対応機能なし。G HUB にもこの機の設定なし。
+- **リフトオフ距離調整**: 検証機の feature table（27件）に対応機能なし。G HUB にもこの機種の設定なし。
 - **軸別 DPI**: 0x2201 GetSettings は X/Y 相当の2値を返すが、SetSettings 書き込みは
-  2通りのフレームを試みいずれも読み戻しで不変（機体が受け付けない）。単一値運用が正しい。
+  2通りのフレームを試みいずれも読み戻しで不変（デバイスが受け付けない）。単一値運用が正しい。
 - **LEDエフェクト制御**: feature table に 0x8070 は存在するが全関数が error 0x05。
   充電LEDはファームウェア駆動で制御点なし（status にもその旨表示）。
 
