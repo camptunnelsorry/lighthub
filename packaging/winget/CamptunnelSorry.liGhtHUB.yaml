@@ -5,7 +5,7 @@
 # the folder layout from it). Bump PackageVersion + InstallerSha256 per
 # release; the zip asset name comes from .github/workflows/release.yml.
 PackageIdentifier: CamptunnelSorry.liGhtHUB
-PackageVersion: 0.1.19
+PackageVersion: 0.1.20
 PackageName: liGhtHUB
 PackagePublisher: camptunnelsorry
 PackageLicense: MIT
@@ -20,7 +20,7 @@ Installers:
     NestedInstallerFiles:
       - RelativeFilePath: liGhtHUB.exe
         PortableCommandAlias: liGhtHUB
-    InstallerUrl: https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.19/liGhtHUB-v0.1.19-windows-x86_64.zip
-    InstallerSha256: 9e2e4d43f9aa6d565d8c521f81413cf6af20e770dc5927dacc2f657bb6e2d7c7
+    InstallerUrl: https://github.com/camptunnelsorry/lighthub/releases/download/v0.1.20/liGhtHUB-v0.1.20-windows-x86_64.zip
+    InstallerSha256: bebe27372f850f6689c03ac6c0ffb5fc39e148820041ad2e79b523efb42501b4
 ManifestType: singleton
 ManifestVersion: 1.4.0
