@@ -37,8 +37,8 @@ winget-pkgs への申請は当面行わない。
   「公開アーカイブ値」の区別を壊さない範囲に留めた。元のバイト値は git 履歴と
   公開アセットそのものにそのまま残っている
 - 検査を追加: `scripts/check-size-units.py`（README / CHANGELOG / docs / bench の
-  マークダウンで、引用したコードを除いて読みにくいバイト表記を見つけたら失敗）。
-  `bash scripts/check.sh` に組み込み
+  マークダウンと `bench/comparison.html` で、引用したコードを除いて読みにくい
+  バイト表記を見つけたら失敗）。`bash scripts/check.sh` に組み込み
 - docs-only の変更（コードとパッケージはそのまま）なのでバージョンは上げていない
 
 **English**
@@ -61,9 +61,9 @@ winget-pkgs への申請は当面行わない。
 - Rounding only ever drops what is under 0.1 KB, and the distinction between the local
   build value and the published archive value in the same line was kept. The original
   byte counts remain in git history and in the published assets themselves
-- New check: `scripts/check-size-units.py` fails when a markdown file in README,
-  CHANGELOG, docs or bench states a size with a digit string a person cannot read;
-  quoted command output is exempt. It runs inside `bash scripts/check.sh`
+- New check: `scripts/check-size-units.py` fails when README, CHANGELOG, docs, the
+  bench notes or `bench/comparison.html` state a size with a digit string a person
+  cannot read; quoted command output is exempt. It runs inside `bash scripts/check.sh`
 - Documentation and repo tooling only, so no version was released
 
 ---

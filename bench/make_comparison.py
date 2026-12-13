@@ -17,7 +17,8 @@ def med(rows, key):
     return vals[len(vals) // 2] if vals else 0
 
 def kb2mb(kb):
-    return kb / 1024.0
+    # /proc reports decimal kB; docs use 1 KB = 1000 B, so MB is kB / 1000
+    return kb / 1000.0
 
 # --- current binary ---
 bindir = f"{D}/target/release/liGhtHUB"
@@ -132,7 +133,7 @@ html = """<!DOCTYPE html>
   <h3>インストール規模</h3>
   <table>
     <tr><th>ソフト</th><th>ディスク</th><th>追加依存</th></tr>
-    <tr><td>liGhtHUB v""" + ver + """</td><td class="num good">単一バイナリ """ + f"{bin_bytes/1e6:.2f}" + """ MB (ソース約""" + str(sum(os.path.getsize(f"{D}/src/{f}") for f in os.listdir(f"{D}/src")) // 1024) + """KB)</td><td class="good">なし (std のみ)</td></tr>
+    <tr><td>liGhtHUB v""" + ver + """</td><td class="num good">単一バイナリ """ + f"{bin_bytes/1e3:.1f} KB" + """ (ソース約""" + f"{sum(os.path.getsize(f'{D}/src/{f}') for f in os.listdir(f'{D}/src'))/1e3:.1f}" + """ KB)</td><td class="good">なし (std のみ)</td></tr>
     <tr><td>Solaar + Piper + libratbag</td><td class="num">13.4 MB パッケージ + Python/GTK系</td><td class="num">python, pygobject, gtk, libratbag</td></tr>
     <tr><td>G HUB (参考)</td><td class="num">報告で4GB超 (旧depots含む)</td><td class="num"> updater, BDM, エージェント多数</td></tr>
   </table>

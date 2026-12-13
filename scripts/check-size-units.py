@@ -16,7 +16,7 @@ import re
 import sys
 
 SCAN = ["README.md", "README.ja.md", "CHANGELOG.md"]
-SCAN_GLOBS = [("docs", "*.md"), ("bench", "*.md")]
+SCAN_GLOBS = [("docs", "*.md"), ("bench", "*.md"), ("bench", "*.html")]
 SKIP_PARTS = ("release-notes",)
 # a size number a person cannot read: thousands separators, 5+ raw digits,
 # or any kB counter with 4+ digits
@@ -50,7 +50,7 @@ def main() -> int:
         print("write them as KB/MB with one decimal instead (445.6 KB, 2.8 MB); "
               "quoted command output inside backticks is exempt")
         return 1
-    print(f"size units readable: {checked} markdown files checked")
+    print(f"size units readable: {checked} doc files checked")
     return 0
 
 
