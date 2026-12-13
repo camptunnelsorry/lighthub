@@ -18,12 +18,15 @@ winget-pkgs への申請は当面行わない。
 
 **日本語**
 - 表記方針: ドキュメント内のサイズとメモリは **KB / MB、小数点1桁まで**で書く
-  （445.6 KB、2.8 MB）。1000バイトに満たない値（HID++の欄の長さ、小さな差分、
-  `99-liGhtHUB.rules` 151 B など）だけバイトのまま。ミリ秒（ms）、行数、処理回数、
+  （445.6 KB、2.8 MB。1 KB = 1000 B で、`/proc` の kB 目盛りと同じ）。
+  1000バイトに満たない値（HID++の欄の長さ、小さな差分、
+  `99-liGhtHUB.rules` 151 B など）と、コマンド出力をそのまま引用した箇所
+  （`VmHWM: 2716 kB` のようなコード）だけはそのまま。ミリ秒（ms）、行数、処理回数、
   DPI値（400,800,1600）とDPI範囲、`0.5 MB未満`という主張そのものは触っていない
 - 変換したのは README.md / README.ja.md、CHANGELOG.md の各版本の数値欄、
   `docs/{ja,en}/common/benchmarks.md`、`docs/{ja,en}/linux/README.md`、
-  `docs/{ja,en}/windows/install.md`。書き方は次のとおり:
+  `docs/{ja,en}/windows/install.md`、`bench/` の測定ノート（ベンチマークページから
+  参照している）。書き方は次のとおり:
 
 ```
 445,600 bytes   ->  445.6 KB
@@ -33,18 +36,22 @@ winget-pkgs への申請は当面行わない。
 - 丸めで失われる桁（0.1 KB = 100バイト未満）は、同じ節の「ローカルビルド値」と
   「公開アーカイブ値」の区別を壊さない範囲に留めた。元のバイト値は git 履歴と
   公開アセットそのものにそのまま残っている
-- 検査を追加: `scripts/check-size-units.py`（README / CHANGELOG / docs の
-  マークダウンで読みにくいバイト表記を見つけたら失敗）。`bash scripts/check.sh` に組み込み
+- 検査を追加: `scripts/check-size-units.py`（README / CHANGELOG / docs / bench の
+  マークダウンで、引用したコードを除いて読みにくいバイト表記を見つけたら失敗）。
+  `bash scripts/check.sh` に組み込み
 - docs-only の変更（コードとパッケージはそのまま）なのでバージョンは上げていない
 
 **English**
 - Notation change: sizes and memory in the docs are now written as **KB / MB with at
-  most one decimal** (445.6 KB, 2.8 MB). Only values under 1000 bytes stay in bytes
-  (HID++ field widths, small diffs, `99-liGhtHUB.rules` at 151 B). Milliseconds, line
+  most one decimal** (445.6 KB, 2.8 MB, with 1 KB = 1000 B — the scale `/proc` uses).
+  Only values under 1000 bytes stay in bytes (HID++ field widths, small diffs,
+  `99-liGhtHUB.rules` at 151 B), together with quoted command output such as
+  `VmHWM: 2716 kB`. Milliseconds, line
   counts, call counts, DPI values (400,800,1600) and DPI ranges, and the "under 0.5 MB"
   claim itself were left alone
 - Converted: README.md / README.ja.md, the numbers sections of every CHANGELOG entry,
-  both benchmarks pages, both Linux README pages and both Windows install pages:
+  both benchmarks pages, both Linux README pages, both Windows install pages and the
+  measurement notes in `bench/` (the benchmarks pages link to them):
 
 ```
 445,600 bytes   ->  445.6 KB
@@ -54,8 +61,9 @@ winget-pkgs への申請は当面行わない。
 - Rounding only ever drops what is under 0.1 KB, and the distinction between the local
   build value and the published archive value in the same line was kept. The original
   byte counts remain in git history and in the published assets themselves
-- New check: `scripts/check-size-units.py` fails when a markdown file states a size with
-  a digit string a person cannot read. It runs inside `bash scripts/check.sh`
+- New check: `scripts/check-size-units.py` fails when a markdown file in README,
+  CHANGELOG, docs or bench states a size with a digit string a person cannot read;
+  quoted command output is exempt. It runs inside `bash scripts/check.sh`
 - Documentation and repo tooling only, so no version was released
 
 ---

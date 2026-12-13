@@ -33,26 +33,26 @@ VmRSS=2812 kB  RssAnon=176 kB
 
 ### 0.2 バイナリの内訳（cargo-bloatの代替: nm -S + readelf）
 
-`strip=false` の暫定ビルド（2,933,904 B）でシンボルサイズを集計。strip済み実体の `.text` は 418,582 B。
+`strip=false` の暫定ビルド（2.9 MB）でシンボルサイズを集計。strip済み実体の `.text` は 418.6 KB。
 
-| 分類 | bytes | .textに占める |
+| 分類 | KB | .textに占める |
 |---|---|---|
-| backtrace / gimli / addr2line | 158,834 | 37.9% |
-| other（std/coreのジェネリックス） | 153,979 | 36.8% |
-| liGhtHUB自身のコード | 69,994 | 16.7% |
-| core::fmt | 18,295 | 4.4% |
-| std::io/fs/process | 16,310 | 3.9% |
-| panic機構 | 4,950 | 1.2% |
-| alloc | 2,501 | 0.6% |
+| backtrace / gimli / addr2line | 158.8 KB | 37.9% |
+| other（std/coreのジェネリックス） | 154.0 KB | 36.8% |
+| liGhtHUB自身のコード | 70.0 KB | 16.7% |
+| core::fmt | 18.3 KB | 4.4% |
+| std::io/fs/process | 16.3 KB | 3.9% |
+| panic機構 | 5.0 KB | 1.2% |
+| alloc | 2.5 KB | 0.6% |
 
-最大の単一シンボル: `liGhtHUB::main` 39,078 B、`std::backtrace_rs::symbolize::gimli::Cache` 20,062 B、
-`liGhtHUB::cmd_profile` 11,918 B、`std::sys::process::unix::Command::spawn` 11,412 B。
+最大の単一シンボル: `liGhtHUB::main` 39.1 KB、`std::backtrace_rs::symbolize::gimli::Cache` 20.1 KB、
+`liGhtHUB::cmd_profile` 11.9 KB、`std::sys::process::unix::Command::spawn` 11.4 KB。
 
-セクション（x86_64 Linux, 577,344 B）: `.text` 418,582 / `.rodata` 52,527 / `.eh_frame` 45,088 /
-`.eh_frame_hdr` 7,188 / `.gcc_except_table` 5,868。
+セクション（x86_64 Linux, 577.3 KB）: `.text` 418.6 KB / `.rodata` 52.5 KB / `.eh_frame` 45.1 KB /
+`.eh_frame_hdr` 7.2 KB / `.gcc_except_table` 5.9 KB。
 
-Windows側（v0.1.16公開assetの liGhtHUB.exe 418,304 B）: `.text` 312,760 / `.rdata` 91,142 /
-`.pdata` 10,620 → コード+定数で 404,718 B。Linux側の同種 471,109 B より約14%小さい。
+Windows側（v0.1.16公開assetの liGhtHUB.exe 418.3 KB）: `.text` 312.8 KB / `.rdata` 91.1 KB /
+`.pdata` 10.6 KB → コード+定数で 404.7 KB。Linux側の同種 471.1 KB より約14%小さい。
 差は主にstdのプラットフォーム層（Linux側に `Command::spawn` 11.4KB、posix fs/process, ioctl系が入る）。
 = 「Windowsが小さい」ことは異常ではなく、対策すべき無駄も検出されなかった。
 
@@ -94,14 +94,14 @@ nightly + rust-src を入れて再ビルドすると効果がでた。
 
 | 構成 | size | 増減 | 備考 |
 |---|---|---|---|
-| 現状（stable, 0.1.16） | 577,344 | 基準 | |
-| stable + `-C force-unwind-tables=n` | 577,344 | 0% | 効果なし（stdが別ビルド） |
-| nightly + `-Zbuild-std=std,panic_abort` | 509,192 | -11.8% | panicメッセージは残る |
-| 同上 + `-C force-unwind-tables=n` | **431,544** | **-25.3%** | `.eh_frame` 45,088 → 48 B。panicメッセージ15種そのまま |
-| nightly + `-Cpanic=immediate-abort` | 250,560 | -56.6% | 提案の `build-std-features=panic_immediate_abort` は 1.102-nightly では廃止、`panic = "immediate-abort"`（Cargoのunstable feature）または `-Zunstable-options -Cpanic=immediate-abort` に変更 |
-| 同上 + `-C force-unwind-tables=n` | **209,488** | **-63.7%** | panicメッセージ文字列 0、backtrace/gimli文字列 0 = パニック時に無言でabort |
+| 現状（stable, 0.1.16） | 577.3 KB | 基準 | |
+| stable + `-C force-unwind-tables=n` | 577.3 KB | 0% | 効果なし（stdが別ビルド） |
+| nightly + `-Zbuild-std=std,panic_abort` | 509.2 KB | -11.8% | panicメッセージは残る |
+| 同上 + `-C force-unwind-tables=n` | **431.5 KB** | **-25.3%** | `.eh_frame` 45.1 KB → 48 B。panicメッセージ15種そのまま |
+| nightly + `-Cpanic=immediate-abort` | 250.6 KB | -56.6% | 提案の `build-std-features=panic_immediate_abort` は 1.102-nightly では廃止、`panic = "immediate-abort"`（Cargoのunstable feature）または `-Zunstable-options -Cpanic=immediate-abort` に変更 |
+| 同上 + `-C force-unwind-tables=n` | **209.5 KB** | **-63.7%** | panicメッセージ文字列 0、backtrace/gimli文字列 0 = パニック時に無言でabort |
 
-動作確認: `-Cpanic=immediate-abort` で作った 250,560 B のバイナリで実機 `status` を実行 →
+動作確認: `-Cpanic=immediate-abort` で作った 250.6 KB のバイナリで実機 `status` を実行 →
 `rc=0`、出力641バイト、**既存バイナリの出力と差分0行**。ユーザー向けの表示経路はpanicを使っていないため
 影響しない（`src/hidpp.rs` のテスト1件の `unwrap()` を除き unwrap/expect は6箇所、`panic!` は0、
 境界チェックのある添字アクセスが40箇所）。
@@ -119,7 +119,7 @@ nightlyの仕様変更への追随（実際に上記のflag変更がこのnightl
 はリンクで失敗: `/usr/bin/ld: unrecognized option '--fix-cortex-a53-843419'`（CachyOSのldがmusl用errata引数を知らない）。
 `RUSTFLAGS="-C linker=rust-lld"` で解決し、追加のシステムパッケージは不要だった（rust-lldはtoolchain同梱）。
 
-生成物 603,696 B（statically linked, stripped）を Raspberry Pi 5（DietPi, aarch64）へ転送して実行:
+生成物 603.7 KB（statically linked, stripped）を Raspberry Pi 5（DietPi, aarch64）へ転送して実行:
 
 ```
 aarch64

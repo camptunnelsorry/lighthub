@@ -6,9 +6,11 @@ Back to [README](../../../README.md) · Japanese: [benchmarks.md](../../ja/commo
 Same machine, measured 2026-12-05 on the 0.1.6 codebase. G HUB figures are
 user reports (there is no Linux build to measure directly).
 
-**Sizes are written as KB / MB with at most one decimal** (445.6 KB, 2.8 MB).
-Only values under 1000 bytes — protocol fields, small deltas — stay in bytes.
-`scripts/check-size-units.py` enforces this and runs inside `bash scripts/check.sh`.
+**Sizes are written as KB / MB with at most one decimal** (445.6 KB, 2.8 MB, with
+1 KB = 1000 B — the same scale `/proc` reports in). Only values under 1000 bytes —
+protocol fields, small deltas — and quoted command output (code such as
+`VmHWM: 2716 kB`) keep their original digits. `scripts/check-size-units.py`
+enforces this and runs inside `bash scripts/check.sh`.
 
 Two same-day runs are kept (morning / evening) because the device answers
 noticeably slower at night over the 2.4 GHz link — the ratio does not change
