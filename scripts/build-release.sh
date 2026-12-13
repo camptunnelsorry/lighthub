@@ -4,9 +4,9 @@
 #          scripts/build-release.sh aarch64-unknown-linux-musl
 #
 # Why a nightly toolchain and -Z build-std: the precompiled std carries its panic
-# and backtrace machinery, measured as 158,834 bytes (37.9%) of the 0.1.16 .text.
+# and backtrace machinery, measured as 158.8 KB (37.9%) of the 0.1.16 .text.
 # Rebuilding std with -Z build-std and dropping the unwind tables takes the Linux
-# binary from 577,344 to 431,544 bytes (-25.3%) and keeps panic messages intact;
+# binary from 577.3 KB to 431.5 KB (-25.3%) and keeps panic messages intact;
 # the `status` output of the resulting binary was byte-identical to 0.1.16 on the
 # real device.
 #
