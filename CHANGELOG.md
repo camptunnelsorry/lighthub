@@ -14,6 +14,36 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## Docs-only — 2026-12-13（サイズ表記を v0.1.19 の公開アセットに追随 / size claims moved to the published v0.1.19 assets）
+
+**日本語**
+- v0.1.19 の公開アセットを展開して実行ファイルサイズを実測した:
+  linux x86_64 445,600 B（tar.gz 220,621 B）、linux aarch64 488,896 B（tar.gz 274,075 B）、
+  windows exe 431,616 B（zip 223,374 B）。`scripts/build-release.sh` のローカルビルドは
+  445,168 B で、数百バイトの差はCI側ツールチェーンのパッチ差（0.1.18でも同じ傾向）
+- README.md / README.ja.md、`docs/ja/common/benchmarks.md`、`docs/en/common/benchmarks.md`、
+  `docs/ja/linux/README.md`、`docs/en/linux/README.md` の 0.1.18 値をこの実測に差し替え、
+  benchmarks には 0.1.19 行を追加（0.1.18・0.1.17 の行は残す）
+- 「単一バイナリで0.5 MB未満」という表記は v0.1.19でも成立（最大は aarch64 の 488,896 B）
+- `docs/ja/windows/install.md` と `docs/en/windows/install.md` に書いてあった
+  「サイズ最適化手順のローカルビルドは440,320 B」という数値は 0.1.18 時点の測定なので、
+  測定時点を示す形に直した。Windows側の公開exeサイズだけをv0.1.19の実測に更新
+
+**English**
+- Unpacked the published v0.1.19 assets and measured the binaries: linux x86_64
+  445,600 B (tar.gz 220,621 B), linux aarch64 488,896 B (tar.gz 274,075 B),
+  windows exe 431,616 B (zip 223,374 B). A local `scripts/build-release.sh` build
+  gives 445,168 B; the few hundred bytes of difference are CI toolchain patches,
+  same as at 0.1.18
+- Replaced the 0.1.18 numbers in README.md / README.ja.md, both benchmarks pages
+  and both Linux README pages, and added 0.1.19 rows to the benchmark tables
+  (the 0.1.18 and 0.1.17 rows stay)
+- The "single binary under 0.5 MB" claim still holds for v0.1.19 (the largest
+  published binary is the aarch64 one at 488,896 B)
+- The "440,320 B from the size-tuned recipe on Windows" sentence in the Windows
+  install pages was a v0.1.18 measurement, so it now says when it was measured;
+  only the published Windows exe size was updated
+
 ## 0.1.19 — 2026-12-13 (PRO X2 SUPERSTRIKE の DPI・ポーリングレート・プロファイル読み取り)
 
 **日本語**

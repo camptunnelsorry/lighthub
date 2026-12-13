@@ -53,6 +53,9 @@ liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
 | | サイズ |
 | --- | --- |
 | liGhtHUB（0.1.8 時点） | 単一ファイル 約0.6 MB（593,960 bytes） |
+| liGhtHUB 0.1.19（linux x86_64） | 445,600 bytes（公開アーカイブ 220,621 bytes。`scripts/build-release.sh` のローカルビルドは 445,168 bytes） |
+| liGhtHUB 0.1.19（linux aarch64） | 488,896 bytes（musl静的リンク。公開アーカイブ 274,075 bytes） |
+| liGhtHUB 0.1.19（windows exe） | 431,616 bytes（zip 223,374 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
 | liGhtHUB 0.1.18（linux x86_64） | 439,880 bytes（公開アーカイブ 217,789 bytes。`scripts/build-release.sh` のローカルビルドは 439,448 bytes） |
 | liGhtHUB 0.1.18（linux aarch64） | 484,264 bytes（musl静的リンク。公開アーカイブ 271,094 bytes） |
 | liGhtHUB 0.1.18（windows exe） | 425,984 bytes（zip 220,341 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
