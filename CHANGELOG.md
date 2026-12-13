@@ -415,7 +415,7 @@ winget-pkgs への申請は当面行わない。
 - 見送ったもの（実測0と確認したもの）: `#[cold]` などのinline系属性は
   配布バイナリ432.3 KBが1バイトも変わらず、`status` のCPU時間は1ms
   （残りはHID待ち）。monitorは59分でCPU 61.7ms（1コアの0.003%）、`status` の
-  ピークRSS 2.84MBで、間隔の自動調整やバッファ使い回しは効果が出ない。
+  ピークRSS 約2.8MBで、間隔の自動調整やバッファ使い回しは効果が出ない。
   CHANGELOGの自動生成は、この実測値と日英併記の形を失うのでやらない
 
 **English
@@ -452,7 +452,7 @@ winget-pkgs への申請は当面行わない。
 - Rejected after measuring: inline-style attributes such as `#[cold]` left the
   shipped binary byte-identical at 432.3 KB, and `status` spends 1 ms of CPU
   (the rest is HID waiting). The monitor uses 61.7 ms CPU in 59 minutes
-  (0.003% of one core) and `status` peaks at 2.84 MB RSS, so adaptive polling
+  (0.003% of one core) and `status` peaks at about 2.8 MB RSS, so adaptive polling
   intervals and buffer reuse have nothing to win. The change log stays written
   by hand: generating it would lose these measurements and the bilingual form
 
@@ -770,7 +770,7 @@ winget-pkgs への申請は当面行わない。
   `liGhtHUB monitor 60` を常駐。systemdユーザーサービスのWindows相当。
   非管理者・単一インスタンス・実行時間制限なし）と `uninstall.ps1`
   （タスク・起動中プロセス・%LOCALAPPDATA%\liGhtHUB を削除。再実行可）。
-- 実測: monitor常駐 WorkingSet 5.42MB（ピーク5.61MB、CPU 0.02秒、起動約4秒後、
+- 実測: monitor常駐 WorkingSet 約5.4MB（ピーク約5.6MB、CPU 0.02秒、起動約4秒後、
   1試行）。WorkingSetは共有ページを含む指標なのでLinuxのRSS（VmRSS 2.9MBなど）と
   直接比較しないこと（docs/install-windows に指標名を併記）。
 - 変更: WindowsでLANG/LC_ALLが空（cmd.exeやタスクスケジューラのセッション）の
@@ -1043,7 +1043,7 @@ firmware-driven).
 - `bench.py` / `bench2.py` をv1.1.0ビルドで再実行(0.1.3と同一コード)。数値はv1.0比で大きな変化なし:
   常駐 monitor 2.9MB(VmRSS)・watch 2.7MB・CPU 0.00秒/45秒、`status` 約112ms
   (実機起こし済み。スリープからの初回は起床待ちで数秒)、プロセス起動のみ0.59ms、
-  ピークRSS 2.7MB(VmHWM)、単一ファイル0.55MB。
+  ピークRSS 2.7MB(VmHWM)、単一ファイル約550KB。
   比較対象(同一マシン): ratbagd 7.8MB / pxmouse 24.0MB / Solaar GUI 119MB /
   solaar show 約1.6秒・ピーク約100MB。
 - `make_comparison.py` を追加: 比較ページ `comparison.html` をベンチJSONから

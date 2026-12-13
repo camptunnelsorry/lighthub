@@ -37,6 +37,6 @@ deprecated 化、本体の自動登録に置き換え済み）。
   RC=0・「通知を送信しました」を印字。トーストが画面に出るかどうかは
   Windows の通知設定によります。
 
-常駐コストの実測（2026-12-06、起動約4秒後・1試行）: WorkingSet 5.42 MB、
-ピーク WorkingSet 5.61 MB、CPU 0.02 秒。WorkingSet は共有ページを含む指標の
+常駐コストの実測（2026-12-06、起動約4秒後・1試行）: WorkingSet 約5.4 MB、
+ピーク WorkingSet 約5.6 MB、CPU 0.02 秒。WorkingSet は共有ページを含む指標の
 ため、README の Linux RSS 数値と直接比較しないでください。

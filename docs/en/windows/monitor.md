@@ -40,6 +40,6 @@ starts it. `install-monitor.ps1` is no longer shipped in the zip since 0.1.15
   visible depends on your notification settings.
 
 Measured resident cost (2026-12-06, single sample ~4 s after start):
-WorkingSet 5.42 MB, peak WorkingSet 5.61 MB, CPU 0.02 s. Windows WorkingSet
+WorkingSet about 5.4 MB, peak about 5.6 MB, CPU 0.02 s. Windows WorkingSet
 includes shared pages, so do not compare this figure directly with the Linux
 RSS numbers in the README.
