@@ -12,7 +12,7 @@ Download the zip from
 
 | File | What it is |
 |---|---|
-| `liGhtHUB.exe` | the app (~0.43 MB, zero dependency crates; background app + CLI in one) |
+| `liGhtHUB.exe` | the app (~431.6 KB, zero dependency crates; background app + CLI in one) |
 | `uninstall.ps1` / `uninstall.bat` | remove everything (bat = double-click) |
 
 The exe is a **background app**. It runs with no console window: **double-click
