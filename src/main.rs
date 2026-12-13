@@ -596,7 +596,7 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 );
             }
             if let Err(e) = d.dpi_set(v) {
-                note_write_refused(&mut d);
+                note_dpi_write_refused(&mut d);
                 return Err(e);
             }
             let (cur, _) = d.dpi_get()?;
@@ -625,19 +625,32 @@ fn cmd_dpi(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     Ok(())
 }
 
-/// On the HID++ 4.2 models the live DPI and rate writes are answered with an
-/// error by the firmware (measured on the PRO X2 SUPERSTRIKE: `0x2202`
-/// SetSensorDpiParameters -> LogitechInternal, `0x8061` SetReportRate ->
-/// InvalidArgument) because those values are carried inside the on-board
-/// profile. A note pointing at where the value lives is more use than a bare
-/// protocol code.
-fn note_write_refused(d: &mut Hidpp) {
-    if d.has(0x2202) || d.has(0x8061) {
+/// On the HID++ 4.2 models the live DPI write is answered with an error by the firmware
+/// (measured on the PRO X2 SUPERSTRIKE: `0x2202` SetSensorDpiParameters ->
+/// LogitechInternal) because the DPI is carried inside the on-board profile. The profile can
+/// be written, so the note says where the value actually goes.
+fn note_dpi_write_refused(d: &mut Hidpp) {
+    if d.has(0x2202) {
         println!(
             "{}",
             t(
-                "note: this model carries that value inside its onboard profile and the firmware refused the live change. liGhtHUB can read it (profile show) but cannot rewrite a format 8 sector yet; the vendor software can.",
-                "注: この機体はその値をオンボードプロファイルに載せており、ライブ変更はfirmwareに拒否されました。liGhtHUB は読み取り（profile show）に対応していますが、形式8のセクターはまだ書き換えられません。書き換えはメーカーのソフトウェア側で行えます。",
+                "note: this model carries its DPI inside the onboard profile and the firmware refused the live change. profile set-dpi writes the same value into the profile, and the sensor answers with it after that.",
+                "注: この機体はDPIをオンボードプロファイルに載せており、ライブ変更はfirmwareに拒否されました。profile set-dpi で同じ値をプロファイルに書き込めます（書き込んだ後はセンサーがその値で答えることを実機で確認）。",
+            )
+        );
+    }
+}
+
+/// The report rate of those models is also refused as a live change (`0x8061`
+/// SetReportRate -> InvalidArgument), and unlike the DPI it was not found inside the
+/// profile sectors either, so there is no route to point at yet.
+fn note_rate_write_refused(d: &mut Hidpp) {
+    if d.has(0x8061) {
+        println!(
+            "{}",
+            t(
+                "note: this model refuses the live rate change and its report rate was not found inside the onboard profile sectors either. Reading it works; no write route is known yet.",
+                "注: この機体はライブのレート変更を拒否し、オンボードプロファイルのセクター内にもレートは見つかりませんでした。読み取りはできますが、書き込み先はまだ特定できていません。",
             )
         );
     }
@@ -675,7 +688,7 @@ fn cmd_rate(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             };
             if d.rate_list()?.contains(&hz) {
                 if let Err(e) = d.rate_set_hz(hz) {
-                    note_write_refused(&mut d);
+                    note_rate_write_refused(&mut d);
                     return Err(e);
                 }
                 let cur = d.rate_hz()?;
@@ -860,10 +873,12 @@ fn show_profile(
             .collect::<Vec<_>>()
             .join(", ")
     );
-    // Byte 1 of a sector holds the default stage index in both layouts on the tested devices,
-    // so it is reported as what the profile itself stores. A format 8 device also keeps a
-    // default inside the sensor, and on the tested one the two differ (byte 1 said stage 3 =
-    // 2400 while the sensor answered 800). Rather than picking a side, the difference is shown.
+    // Byte 1 of a sector holds a stage index in both layouts on the tested devices, so it is
+    // reported as what the profile itself stores. On a format 8 device it is not what the
+    // mouse runs on: byte 1 said index 3 = 2400 while the sensor answered 800, which is the
+    // first stage, and writing a different index there left the sensor on 800 (measured, also
+    // after profile select). What byte 1 is used for is unknown, so the difference is shown
+    // rather than resolved, and the DPI command is named as the way that does work.
     let default_idx = sec[1] as usize;
     if default_idx < stages.len() {
         println!(
@@ -873,17 +888,23 @@ fn show_profile(
         );
     }
     if prof_fmt != 4 {
-        if let Ok((_, def)) = d.dpi_get() {
-            if stages.iter().position(|v| *v == def) != Some(default_idx) {
-                println!(
-                    "{}: {}",
-                    t("note", "注"),
-                    fmt(
-                        "the sensor itself answers {def} as its default, which is not this stage",
-                        "センサー自身が既定値として答えた {def} は、このステージではありません",
-                        &[("{def}", def.to_string())]
-                    )
-                );
+        if let Ok((cur, _)) = d.dpi_get() {
+            if let Some(at) = stages.iter().position(|v| *v == cur) {
+                if at != default_idx {
+                    println!(
+                        "{}: {}",
+                        t("note", "注"),
+                        fmt(
+                            "the mouse is running on stage index {at} ({cur}), not on the index this sector stores ({default_idx}). Writing that byte did not move the sensor; what it is used for is unknown. profile set-dpi is the way that changes the DPI.",
+                            "機体は index {at}（{cur}）で動いており、このセクターが持つ index（{default_idx}）ではありません。このバイトを書き換えてもセンサーは動きませんでした（実測）。何に使われる値かは未確認です。DPIを変えるには profile set-dpi を使ってください。",
+                            &[
+                                ("{at}", at.to_string()),
+                                ("{cur}", cur.to_string()),
+                                ("{default_idx}", default_idx.to_string()),
+                            ]
+                        )
+                    );
+                }
             }
         }
     }
@@ -1022,22 +1043,72 @@ fn cmd_buttons(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     Ok(())
 }
 
-/// Field edits inside a sector assume the format 4 layout above. A format 8 sector has not
-/// been written back and re-read by a device yet, so those three commands stay read-only
-/// there; `profile dpi-index` and `profile copy/restore` work on both.
-fn refuse_layout_write(prof_fmt: u8) -> bool {
-    if prof_fmt != 4 {
+/// The DPI stage list can be written back in both confirmed layouts (format 4 and format 8).
+/// Anything else keeps those commands read-only; `profile dpi-index`, copy and restore work
+/// on every format.
+fn refuse_stage_write(prof_fmt: u8) -> bool {
+    if prof_fmt != 4 && prof_fmt != 8 {
         println!(
             "{}",
             fmt(
-                "writing DPI or button fields is not supported for profile format {prof_fmt} (read-only). profile dpi-index, copy and restore still work.",
-                "プロファイル形式 {prof_fmt} のDPI欄・ボタン欄の書き込みには未対応です（読み取りのみ）。profile dpi-index / copy / restore はそのまま使えます。",
+                "writing DPI stages is not supported for profile format {prof_fmt} (read-only). profile dpi-index, copy and restore still work.",
+                "プロファイル形式 {prof_fmt} のDPIステージの書き込みには未対応です（読み取りのみ）。profile dpi-index / copy / restore はそのまま使えます。",
                 &[("{prof_fmt}", prof_fmt.to_string())]
             )
         );
         return true;
     }
     false
+}
+
+/// The button table has only been written back on a format 4 device, so a format 8 device
+/// keeps button edits read-only: the table position is known, the records were never sent
+/// back to a device.
+fn refuse_button_write(prof_fmt: u8) -> bool {
+    if prof_fmt != 4 {
+        println!(
+            "{}",
+            fmt(
+                "writing button fields is not supported for profile format {prof_fmt} (read-only). The button table is read; a record has never been written back. profile backup and restore still work.",
+                "プロファイル形式 {prof_fmt} のボタン欄の書き込みには未対応です（読み取りのみ）。ボタン欄は読めますが、割り当てを機体に戻したことがありません。profile backup / restore はそのまま使えます。",
+                &[("{prof_fmt}", prof_fmt.to_string())]
+            )
+        );
+        return true;
+    }
+    false
+}
+
+/// Write a DPI stage list into a sector, in the layout that format uses.
+///
+/// Format 4: five u16-LE values from byte 3, an unused stage left as 0xFFFF.
+/// Format 8: one five-byte record per stage from byte 4 (X u16-LE, Y u16-LE, marker byte).
+/// X and Y are written the same because one DPI value was asked for. Both halves of the
+/// record were confirmed on a device: a list was written, read back and the sensor then
+/// answered with it. The marker is the 0x02 every stage of the tested device carried, and an
+/// all-zero record reads back as no stage at all (also written and read).
+fn write_stages(sec: &mut [u8], prof_fmt: u8, list: &[u16]) {
+    let (at, stride, _) = sector_layout(prof_fmt);
+    for k in 0..5 {
+        let base = at + k * stride;
+        match list.get(k) {
+            Some(v) if stride == 5 => {
+                sec[base..base + 2].copy_from_slice(&v.to_le_bytes());
+                sec[base + 2..base + 4].copy_from_slice(&v.to_le_bytes());
+                sec[base + 4] = 0x02;
+            }
+            Some(v) if stride == 2 => {
+                sec[base] = (v & 0xFF) as u8;
+                sec[base + 1] = (v >> 8) as u8;
+            }
+            None if stride == 5 => sec[base..base + 5].fill(0),
+            None => {
+                sec[base] = 0xFF;
+                sec[base + 1] = 0xFF;
+            }
+            _ => {}
+        }
+    }
 }
 
 fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
@@ -1085,7 +1156,13 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
     let sub = args.first().map(|s| s.as_str()).unwrap_or("list");
     match sub {
         "list" => {}
-        "show" => show_profile(&mut d, active, sector_size, button_count, prof_fmt)?,
+        "show" => {
+            let sector = match args.get(1) {
+                Some(v) => resolve_sector(&mut d, v, &entries)?,
+                None => active,
+            };
+            show_profile(&mut d, sector, sector_size, button_count, prof_fmt)?
+        }
         "show-all" => {
             for (sector, _) in &entries {
                 show_profile(&mut d, *sector, sector_size, button_count, prof_fmt)?;
@@ -1130,7 +1207,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             }
         }
         "set-dpi" => {
-            if refuse_layout_write(prof_fmt) {
+            if refuse_stage_write(prof_fmt) {
                 return Ok(());
             }
             let Some(target) = args.get(1) else {
@@ -1175,11 +1252,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                 }
             }
             let mut sec = d.dump_sector(sector, sector_size)?;
-            for k in 0..5 {
-                let v = list.get(k).copied().unwrap_or(0xFFFF);
-                sec[3 + 2 * k] = (v & 0xFF) as u8;
-                sec[4 + 2 * k] = (v >> 8) as u8;
-            }
+            write_stages(&mut sec, prof_fmt, &list);
             if sec[1] as usize >= list.len() {
                 sec[1] = 0;
             }
@@ -1208,7 +1281,7 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
             );
         }
         "set-default" => {
-            if refuse_layout_write(prof_fmt) {
+            if refuse_stage_write(prof_fmt) {
                 return Ok(());
             }
             let Some(target) = args.get(1) else {
@@ -1232,9 +1305,18 @@ fn cmd_profile(args: &[String], mut d: Hidpp) -> Result<(), HidError> {
                     &[("{sector}", sector.to_string()), ("{idx}", idx.to_string())]
                 )
             );
+            if prof_fmt != 4 {
+                println!(
+                    "{}",
+                    t(
+                        "note: this index was stored, but on the tested format 8 device the sensor stayed on the stage it was already on. The DPI itself is written by profile set-dpi.",
+                        "注: 値は保存されましたが、実測した形式8の機体ではセンサーは元のステージのまま動きました。DPIそのものは profile set-dpi で書き換えます。"
+                    )
+                );
+            }
         }
         "set-button" => {
-            if refuse_layout_write(prof_fmt) {
+            if refuse_button_write(prof_fmt) {
                 return Ok(());
             }
             let Some(target) = args.get(1) else {
@@ -1692,6 +1774,62 @@ fn battery_crossing(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writing_stages_back_leaves_a_confirmed_sector_alone() {
+        // Writing the same list back must not disturb a sector, in either layout. The
+        // format 8 bytes below are the record shape a PRO X2 SUPERSTRIKE stores (X, Y and
+        // the marker byte every stage carried); the format 4 one is the G PRO X SUPERLIGHT
+        // shape with 0xFFFF for the unused stages. Both were also checked against the
+        // devices: the sector came back byte for byte.
+        let fmt8 = [800u16, 1200, 1600, 2400, 3200];
+        let mut sec = vec![0u8; 255];
+        sec[1] = 3;
+        for (i, v) in fmt8.iter().enumerate() {
+            let o = 4 + 5 * i;
+            sec[o..o + 2].copy_from_slice(&v.to_le_bytes());
+            sec[o + 2..o + 4].copy_from_slice(&v.to_le_bytes());
+            sec[o + 4] = 0x02;
+        }
+        let before = sec.clone();
+        write_stages(&mut sec, 8, &fmt8);
+        assert_eq!(
+            sec, before,
+            "format 8 sector changed by writing its own list"
+        );
+
+        let fmt4 = [400u16, 800, 1600];
+        let mut sec = vec![0u8; 255];
+        sec[1] = 0;
+        for (i, v) in fmt4.iter().enumerate() {
+            sec[3 + 2 * i..5 + 2 * i].copy_from_slice(&v.to_le_bytes());
+        }
+        for i in 3..5 {
+            sec[3 + 2 * i..5 + 2 * i].copy_from_slice(&0xFFFFu16.to_le_bytes());
+        }
+        let before = sec.clone();
+        write_stages(&mut sec, 4, &fmt4);
+        assert_eq!(
+            sec, before,
+            "format 4 sector changed by writing its own list"
+        );
+    }
+
+    #[test]
+    fn a_shorter_stage_list_clears_the_rest_in_both_layouts() {
+        let mut sec = vec![0u8; 255];
+        write_stages(&mut sec, 8, &[800, 1200, 1600]);
+        assert_eq!(
+            profile_stages(&sec, 4, 5),
+            vec![800u16, 1200, 1600],
+            "the stages after the list must read back as no stage"
+        );
+        assert!(sec[4 + 5 * 3..4 + 5 * 5].iter().all(|b| *b == 0));
+
+        let mut sec = vec![0u8; 255];
+        write_stages(&mut sec, 4, &[800, 1200]);
+        assert_eq!(profile_stages(&sec, 3, 2), vec![800u16, 1200]);
+    }
 
     #[test]
     fn profile_offsets_follow_the_sector_format() {

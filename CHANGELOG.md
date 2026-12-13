@@ -98,6 +98,93 @@ winget-pkgs への申請は当面行わない。
   install pages was a v0.1.18 measurement, so it now says when it was measured;
   only the published Windows exe size was updated
 
+## 0.1.20 — 2026-12-13 (PRO X2 SUPERSTRIKE のDPIステージを書ける / profile show の番号指定)
+
+**日本語**
+
+- 追加（形式8のDPI欄を書く）: `write_stages()` を入れて、`profile set-dpi` が
+  プロファイル形式4・8の両方に対応。形式8は 4バイト目から5バイトずつ
+  （X を LE、Y を LE、5バイト目に marker）で、使わないstageは5バイトとも 0x00。
+  marker は実機の全stageに立っていた 0x02 を立てる。実測で、X2 の active
+  （プロファイル1 / sector 1）に `800, 1200, 1600, 2400, 3200` と同じ値を書くと
+  セクターは1バイトも変わらず、`800, 1200, 1600` に減らすと `profile show` は
+  `DPIステージ: 800, 1200, 1600` と答え、stage 1 を 1500 にすると
+  `profile show` が `CRC: OK (記憶 0x110E)` / `DPIステージ: 1500, ...`、
+  `dpi get` が `DPI: 現在 1500 (プロファイル既定 1500)` になり、
+  `profile select` も電源入れ直しなしで機体がそのDPIで動いた
+- 追加（形式8で set-default は書くが効かない）: 1バイト目のstage indexは
+  形式4・8で同じ位置なので `profile set-default` はそのまま書けるようにした。
+  ただし実測では X2 の 0x01 を 3 → 1 に変えても `dpi get` は 800、
+  `profile dpi-index` は 0 のまま（`profile select` で選び直しても変わらない）。
+  形式8では「値は保存されたが機体は元のステージのまま」と注を出す。
+  `profile show` も sector の index と実際に動いているステージが違うときに限り、
+  その旨の注を出す（0x01 が何に使われる値かは未確認のまま）
+- 追加（書き込まない範囲を分けた）: 従来はDPI欄とボタン欄を一つのガードで
+  止めていた。DPIstageは両形式で書き、ボタン欄は形式4のみ（形式8のボタン
+  レコードはまだ機体へ書き戻していない）。メッセージも別々にした
+- 変更（拒否されたときの案内）: `note_write_refused` を分けて、DPIは
+  「`profile set-dpi` でプロファイルに書けます（書いた後はセンサーがその値で
+  答える）」、レートは「プロファイル内にも欄が見つからず、書き込み先が
+  未特定」と言うようにした
+- 修正（`profile show` の番号指定）: `profile show 2` が常にアクティブの
+  sector を出していた（`profile backup 2` の bytes と CRC が食い違う）。番号 /
+  active を受け、指定された sector を読む。usage 文字列も追従
+- 実測で変わらないこと（回帰確認）: PRO X Wireless（形式4）で自分の値
+  （1800 x5）を書き戻すとセクターは1バイトも変わらず、`profile show` の
+  `CRC: OK (記憶 0xA10B)` / `既定ステージ: 1800 (index 0)` はそのまま。
+  X2 の方でも `800,...,3200` を書き戻して `/tmp` の元dumpと diff を取り、
+  一致を確認した
+- 検査: `bash scripts/check.sh` 合格。`cargo test` 23 passed（追加2: 同じ値を
+  書き戻すとセクターが変わらない／stage を減らすと残りが read されない）。
+  docs の内部リンク broken 0
+- 実サイズ: 同じリリース手順（nightly + `-Z build-std` +
+  `-C force-unwind-tables=n`）で linux x86_64 が 447.9 KB。0.1.19 の 445.2 KB
+  から +2.8 KB（約0.6%増）で、0.5 MB 未満は維持
+
+**English**
+
+- Added (writing the DPI field of format 8): `write_stages()` makes
+  `profile set-dpi` work on profile format 4 and 8 alike. Format 8 keeps
+  five-byte records from byte 4 (X LE, Y LE, a marker in the fifth byte) and an
+  unused stage is five zero bytes; the marker written is the 0x02 every stage on
+  the real device carried. Measured on the X2 with the active profile (sector 1):
+  writing back `800, 1200, 1600, 2400, 3200` left the sector unchanged byte for
+  byte, shortening it to `800, 1200, 1600` made `profile show` answer
+  `DPI stages: 800, 1200, 1600`, and setting stage 1 to 1500 gave
+  `CRC: OK (memory 0x110E)`, `DPI stages: 1500, ...` and
+  `DPI: now 1500 (profile default 1500)` — the mouse ran at that DPI with no
+  `profile select` and no power cycle
+- Added (set-default writes on format 8 but does not take effect there): the
+  stage index sits at byte 1 in both formats, so `profile set-default` can write
+  it. Measured on the X2, changing 0x01 from 3 to 1 left `dpi get` at 800 and
+  `profile dpi-index` at 0, also after `profile select`. Format 8 now gets a note
+  that the value was stored while the mouse stayed on its previous stage, and
+  `profile show` prints such a note whenever the stored index differs from the
+  stage the mouse is actually on. What that byte is used for is still unknown
+- Added (separated what is not written): one guard used to stop the DPI field and
+  the button table together. DPI stages are now written in both formats; the
+  button table stays format 4 only, because a format 8 button record has never
+  been written back to a device. The messages were split the same way
+- Changed (notes on refused writes): `note_write_refused` was split. DPI now says
+  the profile command does write it on that model (the sensor answers with the
+  value afterwards), the report rate says its field was not found in the profile
+  either and no write route is known
+- Fixed (`profile show` with a number): `profile show 2` always printed the
+  active sector, so its checks disagreed with `profile backup 2`. It now accepts a
+  number or `active` and reads that sector; the usage text follows
+- Unchanged, checked as a regression: on the PRO X Wireless (format 4) writing its
+  own values back (1800 x5) left the sector byte-identical, with
+  `CRC: OK (memory 0xA10B)` / `default stage: 1800 (index 0)` as before. On the
+  X2 the restored five-stage bytes diffed clean against the original dump
+- Checks: `bash scripts/check.sh` passed, `cargo test` 23 passed (2 new: writing
+  a stage list back leaves a confirmed sector alone; shortening the list leaves
+  nothing readable behind). Local doc links: 0 broken
+- Measured size: the same release recipe (nightly + `-Z build-std` +
+  `-C force-unwind-tables=n`) gives linux x86_64 at 447.9 KB, +2.8 KB over
+  0.1.19's 445.2 KB (about 0.6%), still under 0.5 MB
+
+---
+
 ## 0.1.19 — 2026-12-13 (PRO X2 SUPERSTRIKE の DPI・ポーリングレート・プロファイル読み取り)
 
 **日本語**

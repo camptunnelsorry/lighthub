@@ -26,8 +26,9 @@ DPI stages and button assignments inside the onboard profiles (5, format 8),
 the current and default DPI with the full set of settable values, and the
 report rate with its settable values all read. This model has no old `0x2201`
 / `0x8060`, so the same numbers are read through `0x2202` and `0x8061`
-instead. The writes `dpi set` / `rate set`, on the other hand, were refused by
-this device (measured; the error codes are under "Device quirks" below).
+instead. `profile set-dpi` writes its DPI stages on this device too. The live
+writes `dpi set` / `rate set`, on the other hand, were refused by this device
+(measured; the error codes are under "Device quirks" below).
 
 ## Commands
 
@@ -108,9 +109,12 @@ only while connected to a PC that receives the key.
 surviving reboots and power cycles, write the **onboard profile** instead
 (`profile set-dpi` + `profile set-default`) — the mouse reloads it on power-up,
 so no software needs to run on the PC at all. Writes are always verified by
-read-back; `profile backup` first if unsure. On the PRO X2 SUPERSTRIKE neither
-kind of write is done today: the device refuses the live one and the format 8
-profile layout has not been written and re-read yet ("Device quirks" below).
+read-back; `profile backup` first if unsure. On the PRO X2 SUPERSTRIKE
+`profile set-dpi` works even though `dpi set` is refused (measured): writing
+1500 into the active sector had `dpi get` answering 1500 before the profile was
+selected again, and the mouse ran at that DPI. `rate set` is refused and no
+field for the rate was found in the profile either, so that model has no rate
+change route yet ("Device quirks" below).
 
 ## Device quirks (why some lines read "not queryable")
 
@@ -131,10 +135,17 @@ PRO X2 SUPERSTRIKE (HID++ 4.2, profile format 8):
 - LED: there is no lighting feature to talk to at all (it is not in `probe`).
   The light is driven by the mouse itself and there is nothing for liGhtHUB
   to control
-- profile format 8 keeps its DPI and button tables at different offsets, so
-  only reading them is implemented (`profile show`). `profile set-dpi` /
-  `set-default` / `set-button` do not write to it while that layout is
-  unconfirmed
+- the DPI field of profile format 8 runs from byte 4 in five-byte records
+  (X, Y, marker), and `profile set-dpi` writes it. The layout was confirmed on
+  the device: writing the same stage list back left the sector unchanged, byte
+  for byte (the bytes the mouse already held), shortening it to three stages
+  made `profile show` answer three stages, and changing the value of stage 1
+  moved `dpi get` and the mouse itself at once
+- the button table of format 8 (at 0x30) is read-only: no button record has
+  been written back to a device, so `profile set-button` is not offered there
+- the byte holding the default stage index sits at the same offset in both
+  formats, but on this format 8 device that byte does not decide what it runs
+  on (measured; see the two-defaults point below)
 - `dpi set` and `rate set` were refused by the device (measured): `dpi set`
   answers `HID++ error 0x05 (LogitechInternal)` and `rate set` answers
   `HID++ error 0x02 (InvalidArgument)` for every rate tried, including the one
@@ -143,7 +154,10 @@ PRO X2 SUPERSTRIKE (HID++ 4.2, profile format 8):
   write is not known. When a write is refused, the CLI also prints a note
   saying the value is read-only on this model
 - there are two defaults: the stage index stored at sector offset 0x01
-  (measured: 3 = 2400) and the sensor's own default that `dpi get` answers
-  (measured: 800). They disagreed. `profile show` prints the value from the
-  sector as the default stage and, only when they differ, adds a note with the
-  sensor's number. Which one counts as the profile default is still unresolved
+  (measured: 3 = 2400) and what `dpi get` answers (measured: 800, the first
+  stage). They disagreed. Rewriting 0x01 to 1 and selecting the profile again
+  left `dpi get` at 800 and `profile dpi-index` at 0; only changing a stage's
+  value moved them. So the value that decides what the mouse runs on is the
+  stage value, not that index. `profile show` prints the sector's value as the
+  default stage and, only when it differs from the stage the mouse is on, adds
+  a note about the difference. What offset 0x01 is used for is unknown
