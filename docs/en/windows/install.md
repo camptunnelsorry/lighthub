@@ -95,8 +95,8 @@ Install Rust via rustup, then:
 cargo build --release    # -> target\release\liGhtHUB.exe
 ```
 
-The published v0.1.19 exe is 431,616 bytes with zero dependency crates — CI
+The published v0.1.19 exe is 431.6 KB with zero dependency crates — CI
 builds it with plain `cargo build --release` on GitHub's default Windows
 toolchain. The size-tuned nightly recipe was tried for a Windows build once, at
-v0.1.18, and came out larger than the plain build (440,320 against 425,984
-bytes), so it is not used on Windows: it only pays off on Linux.
+v0.1.18, and came out larger than the plain build (440.3 KB against 426.0 KB),
+so it is not used on Windows: it only pays off on Linux.

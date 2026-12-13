@@ -6,6 +6,10 @@
 同一マシンで 2026-12-05 に 0.1.6時点のコードで実測。G HUB の数値のみ
 ユーザー報告（Linuxネイティブビルドが無いため本マシンでは直接比較不可）。
 
+**サイズの表記は KB / MB、小数点1桁まで**（445.6 KB、2.8 MB）。1000バイトに
+満たない値（プロトコルの欄、小さな差分）だけバイトのまま書きます。これは
+`scripts/check-size-units.py` が検査し、`bash scripts/check.sh` に入っています。
+
 同日の朝・夕の2回分の実測を残す。夜間は2.4GHz経路の応答が遅くなり絶対値が
 上がるが、比較倍率は変わらなかった（朝: 1,624ms/112ms ≒ 14倍、
 夕: 2,893ms/207ms ≒ 14倍）。
@@ -20,8 +24,8 @@
 | --- | --- | --- |
 | liGhtHUB monitor | 約3.0 MB（稼働中サービス実測・夕再測。朝は約2.9 MB） | 0.00 秒/45秒 |
 | liGhtHUB watch | 2.8 MB（夕再測。朝は2.7 MB） | 0.00 秒/45秒 |
-| liGhtHUB monitor（0.1.18 / 2026-12-13） | 2.8 MB（`monitor 60` を13分動かした後の `VmRSS` と `VmHWM` が 2,824 kB。受信機2台つながった状態） | 上の行と同じ |
-| liGhtHUB monitor（0.1.17 / 2026-12-12） | 2.7 MB（`monitor 60` を90秒: 15秒と45秒で 2,712 kB、90秒で 2,848 kB） | 90秒窓では測定不能（`/proc` のCPU目盛りが10ms単位で、`monitor 60` は90秒で1回しか動かない）。59分間の strace 実測では 149.6 ms / 3,422 回 = CPU 0.004%（2026-12-11） |
+| liGhtHUB monitor（0.1.18 / 2026-12-13） | 2.8 MB（`monitor 60` を13分動かした後の `VmRSS` = `VmHWM`。受信機2台つながった状態） | 上の行と同じ |
+| liGhtHUB monitor（0.1.17 / 2026-12-12） | 2.7 MB（`monitor 60` 起動の15秒と45秒時点。90秒で 2.8 MB） | 90秒窓では測定不能（`/proc` のCPU目盛りが10ms単位で、`monitor 60` は90秒で1回しか動かない）。59分間の strace 実測では 149.6 ms / 3,422 回 = CPU 0.004%（2026-12-11） |
 | ratbagd (libratbag) | 7.8 MB | ほぼ 0 |
 | pxmouse daemon (Python) | 24.0 MB | 0.07 秒/45秒 |
 | Solaar GUI | 119 MB | 起動0.36秒、以後ほぼ0 |
@@ -40,9 +44,9 @@
 
 | コマンド | 経過時間（中央値） | ピークRSS |
 | --- | --- | --- |
-| `liGhtHUB status`（0.1.17） | 207 ms（最小204 / 最大209。スリープ明けの初回は1.9秒） | 2,720 kB |
-| `liGhtHUB probe`（0.1.17） | 279 ms（最小278 / 最大281） | 2,716 kB |
-| `solaar show`（solaar 1.1.20） | 336 ms（最小333 / 最大349） | 100,516 kB |
+| `liGhtHUB status`（0.1.17） | 207 ms（最小204 / 最大209。スリープ明けの初回は1.9秒） | 2.7 MB |
+| `liGhtHUB probe`（0.1.17） | 279 ms（最小278 / 最大281） | 2.7 MB |
+| `solaar show`（solaar 1.1.20） | 336 ms（最小333 / 最大349） | 100.5 MB |
 
 この日の倍率は 1.6倍だった。2026-12-05 の約14倍と同じ値にはならない。
 比較の絶対値は、そのときの solaar の版・時間帯・機器の起き方に大きく依存する。
@@ -52,16 +56,16 @@ liGhtHUB 側のピークRSSは 0.1.6 のときと変わっていない。
 
 | | サイズ |
 | --- | --- |
-| liGhtHUB（0.1.8 時点） | 単一ファイル 約0.6 MB（593,960 bytes） |
-| liGhtHUB 0.1.19（linux x86_64） | 445,600 bytes（公開アーカイブ 220,621 bytes。`scripts/build-release.sh` のローカルビルドは 445,168 bytes） |
-| liGhtHUB 0.1.19（linux aarch64） | 488,896 bytes（musl静的リンク。公開アーカイブ 274,075 bytes） |
-| liGhtHUB 0.1.19（windows exe） | 431,616 bytes（zip 223,374 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
-| liGhtHUB 0.1.18（linux x86_64） | 439,880 bytes（公開アーカイブ 217,789 bytes。`scripts/build-release.sh` のローカルビルドは 439,448 bytes） |
-| liGhtHUB 0.1.18（linux aarch64） | 484,264 bytes（musl静的リンク。公開アーカイブ 271,094 bytes） |
-| liGhtHUB 0.1.18（windows exe） | 425,984 bytes（zip 220,341 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
-| liGhtHUB 0.1.17（linux x86_64） | 432,696 bytes（公開アーカイブ 214,239 bytes。`scripts/build-release.sh` のローカルビルドは 432,336 bytes） |
-| liGhtHUB 0.1.17（linux aarch64） | 477,640 bytes（musl静的リンク。公開アーカイブ 267,709 bytes） |
-| liGhtHUB 0.1.17（windows exe） | 418,816 bytes（zip 216,913 bytes。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
+| liGhtHUB（0.1.8 時点） | 単一ファイル 約594.0 KB |
+| liGhtHUB 0.1.19（linux x86_64） | 445.6 KB（公開アーカイブ 220.6 KB。`scripts/build-release.sh` のローカルビルドは 445.2 KB） |
+| liGhtHUB 0.1.19（linux aarch64） | 488.9 KB（musl静的リンク。公開アーカイブ 274.1 KB） |
+| liGhtHUB 0.1.19（windows exe） | 431.6 KB（zip 223.4 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
+| liGhtHUB 0.1.18（linux x86_64） | 439.9 KB（公開アーカイブ 217.8 KB。`scripts/build-release.sh` のローカルビルドは 439.4 KB） |
+| liGhtHUB 0.1.18（linux aarch64） | 484.3 KB（musl静的リンク。公開アーカイブ 271.1 KB） |
+| liGhtHUB 0.1.18（windows exe） | 426.0 KB（zip 220.3 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
+| liGhtHUB 0.1.17（linux x86_64） | 432.7 KB（公開アーカイブ 214.2 KB。`scripts/build-release.sh` のローカルビルドは 432.3 KB） |
+| liGhtHUB 0.1.17（linux aarch64） | 477.6 KB（musl静的リンク。公開アーカイブ 267.7 KB） |
+| liGhtHUB 0.1.17（windows exe） | 418.8 KB（zip 216.9 KB。Windows の CI は `cargo build --release` のみで、サイズ最適化手順は使っていない） |
 | Solaar+Piper+libratbag | 13.4 MB + Python/GTK一式 |
 | G HUB（報告値） | 4 GB超 |
 

@@ -14,33 +14,79 @@ winget-pkgs への申請は当面行わない。
 
 ---
 
+## Docs-only — 2026-12-13（サイズとメモリの表記を KB / MB の小数点1桁に統一 / sizes and memory rewritten in KB and MB）
+
+**日本語**
+- 表記方針: ドキュメント内のサイズとメモリは **KB / MB、小数点1桁まで**で書く
+  （445.6 KB、2.8 MB）。1000バイトに満たない値（HID++の欄の長さ、小さな差分、
+  `99-liGhtHUB.rules` 151 B など）だけバイトのまま。ミリ秒（ms）、行数、処理回数、
+  DPI値（400,800,1600）とDPI範囲、`0.5 MB未満`という主張そのものは触っていない
+- 変換したのは README.md / README.ja.md、CHANGELOG.md の各版本の数値欄、
+  `docs/{ja,en}/common/benchmarks.md`、`docs/{ja,en}/linux/README.md`、
+  `docs/{ja,en}/windows/install.md`。書き方は次のとおり:
+
+```
+445,600 bytes   ->  445.6 KB
+2,824 kB        ->  2.8 MB
+100,516 kB      ->  100.5 MB
+```
+- 丸めで失われる桁（0.1 KB = 100バイト未満）は、同じ節の「ローカルビルド値」と
+  「公開アーカイブ値」の区別を壊さない範囲に留めた。元のバイト値は git 履歴と
+  公開アセットそのものにそのまま残っている
+- 検査を追加: `scripts/check-size-units.py`（README / CHANGELOG / docs の
+  マークダウンで読みにくいバイト表記を見つけたら失敗）。`bash scripts/check.sh` に組み込み
+- docs-only の変更（コードとパッケージはそのまま）なのでバージョンは上げていない
+
+**English**
+- Notation change: sizes and memory in the docs are now written as **KB / MB with at
+  most one decimal** (445.6 KB, 2.8 MB). Only values under 1000 bytes stay in bytes
+  (HID++ field widths, small diffs, `99-liGhtHUB.rules` at 151 B). Milliseconds, line
+  counts, call counts, DPI values (400,800,1600) and DPI ranges, and the "under 0.5 MB"
+  claim itself were left alone
+- Converted: README.md / README.ja.md, the numbers sections of every CHANGELOG entry,
+  both benchmarks pages, both Linux README pages and both Windows install pages:
+
+```
+445,600 bytes   ->  445.6 KB
+2,824 kB        ->  2.8 MB
+100,516 kB      ->  100.5 MB
+```
+- Rounding only ever drops what is under 0.1 KB, and the distinction between the local
+  build value and the published archive value in the same line was kept. The original
+  byte counts remain in git history and in the published assets themselves
+- New check: `scripts/check-size-units.py` fails when a markdown file states a size with
+  a digit string a person cannot read. It runs inside `bash scripts/check.sh`
+- Documentation and repo tooling only, so no version was released
+
+---
+
 ## Docs-only — 2026-12-13（サイズ表記を v0.1.19 の公開アセットに追随 / size claims moved to the published v0.1.19 assets）
 
 **日本語**
 - v0.1.19 の公開アセットを展開して実行ファイルサイズを実測した:
-  linux x86_64 445,600 B（tar.gz 220,621 B）、linux aarch64 488,896 B（tar.gz 274,075 B）、
-  windows exe 431,616 B（zip 223,374 B）。`scripts/build-release.sh` のローカルビルドは
-  445,168 B で、数百バイトの差はCI側ツールチェーンのパッチ差（0.1.18でも同じ傾向）
+  linux x86_64 445.6 KB（tar.gz 220.6 KB）、linux aarch64 488.9 KB（tar.gz 274.1 KB）、
+  windows exe 431.6 KB（zip 223.4 KB）。`scripts/build-release.sh` のローカルビルドは
+  445.2 KB で、数百バイトの差はCI側ツールチェーンのパッチ差（0.1.18でも同じ傾向）
 - README.md / README.ja.md、`docs/ja/common/benchmarks.md`、`docs/en/common/benchmarks.md`、
   `docs/ja/linux/README.md`、`docs/en/linux/README.md` の 0.1.18 値をこの実測に差し替え、
   benchmarks には 0.1.19 行を追加（0.1.18・0.1.17 の行は残す）
-- 「単一バイナリで0.5 MB未満」という表記は v0.1.19でも成立（最大は aarch64 の 488,896 B）
+- 「単一バイナリで0.5 MB未満」という表記は v0.1.19でも成立（最大は aarch64 の 488.9 KB）
 - `docs/ja/windows/install.md` と `docs/en/windows/install.md` に書いてあった
-  「サイズ最適化手順のローカルビルドは440,320 B」という数値は 0.1.18 時点の測定なので、
+  「サイズ最適化手順のローカルビルドは440.3 KB」という数値は 0.1.18 時点の測定なので、
   測定時点を示す形に直した。Windows側の公開exeサイズだけをv0.1.19の実測に更新
 
 **English**
 - Unpacked the published v0.1.19 assets and measured the binaries: linux x86_64
-  445,600 B (tar.gz 220,621 B), linux aarch64 488,896 B (tar.gz 274,075 B),
-  windows exe 431,616 B (zip 223,374 B). A local `scripts/build-release.sh` build
-  gives 445,168 B; the few hundred bytes of difference are CI toolchain patches,
+  445.6 KB (tar.gz 220.6 KB), linux aarch64 488.9 KB (tar.gz 274.1 KB),
+  windows exe 431.6 KB (zip 223.4 KB). A local `scripts/build-release.sh` build
+  gives 445.2 KB; the few hundred bytes of difference are CI toolchain patches,
   same as at 0.1.18
 - Replaced the 0.1.18 numbers in README.md / README.ja.md, both benchmarks pages
   and both Linux README pages, and added 0.1.19 rows to the benchmark tables
   (the 0.1.18 and 0.1.17 rows stay)
 - The "single binary under 0.5 MB" claim still holds for v0.1.19 (the largest
-  published binary is the aarch64 one at 488,896 B)
-- The "440,320 B from the size-tuned recipe on Windows" sentence in the Windows
+  published binary is the aarch64 one at 488.9 KB)
+- The "440.3 KB from the size-tuned recipe on Windows" sentence in the Windows
   install pages was a v0.1.18 measurement, so it now says when it was measured;
   only the published Windows exe size was updated
 
@@ -89,8 +135,8 @@ winget-pkgs への申請は当面行わない。
   report rate の一覧、DPI word list の step 展開、sector 配置の table、HID++
   エラー名）。docs の内部リンク 145 broken 0
 - 実サイズ: 同じリリース手順（nightly + `-Z build-std` +
-  `-C force-unwind-tables=n`）で linux x86_64 が 445,168 B。0.1.18 の
-  439,448 B から +5,720 B（約1.3%増）で、0.5 MB 未満は維持
+  `-C force-unwind-tables=n`）で linux x86_64 が 445.2 KB。0.1.18 の
+  439.4 KB から +5.7 KB（約1.3%増）で、0.5 MB 未満は維持
 
 **English**
 
@@ -136,8 +182,8 @@ winget-pkgs への申請は当面行わない。
   extended report rate table, DPI word-list step expansion, the sector offset
   table, HID++ error names). 145 local doc links, 0 broken
 - Measured size: same release recipe (nightly + `-Z build-std` +
-  `-C force-unwind-tables=n`) gives linux x86_64 at 445,168 B, +5,720 B over
-  0.1.18's 439,448 B (about 1.3%), still under 0.5 MB
+  `-C force-unwind-tables=n`) gives linux x86_64 at 445.2 KB, +5.7 KB over
+  0.1.18's 439.4 KB (about 1.3%), still under 0.5 MB
 
 ## 0.1.18 — 2026-12-13 (パネルが動き続ける修正 / マウス2台の選び方 / PRO X2 SUPERSTRIKE 実機確認)
 
@@ -189,13 +235,13 @@ winget-pkgs への申請は当面行わない。
   吞み込まないこと、受信機 product ID、settings の引用符と空白）。
   `bash scripts/check.sh` 合格（docs の内部リンク 137 broken 0 / SAFETY 注記）
 - 実サイズ: 同じリリース手順（nightly + `-Z build-std` +
-  `-C force-unwind-tables=n`）で linux x86_64 が 439,448 B。0.1.17 の
-  432,336 B から +7,112 B（約1.6%増）で、0.5 MB 未満は維持
-- 公開アセットの実数（v0.1.18）: linux x86_64 の liGhtHUB が 439,880 B
-  （tar.gz 217,789 B）、linux aarch64 が 484,264 B（271,094 B）、windows exe が
-  425,984 B（zip 220,341 B）。0.1.17 の公開値から +6,624〜+7,184 B。
-  常駐 monitor の RSS は 13分後に VmRSS=VmHWM=2,824 kB（受信機2台つながった状態）
-  で、0.1.17 の 2,712〜2,848 kB と同水準
+  `-C force-unwind-tables=n`）で linux x86_64 が 439.4 KB。0.1.17 の
+  432.3 KB から +7.1 KB（約1.6%増）で、0.5 MB 未満は維持
+- 公開アセットの実数（v0.1.18）: linux x86_64 の liGhtHUB が 439.9 KB
+  （tar.gz 217.8 KB）、linux aarch64 が 484.3 KB（271.1 KB）、windows exe が
+  426.0 KB（zip 220.3 KB）。0.1.17 の公開値から +6.6〜+7.2 KB。
+  常駐 monitor の RSS は 13分後に VmRSS=VmHWM=2.8 MB（受信機2台つながった状態）
+  で、0.1.17 の 2.7 MB〜2.8 MB と同水準
 
 **English**
 - Fixed (applet): the panel widget read status.json only once. The `Timer` in
@@ -253,13 +299,13 @@ winget-pkgs への申請は当面行わない。
   settings file). `bash scripts/check.sh` passes (137 internal doc links, 0
   broken; SAFETY note check)
 - Size: with the same release recipe (nightly + `-Z build-std` +
-  `-C force-unwind-tables=n`) linux x86_64 is 439,448 B — +7,112 B over
-  0.1.17's 432,336 B (about 1.6%), still under 0.5 MB
-- Published assets (v0.1.18): linux x86_64 binary 439,880 B (tar.gz 217,789 B),
-  linux aarch64 484,264 B (271,094 B), windows exe 425,984 B (zip 220,341 B) —
-  +6,624 to +7,184 B over the 0.1.17 assets. The resident monitor held
-  VmRSS=VmHWM=2,824 kB after 13 min with two receivers connected, in line with
-  0.1.17's 2,712-2,848 kB
+  `-C force-unwind-tables=n`) linux x86_64 is 439.4 KB — +7.1 KB over
+  0.1.17's 432.3 KB (about 1.6%), still under 0.5 MB
+- Published assets (v0.1.18): linux x86_64 binary 439.9 KB (tar.gz 217.8 KB),
+  linux aarch64 484.3 KB (271.1 KB), windows exe 426.0 KB (zip 220.3 KB) —
+  +6.6 to +7.2 KB over the 0.1.17 assets. The resident monitor held
+  VmRSS=VmHWM=2.8 MB after 13 min with two receivers connected, in line with
+  0.1.17's 2.7-2.8 MB
 
 ## Docs-only — 2026-12-12（ベンチマークを 0.1.17 で測り直し / benchmarks re-measured on 0.1.17）
 
@@ -267,65 +313,65 @@ winget-pkgs への申請は当面行わない。
 - `docs/ja/common/benchmarks.md` と `docs/en/common/benchmarks.md` に 2026-12-12 の
   0.1.17 行を追加。既存の 0.1.6（2026-12-05）行はそのまま残した
 - 実測（同一マシン・同一セッションで交互に6回）: `status` 中央値207 ms / ピークRSS
-  2,720 kB、`probe` 279 ms / 2,716 kB、`monitor 60` の常駐RSS 2,712 kB（15秒と45秒）→
-  2,848 kB（90秒）。比較対象 `solaar 1.1.20` の `show` は 336 ms / 100,516 kB で、
+  2.7 MB、`probe` 279 ms / 2.7 MB、`monitor 60` の常駐RSS 2.7 MB（15秒と45秒）→
+  2.8 MB（90秒）。比較対象 `solaar 1.1.20` の `show` は 336 ms / 100.5 MB で、
   この日は 1.6倍。2026-12-05 に測った約14倍と同じ倍率にはならず、比較の絶対値は
   solaar の版・時間帯・機器の起き方に依存する
 - 追加（検査ではなく測定用具）: `bench/bench-version.py`。標準ライブラリのみ。
   `--run "status"` で測るコマンドを指定、`--ab <別バイナリ>` で2つのビルドを交互に走らせて
   機器状態を揃える。ピークRSSは exec 後の `VmHWM` を直接サンプリングする — fork直後の子は
   python親の約10 MBを引き継ぎ、execでも `VmHWM` は消えないので、`wait4` の rusage を使うと
-  9,000 kB台という誤った値になる。方法の妥当性はバイナリ自身の `--peak-rss`（2,716 kB）と
+  9.0 MB台という誤った値になる。方法の妥当性はバイナリ自身の `--peak-rss`（2.7 MB）と
   一致することで確認
-- v0.1.1 の tag を今日のstableでビルドして同じ測定をした: 実行ファイル 480,456 B（0.1.17 の
-  linux x86_64は 432,336 B で約10%小さい）、ピークRSSは同じ（2,724 kB）、`status` は 0.1.1 が
+- v0.1.1 の tag を今日のstableでビルドして同じ測定をした: 実行ファイル 480.5 KB（0.1.17 の
+  linux x86_64は 432.3 KB で約10%小さい）、ピークRSSは同じ（2.7 MB）、`status` は 0.1.1 が
   171 ms で 0.1.17 より約36 ms 速い。現在の `status` が `link_status` と `led_info` を照会する
   ためで、v0.1.1 の `src/hidpp.rs` にこれらのメソッドはない（grep 0件）
 - 測定ノートは `bench/bench-0.1.17-2026-12-12.md`、生データは
   `bench/version-0.1.17-vs-0.1.1-2026-12-12.json` と `bench/solaar-2026-12-12.json`
 - 公開アセットを展開して実行ファイルサイズを実測し、README と docs の古い数値を追随させた:
-  linux x86_64 432,696 B（tar.gz 214,239 B）、linux aarch64 477,640 B（tar.gz 267,709 B）、
-  windows exe 418,816 B（zip 216,913 B）。`scripts/build-release.sh` のローカルビルドは
-  432,336 / 477,448 / 440,320 B で、数百バイトの差はツールチェーンのパッチ差。
-  Windows の公開 exe は 418,816 B で 0.1.16（418,304 B）とほぼ同じ。理由は
+  linux x86_64 432.7 KB（tar.gz 214.2 KB）、linux aarch64 477.6 KB（tar.gz 267.7 KB）、
+  windows exe 418.8 KB（zip 216.9 KB）。`scripts/build-release.sh` のローカルビルドは
+  432.3 KB / 477.4 KB / 440.3 KB で、数百バイトの差はツールチェーンのパッチ差。
+  Windows の公開 exe は 418.8 KB で 0.1.16（418.3 KB）とほぼ同じ。理由は
   `release.yml` の windows job が stable の `cargo build --release` を使っていて、
   サイズ最適化の手順が適用されていないため（効くのは Linux 側だけ）
 - README と docs の linux/README・windows/install・linux/monitor に残っていた
-  「0.58 MB」「常駐 3 MB」「常駐 1 MB 未満」「578,560 bytes」「status 約0.1秒」を実測値へ更新
-  （0.58→0.43 MB、3MB→2.7MB、1MB未満→約2.7MB、578,560→418,816、0.1秒→0.2秒）。
-  CHANGELOG の過去の節にある 432,336 B はローカルビルドの値なのでそのまま
+  「0.58 MB」「常駐 3 MB」「常駐 1 MB 未満」「578.6 KB」「status 約0.1秒」を実測値へ更新
+  （0.58→0.43 MB、3MB→2.7MB、1MB未満→約2.7MB、578.6→418.8 KB、0.1秒→0.2秒）。
+  CHANGELOG の過去の節にある 432.3 KB はローカルビルドの値なのでそのまま
 - バージョン番号は上げない（ソース・パッケージは不変で、変更は docs と bench/ のみ）
 
 **English**
 - Added 2026-12-12 / 0.1.17 rows to `docs/{ja,en}/common/benchmarks.md`. The existing
   0.1.6 (2026-12-05) rows are kept, so every number keeps its date and version
 - Measured on the same machine, six alternating runs in one session: `status` median
-  207 ms with peak RSS 2,720 kB, `probe` 279 ms / 2,716 kB, resident `monitor 60`
-  2,712 kB at 15 s and 45 s, 2,848 kB at 90 s. `solaar 1.1.20 show` in the same window:
-  336 ms / 100,516 kB — a 1.6x ratio that day, not the ~14x of 2026-12-05. Absolute
+  207 ms with peak RSS 2.7 MB, `probe` 279 ms / 2.7 MB, resident `monitor 60`
+  2.7 MB at 15 s and 45 s, 2.8 MB at 90 s. `solaar 1.1.20 show` in the same window:
+  336 ms / 100.5 MB — a 1.6x ratio that day, not the ~14x of 2026-12-05. Absolute
   comparison numbers depend on the solaar build, the hour and how awake the device is
 - Added `bench/bench-version.py` (stdlib only): `--run` selects the command, `--ab`
   alternates two builds so both see the same device state. Peak RSS is sampled from
   `VmHWM` only after exec — right after fork the child inherits this python parent's
-  ~10 MB and exec does not clear `VmHWM`, so `wait4`'s rusage reports ~9,000 kB. The
-  method agrees with the binary's own `--peak-rss` report (2,716 kB)
+  ~10 MB and exec does not clear `VmHWM`, so `wait4`'s rusage reports ~9.0 MB. The
+  method agrees with the binary's own `--peak-rss` report (2.7 MB)
 - Built the v0.1.1 tag with today's stable toolchain and measured it the same way:
-  480,456 bytes (0.1.17 linux x86_64 is 432,336, about 10% smaller), identical peak RSS
-  (2,724 kB), and `status` at 171 ms — about 36 ms faster than 0.1.17, because the
+  480.5 KB (0.1.17 linux x86_64 is 432.3 KB, about 10% smaller), identical peak RSS
+  (2.7 MB), and `status` at 171 ms — about 36 ms faster than 0.1.17, because the
   current `status` queries `link_status` and `led_info`, which v0.1.1 does not have
 - Notes: `bench/bench-0.1.17-2026-12-12.md`; raw data:
   `bench/version-0.1.17-vs-0.1.1-2026-12-12.json`, `bench/solaar-2026-12-12.json`
 - Unpacked the published assets and measured the real binary sizes, then updated the
-  stale numbers in README and docs: linux x86_64 432,696 B (tar.gz 214,239 B), linux
-  aarch64 477,640 B (tar.gz 267,709 B), windows exe 418,816 B (zip 216,913 B). A
-  local `scripts/build-release.sh` build gives 432,336 / 477,448 / 440,320 B — a few
-  hundred bytes of toolchain drift. The published windows exe is 418,816 B, i.e. the
-  same as 0.1.16 (418,304 B), because the windows job in `release.yml` runs stable
+  stale numbers in README and docs: linux x86_64 432.7 KB (tar.gz 214.2 KB), linux
+  aarch64 477.6 KB (tar.gz 267.7 KB), windows exe 418.8 KB (zip 216.9 KB). A
+  local `scripts/build-release.sh` build gives 432.3 KB / 477.4 KB / 440.3 KB — a few
+  hundred bytes of toolchain drift. The published windows exe is 418.8 KB, i.e. the
+  same as 0.1.16 (418.3 KB), because the windows job in `release.yml` runs stable
   `cargo build --release` and never applies the size-tuned recipe
 - Replaced the remaining stale claims in README, docs/*/linux/README.md,
   docs/*/windows/install.md and docs/*/linux/monitor.md: 0.58 MB → 0.43 MB, "3 MB
-  resident" → 2.7 MB, "under 1 MB RSS" → about 2.7 MB, 578,560 bytes → 418,816,
-  status 0.1 s → 0.2 s. Earlier CHANGELOG entries quoting 432,336 B stay as they
+  resident" → 2.7 MB, "under 1 MB RSS" → about 2.7 MB, 578.6 KB → 418.8 KB,
+  status 0.1 s → 0.2 s. Earlier CHANGELOG entries quoting 432.3 KB stay as they
   were: those are local-build numbers
 - No version bump (no source or packaging change: docs and bench/ only)
 
@@ -339,7 +385,7 @@ winget-pkgs への申請は当面行わない。
   （rc=1）を返すことを確認。中身はx86_64版と同じバイナリ＋同じudevルール
 - 変更（サイズ）: リリースビルドを nightly の `-Z build-std` と
   `-C force-unwind-tables=n` に切り替え。panic巻き戻し用のテーブルが消えて
-  ダウンロードする実行ファイルが 577,304 → 432,336 バイト（約25%減）。
+  ダウンロードする実行ファイルが 577.3 KB → 432.3 KB（約25%減）。
   実行速度は変えず、`--version` / `status` / `dpi` / `rate` / `profile list` /
   `probe` / `--help` の出力は0.1.16とバイト単位で一致
 - 変わらないこと: ソースはstableでビルドできるまま。nightlyを使うのは配布物を作る
@@ -359,7 +405,7 @@ winget-pkgs への申請は当面行わない。
   unsafe注釈検査を追加。scoop / winget / AUR の版とsha256を実公開と突き合わせる
   `scripts/check-manifests.py` を毎週実行し、違えば自動で直す
 - 見送ったもの（実測0と確認したもの）: `#[cold]` などのinline系属性は
-  配布バイナリ432,336バイトが1バイトも変わらず、`status` のCPU時間は1ms
+  配布バイナリ432.3 KBが1バイトも変わらず、`status` のCPU時間は1ms
   （残りはHID待ち）。monitorは59分でCPU 61.7ms（1コアの0.003%）、`status` の
   ピークRSS 2.84MBで、間隔の自動調整やバッファ使い回しは効果が出ない。
   CHANGELOGの自動生成は、この実測値と日英併記の形を失うのでやらない
@@ -373,7 +419,7 @@ winget-pkgs への申請は当面行わない。
   Same binary content and the same udev rule as the x86_64 archive
 - Changed (size): release builds now use nightly `-Z build-std` together with
   `-C force-unwind-tables=n`. The unwind tables disappear and the downloaded
-  binary goes 577,304 → 432,336 bytes (~25% smaller) with the same speed;
+  binary goes 577.3 KB → 432.3 KB (~25% smaller) with the same speed;
   `--version` / `status` / `dpi` / `rate` / `profile list` / `probe` / `--help`
   are byte-identical to 0.1.16
 - Unchanged: the source still builds on stable. Nightly is only what
@@ -396,7 +442,7 @@ winget-pkgs への申請は当面行わない。
   `scripts/check-manifests.py` compares the scoop / winget / AUR version and
   sha256 values against the published release weekly and fixes them
 - Rejected after measuring: inline-style attributes such as `#[cold]` left the
-  shipped binary byte-identical at 432,336 B, and `status` spends 1 ms of CPU
+  shipped binary byte-identical at 432.3 KB, and `status` spends 1 ms of CPU
   (the rest is HID waiting). The monitor uses 61.7 ms CPU in 59 minutes
   (0.003% of one core) and `status` peaks at 2.84 MB RSS, so adaptive polling
   intervals and buffer reuse have nothing to win. The change log stays written
@@ -415,7 +461,7 @@ winget-pkgs への申請は当面行わない。
   出力内容・終了コードは従来どおり
 - 変更（サイズ）: リリースビルドを `opt-level = "z"` に。この処理はCPUではなく
   HIDの往復で律速されるため実行速度はそのままで、実行ファイルだけが約10%減る
-  （ローカルリリースビルド 642,832 → 577,344バイト。`status` 出力はバイト単位で一致、
+  （ローカルリリースビルド 642.8 KB → 577.3 KB。`status` 出力はバイト単位で一致、
   `cargo test --release` 8 passed / 0 failed）。lto / strip / codegen-units は
   すでに入っていたので、これはその上に効く変更
 - 変更（パネルウィジェット）: `status.json` の読み直しを15秒ごと → 5秒ごとに。
@@ -449,7 +495,7 @@ winget-pkgs への申請は当面行わない。
   never answers 38.5 s → 15.4 s. Output and exit codes unchanged
 - Changed (size): release profile now `opt-level = "z"`. This code is HID
   round-trip bound rather than CPU bound, so the runtime is unchanged while the
-  binary shrinks ~10% (local release build 642,832 → 577,344 bytes; `status`
+  binary shrinks ~10% (local release build 642.8 KB → 577.3 KB; `status`
   output byte-identical, `cargo test --release` 8 passed / 0 failed).
   lto / strip / codegen-units were already set
 - Changed (panel widget): `status.json` re-read every 5 s instead of 15 s. The
@@ -710,7 +756,7 @@ winget-pkgs への申請は当面行わない。
   （パスに "lghubdevice" を含むもの）には通信しない。
 - 実機確認（Windows 11、Linuxと同じ機体: PRO X Wireless / レシーバー046D:C547）:
   status（英語/日本語）、バッテリー83%（discharging）、DPI現在1800、
-  ポーリング1000Hz、オンボードプロファイル5件。exe 578,560 bytes（0.1.10）。
+  ポーリング1000Hz、オンボードプロファイル5件。exe 578.6 KB（0.1.10）。
   udevルール・ドライバ導入・管理者権限は不要（通常ユーザーで動作）。
 - 追加: `install-monitor.ps1`（タスクスケジューラのログオントリガーで
   `liGhtHUB monitor 60` を常駐。systemdユーザーサービスのWindows相当。
@@ -723,7 +769,7 @@ winget-pkgs への申請は当面行わない。
   とき、システムUI言語（GetUserDefaultUILanguage、ja=0x11）にフォールバック。
   日本語Windowsで日本語出力をRC=0で実測。
 - 変更: `--peak-rss` はWindowsでK32GetProcessMemoryInfoのPeakWorkingSetSizeを
-  表示（実測5764 kB。LinuxのVmHWMと混同しないよう指標名を明示）。
+  表示（実測5.8 MB。LinuxのVmHWMと混同しないよう指標名を明示）。
 - 変更: Windowsのstatus既定ファイルは %LOCALAPPDATA%\liGhtHUB\status.json
   （LIGHTHUB_STATUS_FILE で上書き可。temp+rename挙動はそのまま）。
 - 変更: デスクトップ通知はWindowsでトースト。unixと同じone-shot方式
@@ -732,7 +778,7 @@ winget-pkgs への申請は当面行わない。
 - 追加: CI release に windows-x86_64 ジョブ（windows-latest既定のMSVCターゲット、
   exe+ps1 2本のzip。既存 linux-x86_64 ジョブは不変）。
   *CI実行済み・確認完了（2026-12-06、run #12 / tag v0.1.10）: linux-x86_64・
-  windows-x86_64 とも success。zip内exe 439,808 bytesをダウンロードして
+  windows-x86_64 とも success。zip内exe 439.8 KBをダウンロードして
   `liGhtHUB.exe --version` = liGhtHUB 0.1.10 を実測。
 
 ## 0.1.10 のまま行う修正 — 2026-12-06 (install-monitor.ps1のみ。exeバイナリ不変)
@@ -758,8 +804,7 @@ winget-pkgs への申請は当面行わない。
   新設、資料表に対象OSの列を追加、スリープ注意とKDEセクション（Linux限定明示）
   を移動。削除した事実はなく、移動と再配置のみ。
   - v0.1.10のRelease生成後、READMEのサイズ表記を実測値に修正:
-    zip内のexeは439,808 bytes（CIのMSVCビルド。自分のPCでのローカルビルドは578,560
-    bytesでツールチェーン差）、Linux tar.gz内は593,960 bytes。zip展開して
+    zip内のexeは439.8 KB（CIのMSVCビルド。自分のPCでのローカルビルドは578.6 KBでツールチェーン差）、Linux tar.gz内は594.0 KB。zip展開して
     `liGhtHUB.exe --version` = liGhtHUB 0.1.10 を実測（2026-12-06）。
 
 README をランドページ化（参考: readme-checklist, GitHub Docs「セクションを折りたたむ」,
@@ -791,8 +836,8 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   removed) plus README "Uninstall" sections in both languages
 
 数値 / Numbers
-- バイナリ不変 593,960 bytes（script・docsのみ）
-- binary unchanged 593,960 bytes (script + docs only)
+- バイナリ不変 594.0 KB（script・docsのみ）
+- binary unchanged 594.0 KB (script + docs only)
 
 ## 0.1.8 — 2026-12-05
 
@@ -807,8 +852,8 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   the line for old files without it
 
 数値 / Numbers
-- バイナリ 593,944 → 593,960 bytes（+16、format文字列のみ）
-- binary 593,944 → 593,960 bytes (+16, format strings only)
+- バイナリ 593.9 KB → 594.0 KB（+16 B、format文字列のみ）
+- binary 593.9 KB → 594.0 KB (+16 B, format strings only)
 
 ## 0.1.7 — 2026-12-05
 
@@ -826,7 +871,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
 - README に「Updating / 更新手順」節（日英）。
 
 ### 数値
-- バイナリは不変（593,944 bytes。追加はスクリプトとunitのみ）。
+- バイナリは不変（593.9 KB。追加はスクリプトとunitのみ）。
 
 ### English
 - Added `scripts/update.sh` (pull + build + test + restart the monitor in one step)
@@ -839,7 +884,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   read-only. Default target is `~/.local/bin/liGhtHUB` (override with
   `LIGHTHUB_BIN` in the unit).
 - README gained an "Updating / 更新手順" section (both languages).
-- Binary unchanged (593,944 bytes — scripts and units only).
+- Binary unchanged (593.9 KB — scripts and units only).
 
 ---
 
@@ -852,10 +897,10 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   （「デバイスからの応答が短い（起動直後？もう一度実行）」）ようにした。
 
 ### 数値
-- バイナリ 593,640 → 593,944 bytes。
+- バイナリ 593.6 KB → 593.9 KB。
 - 同日夜（19:50-20:15）にこのビルドで再測し、朝の実測と併記した（README比較表）。
-  夜間は機体の応答が遅くなる: monitor常駐 VmRSS 約3.0 MB、`watch` 2,856 kB、
-  ワンショット VmHWM 2,816 kB、プロセス起動のみ 0.445 ms、`status` 約207 ms
+  夜間は機体の応答が遅くなる: monitor常駐 VmRSS 約3.0 MB、`watch` 2.9 MB、
+  ワンショット VmHWM 2.8 MB、プロセス起動のみ 0.445 ms、`status` 約207 ms
   （スリープからの初回は約3.4秒）。同セッションで再測した `solaar show` は
   約2.9秒で、倍率（約14倍）は朝・夕で変わらなかった。
 
@@ -864,9 +909,9 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   name, memory) with short replies; that used to abort the process with a Rust panic
   (reproduced once on real hardware). Short replies now return a plain error telling
   you to run again.
-- Binary 593,640 → 593,944 bytes. Evening re-measure with this build (19:50-20:15)
+- Binary 593.6 KB → 593.9 KB. Evening re-measure with this build (19:50-20:15)
   is kept next to the morning run in the README tables: monitor VmRSS ~3.0 MB,
-  `watch` 2,856 kB, one-shot VmHWM 2,816 kB, startup 0.445 ms, `status` ~207 ms at
+  `watch` 2.9 MB, one-shot VmHWM 2.8 MB, startup 0.445 ms, `status` ~207 ms at
   night (vs 112 ms in the morning — the device answers slower at night). `solaar show`
   re-measured in the same session: ~2.9 s; the ~14x ratio is unchanged either way.
 
@@ -894,7 +939,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   今後機種を増やすとき、ここに行を足すだけで新規 I/O はゼロ。
 
 ### 数値
-- バイナリ 550,440 → 593,640 bytes。
+- バイナリ 550.4 KB → 593.6 KB。
 
 ### English
 - Low-battery desktop notices inside `monitor` (same goal as Solaar, independent code):
@@ -908,7 +953,7 @@ OS非依存なので1組に統一し、Windows実装時に docs/install-windows.
   on the session bus with dbus-monitor.
 - Per-feature fallbacks now live in a static QUIRKS table (the libratbag device-quirk
   idea, no code reuse); same wording as 0.1.3 for 0x1D4B / 0x8070.
-- Binary 550,440 → 593,640 bytes.
+- Binary 550.4 KB → 593.6 KB.
 
 ---
 
